@@ -35,6 +35,10 @@ pub struct Args {
     #[arg(short = 'c', long = "configFile")]
     pub config: Option<PathBuf>,
 
+    /// Font file for text measurement (repeat for fallback faces)
+    #[arg(long = "font-file", value_name = "PATH")]
+    pub font_file: Vec<PathBuf>,
+
     /// Built-in theme preset (default, dark, forest, neutral, modern).
     /// Applied before config-file/init themeVariables overrides.
     #[arg(short = 't', long = "theme")]
@@ -115,6 +119,9 @@ const DEFAULT_HEIGHT: f32 = 800.0;
 
 pub fn run() -> Result<()> {
     let args = Args::parse();
+    for path in &args.font_file {
+        crate::text_metrics::load_font_file(path)?;
+    }
     let mut base_config = load_config_with_theme(args.config.as_deref(), args.theme.as_deref())?;
     // Explicit output dimensions are only forced when the user passed
     // --width/--height; otherwise the diagram keeps its natural size (#83).
@@ -552,6 +559,22 @@ sequenceDiagram
     fn parses_guarded_auto_layout_engine() {
         let args = Args::try_parse_from(["mmdr", "--layoutEngine", "auto"]).unwrap();
         assert!(matches!(args.layout_engine, Some(LayoutEngineArg::Auto)));
+    }
+
+    #[test]
+    fn parses_repeatable_font_files() {
+        let args = Args::try_parse_from([
+            "mmdr",
+            "--font-file",
+            "latin.ttf",
+            "--font-file",
+            "fallback.otf",
+        ])
+        .unwrap();
+        assert_eq!(
+            args.font_file,
+            vec![PathBuf::from("latin.ttf"), PathBuf::from("fallback.otf")]
+        );
     }
 
     #[test]

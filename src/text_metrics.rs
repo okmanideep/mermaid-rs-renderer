@@ -1,16 +1,31 @@
-use fontdb::{Database, Family, Query, Stretch, Style, Weight};
+use fontdb::{Database, Family, ID, Query, Stretch, Style, Weight};
 use once_cell::sync::Lazy;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::hash::{Hash, Hasher};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use ttf_parser::{Face, GlyphId};
 
 use crate::unicode_width::{Cluster, consume_cluster, is_cjk_wide_char};
 
 static TEXT_MEASURER: Lazy<Mutex<TextMeasurer>> = Lazy::new(|| Mutex::new(TextMeasurer::new()));
-const FONT_CACHE_VERSION: &str = "v2-font-family-case";
+const FONT_CACHE_VERSION: &str = "v3-font-file-bytes";
+
+pub(crate) fn load_font_file(path: &Path) -> anyhow::Result<()> {
+    let bytes = fs::read(path)
+        .map_err(|err| anyhow::anyhow!("failed to read font file '{}': {err}", path.display()))?;
+    let mut guard = TEXT_MEASURER.lock().map_err(|_| {
+        anyhow::anyhow!(
+            "failed to lock text metrics while loading '{}'",
+            path.display()
+        )
+    })?;
+    guard
+        .load_font_data(bytes)
+        .map_err(|err| anyhow::anyhow!("failed to load font file '{}': {err}", path.display()))?;
+    Ok(())
+}
 
 pub fn measure_text_width(text: &str, font_size: f32, font_family: &str) -> Option<f32> {
     if text.is_empty() || font_size <= 0.0 {
@@ -30,9 +45,17 @@ pub fn average_char_width(font_family: &str, font_size: f32) -> Option<f32> {
     Some(width / count)
 }
 
+#[derive(Clone, Copy)]
+struct SuppliedFont {
+    id: ID,
+    digest: u64,
+}
+
 struct TextMeasurer {
     db: Database,
     loaded_system_fonts: bool,
+    supplied_families: HashMap<String, SuppliedFont>,
+    warned_families: HashSet<String>,
     cache: HashMap<String, Option<FontFace>>,
 }
 
@@ -42,18 +65,80 @@ impl TextMeasurer {
         Self {
             db,
             loaded_system_fonts: false,
+            supplied_families: HashMap::new(),
+            warned_families: HashSet::new(),
             cache: HashMap::new(),
         }
     }
 
-    fn measure(&mut self, text: &str, font_size: f32, font_family: &str) -> Option<f32> {
+    fn load_font_data(&mut self, data: Vec<u8>) -> Result<usize, String> {
+        let existing: HashSet<ID> = self.db.faces().map(|face| face.id).collect();
+        let digest = font_digest(&data);
+        self.db.load_font_data(data);
+        let loaded: Vec<(ID, Vec<String>)> = self
+            .db
+            .faces()
+            .filter(|face| !existing.contains(&face.id))
+            .map(|face| {
+                (
+                    face.id,
+                    face.families
+                        .iter()
+                        .map(|(family, _)| family.clone())
+                        .collect(),
+                )
+            })
+            .collect();
+        if loaded.is_empty() {
+            return Err("no valid font faces found (invalid font or missing family name)".into());
+        }
+
+        for (id, families) in &loaded {
+            for family in families {
+                self.supplied_families
+                    .entry(family.to_ascii_lowercase())
+                    .or_insert(SuppliedFont { id: *id, digest });
+            }
+        }
+        self.cache.clear();
+        self.warned_families.clear();
+        Ok(loaded.len())
+    }
+
+    fn cache_key(&self, font_family: &str) -> String {
         let family_key = normalize_family_key(font_family);
+        if let Some(supplied) = self.supplied_face(font_family) {
+            format!("{family_key}:font-{:016x}", supplied.digest)
+        } else {
+            family_key
+        }
+    }
+
+    fn supplied_face(&self, font_family: &str) -> Option<SuppliedFont> {
+        font_family
+            .split(',')
+            .map(|part| part.trim().trim_matches('"').trim_matches('\''))
+            .filter(|part| !part.is_empty())
+            .find_map(|family| {
+                self.supplied_families
+                    .get(&family.to_ascii_lowercase())
+                    .copied()
+            })
+    }
+
+    fn measure(&mut self, text: &str, font_size: f32, font_family: &str) -> Option<f32> {
+        let family_key = self.cache_key(font_family);
         let face = if self.cache.contains_key(&family_key) {
             self.cache
                 .get_mut(&family_key)
                 .and_then(|face| face.as_mut())
         } else {
-            let face = self.load_face(font_family);
+            let face = self.load_face(font_family, &family_key);
+            if face.is_none() && self.warned_families.insert(family_key.clone()) {
+                eprintln!(
+                    "warning: no font face matched '{font_family}'; text metrics will be approximate"
+                );
+            }
             self.cache.insert(family_key.clone(), face);
             self.cache
                 .get_mut(&family_key)
@@ -63,9 +148,10 @@ impl TextMeasurer {
         face.measure_width(&normalized, font_size)
     }
 
-    fn load_face(&mut self, font_family: &str) -> Option<FontFace> {
-        let family_key = normalize_family_key(font_family);
-        if let Some(face) = load_cached_face(&family_key) {
+    fn load_face(&mut self, font_family: &str, family_key: &str) -> Option<FontFace> {
+        if self.supplied_families.is_empty()
+            && let Some(face) = load_cached_face(family_key)
+        {
             return Some(face);
         }
         if !self.loaded_system_fonts {
@@ -109,27 +195,36 @@ impl TextMeasurer {
             order.push(FamilyToken::Generic(Family::SansSerif));
         }
 
-        let mut families: Vec<Family<'_>> = Vec::with_capacity(order.len());
+        let mut id = None;
         for token in order {
-            match token {
-                FamilyToken::Generic(family) => families.push(family),
-                FamilyToken::Name(idx) => families.push(Family::Name(names[idx].as_str())),
+            if let FamilyToken::Name(idx) = token
+                && let Some(supplied) = self.supplied_families.get(&names[idx].to_ascii_lowercase())
+            {
+                id = Some(supplied.id);
+                break;
+            }
+            let family = match token {
+                FamilyToken::Generic(family) => family,
+                FamilyToken::Name(idx) => Family::Name(names[idx].as_str()),
+            };
+            let query = Query {
+                families: &[family],
+                weight: Weight::NORMAL,
+                stretch: Stretch::Normal,
+                style: Style::Normal,
+            };
+            if let Some(found) = self.db.query(&query) {
+                id = Some(found);
+                break;
             }
         }
-
-        let query = Query {
-            families: &families,
-            weight: Weight::NORMAL,
-            stretch: Stretch::Normal,
-            style: Style::Normal,
-        };
-        let id = self.db.query(&query)?;
+        let id = id?;
         let mut loaded: Option<FontFace> = None;
         self.db.with_face_data(id, |data, index| {
             let bytes = data.to_vec();
             if let Ok(face) = Face::parse(&bytes, index) {
                 let units_per_em = face.units_per_em().max(1);
-                if let Some((font_path, meta_path)) = cache_paths(&family_key)
+                if let Some((font_path, meta_path)) = cache_paths(family_key)
                     && !font_path.exists()
                 {
                     if let Some(parent) = font_path.parent() {
@@ -272,6 +367,12 @@ fn normalize_family_key(font_family: &str) -> String {
     format!("{FONT_CACHE_VERSION}:{family}")
 }
 
+fn font_digest(data: &[u8]) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    data.hash(&mut hasher);
+    hasher.finish()
+}
+
 fn cache_paths(family_key: &str) -> Option<(PathBuf, PathBuf)> {
     let base = std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
@@ -303,7 +404,7 @@ mod tests {
     use fontdb::{FaceInfo, ID, Language, Source};
     use std::sync::Arc;
 
-    fn push_family(db: &mut Database, family: &str) {
+    fn push_family(db: &mut Database, family: &str) -> ID {
         db.push_face_info(FaceInfo {
             id: ID::dummy(),
             source: Source::Binary(Arc::new(Vec::<u8>::new())),
@@ -314,7 +415,7 @@ mod tests {
             weight: Weight::NORMAL,
             stretch: Stretch::Normal,
             monospaced: false,
-        });
+        })
     }
 
     #[test]
@@ -337,7 +438,50 @@ mod tests {
     fn normalize_family_key_uses_versioned_cache_namespace() {
         assert_eq!(
             normalize_family_key("trebuchet ms"),
-            "v2-font-family-case:trebuchet ms"
+            "v3-font-file-bytes:trebuchet ms"
         );
+    }
+
+    #[test]
+    fn supplied_family_uses_direct_id_and_byte_specific_cache_key() {
+        const NARROW: &[u8] = include_bytes!("../tests/fixtures/fonts/MmdrTest-Narrow.ttf");
+        const WIDE: &[u8] = include_bytes!("../tests/fixtures/fonts/MmdrTest-Wide.ttf");
+
+        let mut narrow = TextMeasurer::new();
+        let system_id = push_family(&mut narrow.db, "MMDR Test");
+        narrow.loaded_system_fonts = true;
+        assert_eq!(narrow.load_font_data(NARROW.to_vec()), Ok(1));
+        let resolved_id = narrow
+            .supplied_face("mmdr test")
+            .expect("supplied family should be recorded")
+            .id;
+        assert_ne!(resolved_id, system_id);
+        assert!(
+            narrow
+                .db
+                .face(resolved_id)
+                .unwrap()
+                .families
+                .iter()
+                .any(|(family, _)| family == "MMDR Test")
+        );
+
+        let narrow_key = narrow.cache_key("MMDR Test");
+        let narrow_width = narrow.measure("AAAA", 1000.0, "MMDR Test").unwrap();
+        let mut wide = TextMeasurer::new();
+        wide.loaded_system_fonts = true;
+        wide.load_font_data(WIDE.to_vec()).unwrap();
+        let wide_key = wide.cache_key("MMDR Test");
+        let wide_width = wide.measure("AAAA", 1000.0, "MMDR Test").unwrap();
+
+        assert_ne!(narrow_key, wide_key);
+        assert_eq!(narrow_width, 1600.0);
+        assert_eq!(wide_width, 3600.0);
+    }
+
+    #[test]
+    fn invalid_supplied_font_is_rejected() {
+        let mut measurer = TextMeasurer::new();
+        assert!(measurer.load_font_data(b"not a font".to_vec()).is_err());
     }
 }

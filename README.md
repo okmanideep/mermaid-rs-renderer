@@ -349,6 +349,25 @@ mmdr -i diagram.mmd -o out.svg --preferredAspectRatio 16:9
 
 </details>
 
+### Pinning text measurement with `--font-file`
+
+Use a font file directly instead of installing it in a host font directory. The option is repeatable, so additional faces can be supplied for fallback stacks:
+
+```bash
+mmdr -i diagram.mmd -o out.svg \
+  --configFile config.json \
+  --font-file ./fonts/Inter-Regular.ttf \
+  --font-file ./fonts/Fallback-Regular.ttf
+```
+
+For deterministic geometry, instantiate a **static face at the weight used by the diagram** and make its name-table family exactly match the first family in `themeVariables.fontFamily`. For example, pair an `Inter` regular face with:
+
+```json
+{"themeVariables": {"fontFamily": "Inter, monospace"}}
+```
+
+Keep a fallback such as `monospace` so browsers can substitute for missing glyphs. `--font-file` supplies the bytes used to measure labels during layout; it does not embed the font in the SVG. The SVG still contains `<text>`/`<tspan>` elements with the configured font stack, so readers see the supplied family only when the viewing page also provides that font (for example with `@font-face`). A missing, unreadable, or invalid font file is an error. If no configured family can be resolved, mmdr warns on stderr and uses approximate metrics.
+
 ## How It Works
 
 <img src="https://raw.githubusercontent.com/1jehuang/mermaid-rs-renderer/master/docs/diagrams/architecture.svg" alt="Architecture comparison" width="100%">

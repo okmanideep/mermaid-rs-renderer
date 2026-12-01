@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fonts
+- Added repeatable `--font-file` CLI options for direct font-byte registration and deterministic text measurement without host font installation.
+- Supplied faces take precedence over same-named system faces, and byte-specific cache keys prevent stale metrics when a font file changes.
+- Invalid font files now fail with the path in the error, and unresolved font stacks warn that text metrics are approximate.
+
 ## v0.3.0 (2026-07-02)
 
 ### Render Size Metadata API
