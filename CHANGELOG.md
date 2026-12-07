@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+### New Default Flowchart Aesthetic
+- Flowcharts now default to a soft, modern theme: JetBrains Mono at weight
+  500, with `.SF NS Mono` and `ui-monospace` fallbacks so a real Medium face is
+  available on macOS when JetBrains Mono is not installed. Crisp white nodes
+  with 1.5px slate
+  borders, layered `resvg`-compatible drop shadows on nodes and edge-label
+  pills, thicker rounded connectors, rounded straight-backed arrowheads,
+  floating edge-label pills, and softly tinted dashed subgraphs.
+- Shadow filters now use a large `300%` filter region and three blur layers
+  (contact, penumbra, ambient), avoiding the straight, hard shadow cutoffs
+  produced by the default filter bounds.
+- `Theme::default()` now returns this aesthetic, and the `default` preset name
+  (`--theme default`) resolves to it; `Config::default()` and
+  `RenderOptions::default()` use it. Mermaid's classic palette is reachable as
+  `--theme base` / `--theme mermaid` (`Theme::mermaid_default()`), and
+  `Theme::modern()` and the other classic presets keep their previous geometry
+  and colors. `RenderOptions` no longer carries a named constructor for this
+  theme; `RenderOptions::default()` is the single entry point.
+- New extensible `Theme` knobs (`node_corner_radius`, `node_stroke_width`,
+  `node_shadow*`, `edge_stroke_width`, `edge_corner_radius`,
+  `edge_label_corner_radius`, `edge_label_stroke_color`, `subgraph_*`) and
+  `LayoutConfig::edge_label_padding_*`, all `serde(default)` for partial configs.
+- Increased default `node_spacing` (60), `rank_spacing` (72), and node text
+  padding (36x20) for generous breathing room.
+- Monospace font stacks are now measured with monospace advances in the text
+  fallback, preventing label clipping when JetBrains Mono is not installed.
+- Added a configurable `Theme::font_weight` (500 for the default theme, 400 for
+  classic
+  presets), plus 2.5px default flow/sequence connector widths and rounded line
+  caps/arrowhead corners.
+- `classDef` / `style` / `linkStyle` directives and explicit `RenderOptions`,
+  CLI, and JSON overrides continue to take precedence over the new defaults.
+- Font-stack family names that are not plain CSS identifiers (such as the
+  macOS fallback `.SF NS Mono`) are now single-quoted in emitted
+  `font-family` attributes. Previously the leading dot invalidated the whole
+  declaration, so exported SVGs silently fell back to a serif font and ignored
+  `font-weight="500"`.
+
 ### Fonts
 - Added repeatable `--font-file` CLI options for direct font-byte registration and deterministic text measurement without host font installation.
 - Supplied faces take precedence over same-named system faces, and byte-specific cache keys prevent stale metrics when a font file changes.

@@ -316,7 +316,19 @@ Supported:
 mmdr -i diagram.mmd -o out.svg -c config.json
 mmdr -i diagram.mmd -o out.svg --nodeSpacing 60 --rankSpacing 120
 mmdr -i diagram.mmd -o out.svg --preferredAspectRatio 16:9
+mmdr -i diagram.mmd -o out.svg --theme dark
 ```
+
+Flowcharts default to a soft, modern aesthetic: JetBrains Mono at weight
+500 (falling back to `.SF NS Mono`, which ships a real Medium weight on macOS,
+then other monospace faces), crisp white nodes with 1.5px slate
+borders, soft drop shadows, thick rounded connectors with rounded
+straight-backed arrowheads, floating edge-label pills, and softly tinted
+subgraphs. This is the `default` theme (`--theme default`, or `Theme::default()`).
+Use `--theme modern` (or `Theme::modern()`) for the
+previous look, and `--theme base` for Mermaid's classic palette. Every
+`Theme` / `LayoutConfig` field remains overridable through the library, CLI
+flags, JSON config, and Mermaid `style` / `classDef` / `linkStyle` directives.
 
 `preferredAspectRatio` is layout-aware for graph diagrams: the renderer first rebalances geometry toward the target ratio, then fits final SVG dimensions to that ratio.
 
@@ -336,13 +348,13 @@ mmdr -i diagram.mmd -o out.svg --preferredAspectRatio 16:9
     "clusterBkg": "#F8FAFF",
     "clusterBorder": "#C7D2E5",
     "background": "#FFFFFF",
-    "fontFamily": "Inter, system-ui, sans-serif",
-    "fontSize": 13
+    "fontFamily": "JetBrains Mono, .SF NS Mono, ui-monospace, monospace",
+    "fontSize": 14
   },
   "preferredAspectRatio": "16:9",
   "flowchart": {
-    "nodeSpacing": 50,
-    "rankSpacing": 50
+    "nodeSpacing": 60,
+    "rankSpacing": 72
   }
 }
 ```
@@ -455,7 +467,7 @@ let parsed = parse_mermaid(diagram).unwrap();
 println!("Parsed {} nodes", parsed.graph.nodes.len());
 
 // Stage 2: Layout
-let theme = Theme::modern();
+let theme = Theme::default(); // monospace default theme
 let config = LayoutConfig::default();
 let layout = compute_layout(&parsed.graph, &theme, &config);
 

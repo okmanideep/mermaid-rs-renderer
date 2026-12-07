@@ -34,9 +34,12 @@ const MERMAID_GIT_TAG_LABEL_BORDER: &str = "hsl(240, 60%, 86.2745098039%)";
 const MERMAID_TEXT_COLOR: &str = "#333";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Theme {
     pub font_family: String,
     pub font_size: f32,
+    /// Default text weight. SVG `text` elements inherit this from the root.
+    pub font_weight: u16,
     pub primary_color: String,
     pub primary_text_color: String,
     pub primary_border_color: String,
@@ -75,6 +78,60 @@ pub struct Theme {
     pub pie_outer_stroke_width: f32,
     pub pie_outer_stroke_color: String,
     pub pie_opacity: f32,
+    /// Corner radius for standard (non-pill) flowchart node rectangles.
+    pub node_corner_radius: f32,
+    /// Default border width for flowchart node shapes. Mermaid `style` /
+    /// `classDef` `stroke-width` still wins when present.
+    pub node_stroke_width: f32,
+    /// Whether the SVG emitter adds the soft drop-shadow filter to node shapes.
+    pub node_shadow: bool,
+    pub node_shadow_color: String,
+    pub node_shadow_opacity: f32,
+    pub node_shadow_blur: f32,
+    pub node_shadow_offset_y: f32,
+    /// Default flowchart connector width. `linkStyle` `stroke-width` wins.
+    pub edge_stroke_width: f32,
+    /// Default sequence-message connector width.
+    pub sequence_stroke_width: f32,
+    /// Radius used to smooth sharp polyline bends in flowchart edges.
+    pub edge_corner_radius: f32,
+    /// Corner radius of the floating pill drawn behind edge labels.
+    pub edge_label_corner_radius: f32,
+    /// Border color of the floating pill behind edge labels.
+    pub edge_label_stroke_color: String,
+    /// Corner radius for subgraph (cluster) backgrounds.
+    pub subgraph_corner_radius: f32,
+    /// Optional dashed border style for subgraphs. Empty means solid.
+    pub subgraph_dasharray: String,
+    /// Muted color for subgraph headers.
+    pub subgraph_label_color: String,
+    /// When false, subgraph headers are left-aligned instead of centered.
+    pub subgraph_label_centered: bool,
+    /// Horizontal inset of left-aligned subgraph headers.
+    pub subgraph_label_padding_x: f32,
+}
+
+impl Theme {
+    /// Reset the styling knobs introduced for the default aesthetic to the
+    /// renderer's historical values. Used by the classic presets so adding new
+    /// defaults never changes their appearance.
+    fn with_legacy_flowchart_style(mut self, edge_label_stroke_color: &str) -> Self {
+        self.font_weight = 400;
+        self.node_corner_radius = 3.0;
+        self.node_stroke_width = 1.0;
+        self.node_shadow = false;
+        self.edge_stroke_width = 2.0;
+        self.sequence_stroke_width = 1.5;
+        self.edge_corner_radius = 10.0;
+        self.edge_label_corner_radius = 2.0;
+        self.edge_label_stroke_color = edge_label_stroke_color.to_string();
+        self.subgraph_corner_radius = 10.0;
+        self.subgraph_dasharray.clear();
+        self.subgraph_label_color = self.primary_text_color.clone();
+        self.subgraph_label_centered = true;
+        self.subgraph_label_padding_x = 12.0;
+        self
+    }
 }
 
 impl Theme {
@@ -125,9 +182,94 @@ impl Theme {
             pie_outer_stroke_width: 2.0,
             pie_outer_stroke_color: "#000000".to_string(),
             pie_opacity: 0.7,
+            ..Theme::default()
+        }
+        .with_legacy_flowchart_style("#7B88A8")
+    }
+}
+
+impl Default for Theme {
+    /// Default theme: crisp white nodes, slate borders/text, monospace
+    /// typography, soft shadows, rounded connectors, and floating edge-label
+    /// pills. Used by `Config`, `RenderOptions`, and the `default` preset.
+    fn default() -> Self {
+        let primary_color = "#FFFFFF".to_string();
+        let secondary_color = "#F1F5F9".to_string();
+        let tertiary_color = "#F8FAFC".to_string();
+        // Explicit soft slate palette: the flow palette is white, so deriving
+        // pie slices from it would yield a white-on-white first slice.
+        let pie_colors = [
+            "#E2E8F0", "#BFDBFE", "#99F6E4", "#FDE68A", "#FBCFE8", "#C7D2FE", "#FCA5A5", "#BBF7D0",
+            "#FED7AA", "#DDD6FE", "#A5F3FC", "#FECDD3",
+        ]
+        .map(|value| value.to_string());
+        Self {
+            // `.SF NS Mono` is macOS's system monospace and ships a real
+            // Medium face, unlike Menlo/Andale Mono. Without it, weight 500
+            // resolves to Regular on macOS and the increase is invisible.
+            font_family: "\"JetBrains Mono\", \".SF NS Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace".to_string(),
+            font_size: 14.0,
+            font_weight: 500,
+            primary_color,
+            primary_text_color: "#1E293B".to_string(),
+            primary_border_color: "#CBD5E1".to_string(),
+            line_color: "#64748B".to_string(),
+            secondary_color,
+            tertiary_color,
+            edge_label_background: "#FFFFFF".to_string(),
+            cluster_background: "#F8FAFC".to_string(),
+            cluster_border: "#E2E8F0".to_string(),
+            background: "#FFFFFF".to_string(),
+            sequence_actor_fill: "#F8FAFC".to_string(),
+            sequence_actor_border: "#CBD5E1".to_string(),
+            sequence_actor_line: "#94A3B8".to_string(),
+            sequence_note_fill: "#F8FAFC".to_string(),
+            sequence_note_border: "#E2E8F0".to_string(),
+            sequence_activation_fill: "#F1F5F9".to_string(),
+            sequence_activation_border: "#CBD5E1".to_string(),
+            text_color: "#1E293B".to_string(),
+            git_colors: MERMAID_GIT_COLORS.map(|value| value.to_string()),
+            git_inv_colors: MERMAID_GIT_INV_COLORS.map(|value| value.to_string()),
+            git_branch_label_colors: MERMAID_GIT_BRANCH_LABEL_COLORS.map(|value| value.to_string()),
+            git_commit_label_color: MERMAID_GIT_COMMIT_LABEL_COLOR.to_string(),
+            git_commit_label_background: MERMAID_GIT_COMMIT_LABEL_BG.to_string(),
+            git_tag_label_color: MERMAID_GIT_TAG_LABEL_COLOR.to_string(),
+            git_tag_label_background: MERMAID_GIT_TAG_LABEL_BG.to_string(),
+            git_tag_label_border: MERMAID_GIT_TAG_LABEL_BORDER.to_string(),
+            pie_colors,
+            pie_title_text_size: 25.0,
+            pie_title_text_color: "#1E293B".to_string(),
+            pie_section_text_size: 17.0,
+            pie_section_text_color: "#1E293B".to_string(),
+            pie_legend_text_size: 17.0,
+            pie_legend_text_color: "#1E293B".to_string(),
+            pie_stroke_color: "#CBD5E1".to_string(),
+            pie_stroke_width: 1.5,
+            pie_outer_stroke_width: 1.5,
+            pie_outer_stroke_color: "#E2E8F0".to_string(),
+            pie_opacity: 0.88,
+            node_corner_radius: 10.0,
+            node_stroke_width: 1.5,
+            node_shadow: true,
+            node_shadow_color: "#0F172A".to_string(),
+            node_shadow_opacity: 0.11,
+            node_shadow_blur: 7.0,
+            node_shadow_offset_y: 3.0,
+            edge_stroke_width: 2.5,
+            sequence_stroke_width: 2.5,
+            edge_corner_radius: 10.0,
+            edge_label_corner_radius: 12.0,
+            edge_label_stroke_color: "#E2E8F0".to_string(),
+            subgraph_corner_radius: 12.0,
+            subgraph_dasharray: "4 3".to_string(),
+            subgraph_label_color: "#64748B".to_string(),
+            subgraph_label_centered: false,
+            subgraph_label_padding_x: 14.0,
         }
     }
+}
 
+impl Theme {
     pub fn modern() -> Self {
         let primary_color = "#F8FAFC".to_string();
         let secondary_color = "#E2E8F0".to_string();
@@ -175,7 +317,9 @@ impl Theme {
             pie_outer_stroke_width: 1.6,
             pie_outer_stroke_color: "#CBD5E1".to_string(),
             pie_opacity: 0.85,
+            ..Theme::default()
         }
+        .with_legacy_flowchart_style("#94A3B8")
     }
 
     /// Mermaid `dark` theme, ported from mermaid-js `theme-dark.js`.
@@ -257,7 +401,9 @@ impl Theme {
             pie_outer_stroke_width: 2.0,
             pie_outer_stroke_color: "#000000".to_string(),
             pie_opacity: 0.7,
+            ..Theme::default()
         }
+        .with_legacy_flowchart_style("#cccccc")
     }
 
     /// Mermaid `forest` theme, ported from mermaid-js `theme-forest.js`.
@@ -333,7 +479,9 @@ impl Theme {
             pie_outer_stroke_width: 2.0,
             pie_outer_stroke_color: "#000000".to_string(),
             pie_opacity: 0.7,
+            ..Theme::default()
         }
+        .with_legacy_flowchart_style("#13540c")
     }
 
     /// Mermaid `neutral` theme, ported from mermaid-js `theme-neutral.js`.
@@ -412,15 +560,18 @@ impl Theme {
             pie_outer_stroke_width: 2.0,
             pie_outer_stroke_color: "#000000".to_string(),
             pie_opacity: 0.7,
+            ..Theme::default()
         }
+        .with_legacy_flowchart_style("#d4d4d4")
     }
 
     /// Resolve a named built-in theme preset. Accepted names match the
     /// mermaid `theme` values plus this renderer's own presets.
     pub fn from_name(name: &str) -> Option<Self> {
         match name.trim().to_ascii_lowercase().as_str() {
+            "default" => Some(Self::default()),
             "modern" => Some(Self::modern()),
-            "base" | "default" | "mermaid" => Some(Self::mermaid_default()),
+            "base" | "mermaid" => Some(Self::mermaid_default()),
             "dark" => Some(Self::dark()),
             "forest" => Some(Self::forest()),
             "neutral" => Some(Self::neutral()),
@@ -576,6 +727,11 @@ mod tests {
         );
         assert_eq!(
             Theme::from_name("default").unwrap().primary_color,
+            "#FFFFFF"
+        );
+        assert_eq!(Theme::from_name("base").unwrap().primary_color, "#ECECFF");
+        assert_eq!(
+            Theme::from_name("mermaid").unwrap().primary_color,
             "#ECECFF"
         );
         assert_eq!(
@@ -584,6 +740,51 @@ mod tests {
             "names should be case-insensitive"
         );
         assert!(Theme::from_name("no-such-theme").is_none());
+    }
+
+    #[test]
+    fn default_theme_uses_monospace_aesthetic() {
+        let default = Theme::default();
+        assert!(default.font_family.contains("JetBrains Mono"));
+        assert_eq!(default.node_corner_radius, 10.0);
+        assert!(default.node_shadow);
+        assert_eq!(default.edge_label_corner_radius, 12.0);
+        assert_eq!(default.edge_stroke_width, 2.5);
+        assert_eq!(default.sequence_stroke_width, 2.5);
+        assert_eq!(default.font_weight, 500);
+        assert_eq!(default.subgraph_corner_radius, 12.0);
+    }
+
+    #[test]
+    fn default_preset_keeps_classic_presets_unchanged() {
+        for theme in [
+            Theme::mermaid_default(),
+            Theme::modern(),
+            Theme::dark(),
+            Theme::forest(),
+            Theme::neutral(),
+        ] {
+            assert!(!theme.node_shadow, "classic themes keep the legacy look");
+            assert_eq!(theme.font_weight, 400);
+            assert_eq!(theme.node_stroke_width, 1.0);
+            assert_eq!(theme.edge_stroke_width, 2.0);
+            assert_eq!(theme.sequence_stroke_width, 1.5);
+            assert_eq!(theme.edge_label_corner_radius, 2.0);
+            assert!(theme.subgraph_label_centered);
+        }
+        assert_eq!(
+            Theme::from_name("default")
+                .expect("default should resolve")
+                .node_corner_radius,
+            10.0
+        );
+        // The legacy Mermaid preset keeps its own name.
+        assert_eq!(
+            Theme::from_name("base")
+                .expect("base should resolve")
+                .primary_color,
+            "#ECECFF"
+        );
     }
 
     #[test]

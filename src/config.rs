@@ -758,11 +758,16 @@ impl Default for TreemapConfig {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LayoutConfig {
     pub node_spacing: f32,
     pub rank_spacing: f32,
     pub node_padding_x: f32,
     pub node_padding_y: f32,
+    /// Horizontal breathing room inside floating edge-label pills.
+    pub edge_label_padding_x: f32,
+    /// Vertical breathing room inside floating edge-label pills.
+    pub edge_label_padding_y: f32,
     pub label_line_height: f32,
     pub max_label_width_chars: usize,
     pub preferred_aspect_ratio: Option<f32>,
@@ -819,10 +824,12 @@ impl Default for TimelineConfig {
 impl Default for LayoutConfig {
     fn default() -> Self {
         Self {
-            node_spacing: 50.0,
-            rank_spacing: 50.0,
-            node_padding_x: 30.0,
-            node_padding_y: 15.0,
+            node_spacing: 60.0,
+            rank_spacing: 72.0,
+            node_padding_x: 36.0,
+            node_padding_y: 20.0,
+            edge_label_padding_x: 6.0,
+            edge_label_padding_y: 3.0,
             label_line_height: 1.5,
             max_label_width_chars: 22,
             preferred_aspect_ratio: None,
@@ -1006,7 +1013,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        let theme = Theme::mermaid_default();
+        let theme = Theme::default();
         let render = RenderConfig {
             background: theme.background.clone(),
             ..Default::default()
@@ -1555,7 +1562,7 @@ pub fn load_config_with_theme(
     let cli_theme = match cli_theme {
         Some(name) => Some(Theme::from_name(name).ok_or_else(|| {
             anyhow::anyhow!(
-                "unknown theme preset '{name}' (expected one of: default, dark, forest, neutral, modern)"
+                "unknown theme preset '{name}' (expected one of: default, base, modern, dark, forest, neutral)"
             )
         })?),
         None => None,

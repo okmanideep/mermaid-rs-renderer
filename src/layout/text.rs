@@ -82,6 +82,41 @@ pub(super) fn measure_label_with_max_width(
     }
 }
 
+/// Approximate advance width of one monospace glyph, as a fraction of the
+/// font size. JetBrains Mono, Menlo, Monaco, Consolas and most coding fonts
+/// sit around 0.60em.
+pub(super) const MONOSPACE_CHAR_WIDTH_FACTOR: f32 = 0.6;
+
+/// Whether a CSS font stack should be measured with monospace advances.
+///
+/// Text measurement prefers real font metrics when the font is installed.
+/// This predicate only affects the approximate fallback (and the guard width
+/// used for wrapping), which must not mix proportional per-character factors
+/// into a monospace stack or labels overflow their nodes.
+pub(super) fn is_monospace_family(font_family: &str) -> bool {
+    font_family.split(',').any(|part| {
+        let name = part
+            .trim()
+            .trim_matches('"')
+            .trim_matches('\'')
+            .trim()
+            .to_ascii_lowercase();
+        name == "monospace"
+            || name.contains("mono")
+            || matches!(
+                name.as_str(),
+                "menlo"
+                    | "monaco"
+                    | "consolas"
+                    | "courier"
+                    | "courier new"
+                    | "source code pro"
+                    | "fira code"
+                    | "cascadia code"
+            )
+    })
+}
+
 pub(super) fn char_width_factor(ch: char) -> f32 {
     // Calibrated per-character widths against mermaid-cli output using the
     // default font stack and a 16px measurement baseline.
@@ -430,10 +465,40 @@ pub(super) fn wrap_line(
 
 pub(super) fn text_width(text: &str, font_size: f32, font_family: &str, fast_metrics: bool) -> f32 {
     if fast_metrics && text.is_ascii() {
-        return fallback_text_width(text, font_size);
+        return fallback_text_width_for_family(text, font_size, font_family);
     }
     text_metrics::measure_text_width(text, font_size, font_family)
-        .unwrap_or_else(|| fallback_text_width(text, font_size))
+        .unwrap_or_else(|| fallback_text_width_for_family(text, font_size, font_family))
+}
+
+/// Approximate a text width using the per-character table, unless the font
+/// stack is monospace, in which case every non-wide cluster advances by the
+/// same fraction of the font size.
+fn fallback_text_width_for_family(text: &str, font_size: f32, font_family: &str) -> f32 {
+    if is_monospace_family(font_family) {
+        monospace_text_width(text, font_size)
+    } else {
+        fallback_text_width(text, font_size)
+    }
+}
+
+fn monospace_text_width(text: &str, font_size: f32) -> f32 {
+    let chars: Vec<char> = text.chars().collect();
+    let mut advance = 0.0;
+    let mut idx = 0usize;
+    while idx < chars.len() {
+        if let Some((kind, new_idx)) = consume_cluster(&chars, idx) {
+            advance += match kind {
+                Cluster::Wide => 1.0,
+                Cluster::ZeroWidth => 0.0,
+            };
+            idx = new_idx;
+            continue;
+        }
+        advance += MONOSPACE_CHAR_WIDTH_FACTOR;
+        idx += 1;
+    }
+    advance * font_size
 }
 
 fn fallback_text_width(text: &str, font_size: f32) -> f32 {
@@ -456,10 +521,16 @@ fn fallback_text_width(text: &str, font_size: f32) -> f32 {
 }
 
 fn average_char_width(font_family: &str, font_size: f32, fast_metrics: bool) -> f32 {
+    let monospace = is_monospace_family(font_family);
+    let fallback_factor = if monospace {
+        MONOSPACE_CHAR_WIDTH_FACTOR
+    } else {
+        0.56
+    };
     if fast_metrics {
-        return font_size * 0.56;
+        return font_size * fallback_factor;
     }
-    text_metrics::average_char_width(font_family, font_size).unwrap_or(font_size * 0.56)
+    text_metrics::average_char_width(font_family, font_size).unwrap_or(font_size * fallback_factor)
 }
 
 fn max_label_width_px(
@@ -640,6 +711,23 @@ mod tests {
                 .iter()
                 .all(|line| { text_width(line, 16.0, "sans-serif", true) <= max_width })
         );
+    }
+
+    #[test]
+    fn monospace_fallback_uses_uniform_glyph_advances() {
+        // JetBrains Mono and friends advance ~0.6em per glyph, so "iiii" is
+        // much wider than the proportional table would predict.
+        let mono = text_width(
+            "iiii",
+            10.0,
+            "\"JetBrains Mono\", ui-monospace, monospace",
+            true,
+        );
+        let proportional = text_width("iiii", 10.0, "sans-serif", true);
+        assert!((mono - 24.0).abs() < 0.01, "monospace width was {mono}");
+        assert!(mono > proportional);
+        assert!(is_monospace_family("SFMono-Regular, Menlo, monospace"));
+        assert!(!is_monospace_family("Inter, system-ui, sans-serif"));
     }
 
     #[test]

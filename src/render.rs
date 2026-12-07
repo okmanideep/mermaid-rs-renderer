@@ -297,7 +297,7 @@ pub fn render_svg_with_dimensions(
         }
     }
     svg.push_str(&format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\"{} width=\"{width_attr}\"{} viewBox=\"{viewbox_x} {viewbox_y} {viewbox_width} {viewbox_height}\"{style_attr}>",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\"{} width=\"{width_attr}\"{} viewBox=\"{viewbox_x} {viewbox_y} {viewbox_width} {viewbox_height}\" font-weight=\"{}\"{style_attr}>",
         if has_links {
             " xmlns:xlink=\"http://www.w3.org/1999/xlink\""
         } else {
@@ -307,7 +307,8 @@ pub fn render_svg_with_dimensions(
             String::new()
         } else {
             format!(" height=\"{height_attr}\"")
-        }
+        },
+        theme.font_weight
     ));
 
     if matches!(layout.diagram, DiagramData::Error(_)) {
@@ -340,6 +341,22 @@ pub fn render_svg_with_dimensions(
     }
 
     svg.push_str("<defs>");
+    if theme.node_shadow {
+        svg.push_str(&node_shadow_filter_svg(theme));
+    }
+    let (sequence_arrow_path, sequence_arrow_viewbox, sequence_arrow_width, sequence_arrow_height) =
+        if is_sequence {
+            let size = (theme.sequence_stroke_width * 1.15 + 6.0).clamp(8.0, 11.5);
+            let half = size * 0.62;
+            (
+                rounded_arrowhead_path(size, half, 1.9),
+                format!("-{size:.2} -{half:.2} {size:.2} {:.2}", half * 2.0),
+                size,
+                half * 2.0,
+            )
+        } else {
+            (String::new(), String::new(), 0.0, 0.0)
+        };
     for color in &colors {
         let idx = color_ids.get(color).copied().unwrap_or(0);
         svg.push_str(&format!(
@@ -352,12 +369,12 @@ pub fn render_svg_with_dimensions(
         ));
         if is_sequence {
             svg.push_str(&format!(
-                "<marker id=\"arrow-seq-{idx}\" viewBox=\"-1 0 12 10\" refX=\"7.9\" refY=\"5\" markerUnits=\"userSpaceOnUse\" markerWidth=\"12\" markerHeight=\"12\" orient=\"auto-start-reverse\"><path d=\"M -1 0 L 10 5 L 0 10 z\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\" stroke-dasharray=\"1,0\"/></marker>",
+                "<marker id=\"arrow-seq-{idx}\" viewBox=\"{sequence_arrow_viewbox}\" refX=\"0\" refY=\"0\" markerUnits=\"userSpaceOnUse\" markerWidth=\"{sequence_arrow_width:.2}\" markerHeight=\"{sequence_arrow_height:.2}\" orient=\"auto-start-reverse\"><path d=\"{sequence_arrow_path}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"0.5\" stroke-linejoin=\"round\" stroke-dasharray=\"1,0\"/></marker>",
                 color,
                 color
             ));
             svg.push_str(&format!(
-                "<marker id=\"arrow-start-seq-{idx}\" viewBox=\"-1 0 12 10\" refX=\"2.1\" refY=\"5\" markerUnits=\"userSpaceOnUse\" markerWidth=\"12\" markerHeight=\"12\" orient=\"auto\"><path d=\"M 11 0 L 0 5 L 11 10 z\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\" stroke-dasharray=\"1,0\"/></marker>",
+                "<marker id=\"arrow-start-seq-{idx}\" viewBox=\"{sequence_arrow_viewbox}\" refX=\"0\" refY=\"0\" markerUnits=\"userSpaceOnUse\" markerWidth=\"{sequence_arrow_width:.2}\" markerHeight=\"{sequence_arrow_height:.2}\" orient=\"auto-start-reverse\"><path d=\"{sequence_arrow_path}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"0.5\" stroke-linejoin=\"round\" stroke-dasharray=\"1,0\"/></marker>",
                 color,
                 color
             ));
@@ -576,15 +593,20 @@ pub fn render_svg_with_dimensions(
                 .stroke_dasharray
                 .as_ref()
                 .map(|value| format!(" stroke-dasharray=\"{}\"", value))
+                .or_else(|| {
+                    (!theme.subgraph_dasharray.trim().is_empty())
+                        .then(|| format!(" stroke-dasharray=\"{}\"", theme.subgraph_dasharray))
+                })
                 .unwrap_or_default();
             let sub_stroke_width = subgraph.style.stroke_width.unwrap_or(1.0);
+            let sub_radius = theme.subgraph_corner_radius.max(0.0);
             let invisible = label_empty
                 && sub_fill.as_str() == "none"
                 && sub_stroke.as_str() == "none"
                 && sub_stroke_width <= 0.0;
             if !invisible {
                 svg.push_str(&format!(
-                    "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"10\" ry=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{} />",
+                    "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{sub_radius:.2}\" ry=\"{sub_radius:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{} />",
                     subgraph.x,
                     subgraph.y,
                     subgraph.width,
@@ -596,22 +618,35 @@ pub fn render_svg_with_dimensions(
                 ));
             }
             if !label_empty {
-                let label_x = subgraph.x + subgraph.width / 2.0;
                 let label_y = subgraph.y + 12.0 + subgraph.label_block.height / 2.0;
                 let label_color = subgraph
                     .style
                     .text_color
                     .as_ref()
-                    .unwrap_or(&theme.primary_text_color);
-                svg.push_str(&text_block_svg(
-                    label_x,
-                    label_y,
-                    &subgraph.label_block,
-                    theme,
-                    config,
-                    false,
-                    Some(label_color),
-                ));
+                    .unwrap_or(&theme.subgraph_label_color);
+                if theme.subgraph_label_centered {
+                    let label_x = subgraph.x + subgraph.width / 2.0;
+                    svg.push_str(&text_block_svg(
+                        label_x,
+                        label_y,
+                        &subgraph.label_block,
+                        theme,
+                        config,
+                        false,
+                        Some(label_color),
+                    ));
+                } else {
+                    let label_x = subgraph.x + theme.subgraph_label_padding_x.max(0.0);
+                    svg.push_str(&text_block_svg_anchor(
+                        label_x,
+                        label_y,
+                        &subgraph.label_block,
+                        theme,
+                        config,
+                        "start",
+                        Some(label_color),
+                    ));
+                }
             }
         }
     }
@@ -826,7 +861,10 @@ pub fn render_svg_with_dimensions(
             if let Some(dash_override) = &edge.override_style.dasharray {
                 dash = format!("stroke-dasharray=\"{}\"", dash_override);
             }
-            let stroke_width = edge.override_style.stroke_width.unwrap_or(1.5);
+            let stroke_width = edge
+                .override_style
+                .stroke_width
+                .unwrap_or(theme.sequence_stroke_width.max(0.0));
             svg.push_str(&format!(
                 "<path id=\"{edge_id}\" class=\"edgePath\" data-edge-id=\"{edge_id}\" d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" {} {} {} stroke-linecap=\"round\" stroke-linejoin=\"round\" />",
                 d, stroke, stroke_width, marker_end, marker_start, dash
@@ -1050,11 +1088,12 @@ pub fn render_svg_with_dimensions(
             crate::ir::DiagramKind::Class
             | crate::ir::DiagramKind::State
             | crate::ir::DiagramKind::Er => 1.0,
+            crate::ir::DiagramKind::Flowchart => theme.edge_stroke_width.max(0.0),
             _ => 2.0,
         };
         for (edge_idx, edge) in layout.edges.iter().enumerate() {
             let d = if layout.kind == crate::ir::DiagramKind::Flowchart && edge.points.len() > 2 {
-                rounded_polyline_path(&edge.points, 10.0)
+                rounded_polyline_path(&edge.points, theme.edge_corner_radius.max(0.0))
             } else if layout.kind == crate::ir::DiagramKind::Mindmap && edge.points.len() > 2 {
                 basis_curve_path(&edge.points)
             } else {
@@ -1172,8 +1211,25 @@ pub fn render_svg_with_dimensions(
                 let (pad_x, pad_y) = edge_label_padding(layout.kind, config);
                 let (fill_opacity, stroke_opacity) = match layout.kind {
                     crate::ir::DiagramKind::State => (0.7, 0.25),
-                    crate::ir::DiagramKind::Flowchart => (0.95, 0.45),
+                    crate::ir::DiagramKind::Flowchart => (1.0, 1.0),
                     _ => (0.85, 0.35),
+                };
+                let is_flowchart = layout.kind == crate::ir::DiagramKind::Flowchart;
+                let pill_rx = if is_flowchart {
+                    theme.edge_label_corner_radius.max(0.0)
+                } else {
+                    2.0
+                };
+                let pill_stroke = if is_flowchart {
+                    theme.edge_label_stroke_color.as_str()
+                } else {
+                    theme.primary_border_color.as_str()
+                };
+                let pill_stroke_width = if is_flowchart { 1.0 } else { 0.8 };
+                let pill_shadow = if theme.node_shadow {
+                    " filter=\"url(#mmdr-node-shadow)\""
+                } else {
+                    ""
                 };
                 let label_scale = if layout.kind == crate::ir::DiagramKind::State {
                     (state_font_size / theme.font_size).min(1.0)
@@ -1191,17 +1247,18 @@ pub fn render_svg_with_dimensions(
                         &edge.points,
                         rect,
                     );
-                    let fill_opacity = if visible { fill_opacity } else { 0.0 };
-                    let stroke_opacity = if visible { stroke_opacity } else { 0.0 };
+                    let show_pill = is_flowchart || visible;
+                    let fill_opacity = if show_pill { fill_opacity } else { 0.0 };
+                    let stroke_opacity = if show_pill { stroke_opacity } else { 0.0 };
                     svg.push_str(&format!(
-                        "<rect data-edge-id=\"{edge_id}\" data-label-kind=\"center\" x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"2\" ry=\"2\" fill=\"{}\" fill-opacity=\"{:.2}\" stroke=\"{}\" stroke-opacity=\"{:.2}\" stroke-width=\"0.8\"/>",
+                        "<rect data-edge-id=\"{edge_id}\" data-label-kind=\"center\" x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{pill_rx:.2}\" ry=\"{pill_rx:.2}\" fill=\"{}\" fill-opacity=\"{:.2}\" stroke=\"{}\" stroke-opacity=\"{:.2}\" stroke-width=\"{pill_stroke_width:.2}\"{pill_shadow}/>",
                         rect.x,
                         rect.y,
                         rect.width,
                         rect.height,
                         label_fill,
                         fill_opacity,
-                        theme.primary_border_color,
+                        pill_stroke,
                         stroke_opacity
                     ));
                 }
@@ -1246,9 +1303,26 @@ pub fn render_svg_with_dimensions(
             let (endpoint_pad_x, endpoint_pad_y) = endpoint_label_padding(layout.kind);
             let (endpoint_fill_opacity, endpoint_stroke_opacity) = match layout.kind {
                 crate::ir::DiagramKind::State => (0.7, 0.25),
-                crate::ir::DiagramKind::Flowchart => (0.95, 0.45),
+                crate::ir::DiagramKind::Flowchart => (1.0, 1.0),
                 crate::ir::DiagramKind::Class => (0.9, 0.4),
                 _ => (0.85, 0.35),
+            };
+            let is_flowchart = layout.kind == crate::ir::DiagramKind::Flowchart;
+            let pill_rx = if is_flowchart {
+                theme.edge_label_corner_radius.max(0.0)
+            } else {
+                2.0
+            };
+            let pill_stroke = if is_flowchart {
+                theme.edge_label_stroke_color.as_str()
+            } else {
+                theme.primary_border_color.as_str()
+            };
+            let pill_stroke_width = if is_flowchart { 1.0 } else { 0.8 };
+            let pill_shadow = if theme.node_shadow {
+                " filter=\"url(#mmdr-node-shadow)\""
+            } else {
+                ""
             };
             let endpoint_label_fill = theme.edge_label_background.as_str();
             let label_color = edge
@@ -1270,21 +1344,26 @@ pub fn render_svg_with_dimensions(
                         &edge.points,
                         rect,
                     );
-                    let fill_opacity = if visible { endpoint_fill_opacity } else { 0.0 };
-                    let stroke_opacity = if visible {
+                    let show_pill = is_flowchart || visible;
+                    let fill_opacity = if show_pill {
+                        endpoint_fill_opacity
+                    } else {
+                        0.0
+                    };
+                    let stroke_opacity = if show_pill {
                         endpoint_stroke_opacity
                     } else {
                         0.0
                     };
                     svg.push_str(&format!(
-                        "<rect data-edge-id=\"{edge_id}\" data-label-kind=\"start\" x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"2\" ry=\"2\" fill=\"{}\" fill-opacity=\"{:.2}\" stroke=\"{}\" stroke-opacity=\"{:.2}\" stroke-width=\"0.8\"/>",
+                        "<rect data-edge-id=\"{edge_id}\" data-label-kind=\"start\" x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{pill_rx:.2}\" ry=\"{pill_rx:.2}\" fill=\"{}\" fill-opacity=\"{:.2}\" stroke=\"{}\" stroke-opacity=\"{:.2}\" stroke-width=\"{pill_stroke_width:.2}\"{pill_shadow}/>",
                         rect.x,
                         rect.y,
                         rect.width,
                         rect.height,
                         endpoint_label_fill,
                         fill_opacity,
-                        theme.primary_border_color,
+                        pill_stroke,
                         stroke_opacity
                     ));
                 }
@@ -1334,21 +1413,26 @@ pub fn render_svg_with_dimensions(
                         &edge.points,
                         rect,
                     );
-                    let fill_opacity = if visible { endpoint_fill_opacity } else { 0.0 };
-                    let stroke_opacity = if visible {
+                    let show_pill = is_flowchart || visible;
+                    let fill_opacity = if show_pill {
+                        endpoint_fill_opacity
+                    } else {
+                        0.0
+                    };
+                    let stroke_opacity = if show_pill {
                         endpoint_stroke_opacity
                     } else {
                         0.0
                     };
                     svg.push_str(&format!(
-                        "<rect data-edge-id=\"{edge_id}\" data-label-kind=\"end\" x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"2\" ry=\"2\" fill=\"{}\" fill-opacity=\"{:.2}\" stroke=\"{}\" stroke-opacity=\"{:.2}\" stroke-width=\"0.8\"/>",
+                        "<rect data-edge-id=\"{edge_id}\" data-label-kind=\"end\" x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{pill_rx:.2}\" ry=\"{pill_rx:.2}\" fill=\"{}\" fill-opacity=\"{:.2}\" stroke=\"{}\" stroke-opacity=\"{:.2}\" stroke-width=\"{pill_stroke_width:.2}\"{pill_shadow}/>",
                         rect.x,
                         rect.y,
                         rect.width,
                         rect.height,
                         endpoint_label_fill,
                         fill_opacity,
-                        theme.primary_border_color,
+                        pill_stroke,
                         stroke_opacity
                     ));
                 }
@@ -1824,7 +1908,9 @@ fn rounded_polyline_path(points: &[(f32, f32)], radius: f32) -> String {
             continue;
         }
 
-        let trim = radius.min(in_len * 0.45).min(out_len * 0.45);
+        // Clamp the bend radius to at most half of the shorter adjacent
+        // segment so neighboring bends never consume the whole straight run.
+        let trim = radius.min(in_len * 0.5).min(out_len * 0.5);
         if trim <= 0.5 {
             d.push_str(&format!(" L {:.3},{:.3}", cur.0, cur.1));
             continue;
@@ -2361,11 +2447,23 @@ fn render_error(layout: &ErrorLayout, _theme: &Theme, _config: &LayoutConfig) ->
     svg
 }
 
+/// Render a CSS font stack for use inside double-quoted SVG attributes and
+/// `<style>` blocks. Family names that are not plain CSS identifiers (for
+/// example `.SF NS Mono`, which starts with a dot) are single-quoted, otherwise
+/// the whole `font-family` declaration is invalid and browsers silently fall
+/// back to serif instead of the requested family.
 fn normalize_font_family(font_family: &str) -> String {
     let normalized = font_family
         .split(',')
         .map(|part| part.trim().trim_matches('\'').trim_matches('"'))
         .filter(|part| !part.is_empty())
+        .map(|part| {
+            if is_plain_css_identifier(part) {
+                part.to_string()
+            } else {
+                format!("'{part}'")
+            }
+        })
         .collect::<Vec<_>>()
         .join(",");
     if normalized.is_empty() {
@@ -2373,6 +2471,20 @@ fn normalize_font_family(font_family: &str) -> String {
     } else {
         normalized
     }
+}
+
+/// Whether `name` is a CSS identifier that can be used unquoted in a
+/// `font-family` list (or the `monospace`-style generic keywords).
+fn is_plain_css_identifier(name: &str) -> bool {
+    let mut chars = name.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if !(first.is_ascii_alphabetic() || first == '_' || first == '-') {
+        return false;
+    }
+    name.chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == ' ')
 }
 
 fn error_style_block(theme: &Theme) -> String {
@@ -6145,15 +6257,109 @@ fn edge_decoration_svg(
     format!("<g transform=\"translate({x:.2} {y:.2}) rotate({angle:.2})\">{shape}</g>")
 }
 
+/// Soft, browser- and resvg-compatible drop-shadow filter used by node shapes.
+///
+/// Built from the classic feGaussianBlur → feOffset → feFlood/feComposite →
+/// feMerge primitive chain rather than `feDropShadow`, which keeps the output
+/// rasterizable by resvg versions that predate native drop-shadow support.
+fn node_shadow_filter_svg(theme: &Theme) -> String {
+    // A single blurred silhouette has one hard falloff and is easy to clip at
+    // the filter-region edge. Real soft shadows are a ladder of layers: a
+    // tight contact shadow, a mid penumbra, and a wide ambient haze. The same
+    // layering technique used for high-quality CSS box-shadows maps directly
+    // onto feGaussianBlur/feOffset/feFlood/feComposite primitives.
+    //
+    // The region is intentionally much larger than the object. Gaussian blur
+    // extends past the source bounds, and the default 10% / 20% filter margins
+    // are what produce the straight, hard shadow endings on small pills.
+    let blur = theme.node_shadow_blur.max(0.1);
+    let dy = theme.node_shadow_offset_y;
+    let opacity = theme.node_shadow_opacity.clamp(0.0, 1.0);
+    let color = escape_xml(&theme.node_shadow_color);
+    let layers = [
+        (blur * 0.25, dy * 0.33, opacity * 0.75),
+        (blur, dy, opacity * 0.55),
+        (blur * 1.9, dy * 1.9, opacity * 0.35),
+    ];
+
+    let mut filter = String::from(
+        "<filter id=\"mmdr-node-shadow\" filterUnits=\"objectBoundingBox\" x=\"-100%\" y=\"-100%\" width=\"300%\" height=\"300%\" color-interpolation-filters=\"sRGB\">",
+    );
+    for (idx, (layer_blur, layer_dy, layer_opacity)) in layers.iter().enumerate() {
+        let n = idx + 1;
+        filter.push_str(&format!(
+            "<feGaussianBlur in=\"SourceAlpha\" stdDeviation=\"{layer_blur:.2}\" result=\"blur-{n}\"/><feOffset in=\"blur-{n}\" dx=\"0\" dy=\"{layer_dy:.2}\" result=\"offset-{n}\"/><feFlood flood-color=\"{color}\" flood-opacity=\"{layer_opacity:.3}\" result=\"color-{n}\"/><feComposite in=\"color-{n}\" in2=\"offset-{n}\" operator=\"in\" result=\"shadow-{n}\"/>"
+        ));
+    }
+    filter.push_str("<feMerge>");
+    for n in (1..=layers.len()).rev() {
+        filter.push_str(&format!("<feMergeNode in=\"shadow-{n}\"/>"));
+    }
+    filter.push_str("<feMergeNode in=\"SourceGraphic\"/></feMerge></filter>");
+    filter
+}
+
+/// Sleek, narrow filled arrowhead (a dart with a notched back) used for
+/// flowchart edges. Kept smaller than the legacy triangle so connectors stay
+/// visually light against the rounded node shapes.
+/// Build a filled triangle with rounded corners and a straight back.
+///
+/// `size` is the tip-to-back length and `half` is half the back height. The
+/// tip sits at `(0, 0)` and the body extends toward negative x, so the same
+/// path can be used inline (flowcharts) and inside an SVG marker (sequence
+/// diagrams).
+fn rounded_arrowhead_path(size: f32, half: f32, radius: f32) -> String {
+    fn point_svg(point: (f32, f32)) -> String {
+        format!("{:.2},{:.2}", point.0, point.1)
+    }
+    let size = size.max(0.1);
+    let half = half.max(0.1);
+    let radius = radius.max(0.0).min(size * 0.45).min(half * 0.9);
+
+    let tip = (0.0, 0.0);
+    let top = (-size, half);
+    let bottom = (-size, -half);
+    let unit = |from: (f32, f32), to: (f32, f32)| {
+        let dx = to.0 - from.0;
+        let dy = to.1 - from.1;
+        let len = (dx * dx + dy * dy).sqrt().max(1e-6);
+        (dx / len, dy / len)
+    };
+    let along = |from: (f32, f32), to: (f32, f32), distance: f32| {
+        let (ux, uy) = unit(from, to);
+        (from.0 + ux * distance, from.1 + uy * distance)
+    };
+
+    let tip_top = along(tip, top, radius);
+    let tip_bottom = along(tip, bottom, radius);
+    let top_tip = along(top, tip, radius);
+    let top_bottom = along(top, bottom, radius);
+    let bottom_top = along(bottom, top, radius);
+    let bottom_tip = along(bottom, tip, radius);
+
+    format!(
+        "M {} Q {} {} L {} Q {} {} L {} Q {} {} Z",
+        point_svg(tip_top),
+        point_svg(tip),
+        point_svg(tip_bottom),
+        point_svg(bottom_tip),
+        point_svg(bottom),
+        point_svg(bottom_top),
+        point_svg(top_bottom),
+        point_svg(top),
+        point_svg(top_tip),
+    )
+}
+
 fn arrowhead_svg(point: (f32, f32), angle_deg: f32, stroke: &str, stroke_width: f32) -> String {
-    let size = (stroke_width * 1.5 + 4.5).clamp(5.5, 10.0);
-    let half = size * 0.52;
+    // Short, wide triangle with a straight back and explicitly rounded
+    // corners. The tail of the connector itself uses `stroke-linecap="round"`.
+    let size = (stroke_width * 1.15 + 6.0).clamp(8.0, 11.5);
+    let half = size * 0.62;
+    let path = rounded_arrowhead_path(size, half, 1.9);
     let (x, y) = point;
     format!(
-        "<g transform=\"translate({x:.2} {y:.2}) rotate({angle_deg:.2})\"><polygon points=\"0,0 {neg_size:.2},{half:.2} {neg_size:.2},{neg_half:.2}\" fill=\"{stroke}\"/></g>",
-        neg_size = -size,
-        half = half,
-        neg_half = -half,
+        "<g transform=\"translate({x:.2} {y:.2}) rotate({angle_deg:.2})\"><path d=\"{path}\" fill=\"{stroke}\" stroke=\"{stroke}\" stroke-width=\"0.5\" stroke-linejoin=\"round\"/></g>"
     )
 }
 
@@ -6181,40 +6387,29 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
         .map(|value| format!(" stroke-dasharray=\"{}\"", value))
         .unwrap_or_default();
     let join = " stroke-linejoin=\"round\" stroke-linecap=\"round\"";
+    let node_stroke_width = node.style.stroke_width.unwrap_or(theme.node_stroke_width);
+    let corner = theme.node_corner_radius.max(0.0);
+    let shadow = if theme.node_shadow {
+        " filter=\"url(#mmdr-node-shadow)\""
+    } else {
+        ""
+    };
     let x = node.x;
     let y = node.y;
     let w = node.width;
     let h = node.height;
     match node.shape {
         crate::ir::NodeShape::Rectangle => format!(
-            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"3\" ry=\"3\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
-            x,
-            y,
-            w,
-            h,
-            fill,
-            stroke,
-            node.style.stroke_width.unwrap_or(1.0)
+            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{corner:.2}\" ry=\"{corner:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{shadow}{join}/>",
+            x, y, w, h, fill, stroke, node_stroke_width
         ),
         crate::ir::NodeShape::ForkJoin => format!(
             "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"2\" ry=\"2\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
-            x,
-            y,
-            w,
-            h,
-            fill,
-            stroke,
-            node.style.stroke_width.unwrap_or(1.0)
+            x, y, w, h, fill, stroke, node_stroke_width
         ),
         crate::ir::NodeShape::ActorBox => format!(
             "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"3\" ry=\"3\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
-            x,
-            y,
-            w,
-            h,
-            fill,
-            stroke,
-            node.style.stroke_width.unwrap_or(1.0)
+            x, y, w, h, fill, stroke, node_stroke_width
         ),
         crate::ir::NodeShape::Diamond => {
             let cx = x + w / 2.0;
@@ -6231,11 +6426,8 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
                 cy
             );
             format!(
-                "<polygon points=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
-                points,
-                fill,
-                stroke,
-                node.style.stroke_width.unwrap_or(1.0)
+                "<polygon points=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{shadow}{join}/>",
+                points, fill, stroke, node_stroke_width
             )
         }
         crate::ir::NodeShape::Circle | crate::ir::NodeShape::DoubleCircle => {
@@ -6265,7 +6457,7 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
             } else {
                 (fill.as_str(), stroke.as_str())
             };
-            let stroke_width = node.style.stroke_width.unwrap_or(1.0);
+            let stroke_width = node_stroke_width;
             let cx = x + w / 2.0;
             let cy = y + h / 2.0;
             let r = (w.min(h)) / 2.0;
@@ -6308,7 +6500,7 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
             svg
         }
         crate::ir::NodeShape::Stadium => format!(
-            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{:.2}\" ry=\"{:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
+            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{:.2}\" ry=\"{:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{shadow}{join}/>",
             x,
             y,
             w,
@@ -6317,20 +6509,17 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
             h / 2.0,
             fill,
             stroke,
-            node.style.stroke_width.unwrap_or(1.0)
+            node_stroke_width
         ),
-        crate::ir::NodeShape::RoundRect => format!(
-            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"10\" ry=\"10\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
-            x,
-            y,
-            w,
-            h,
-            fill,
-            stroke,
-            node.style.stroke_width.unwrap_or(1.0)
-        ),
+        crate::ir::NodeShape::RoundRect => {
+            let round_corner = corner.max(10.0);
+            format!(
+                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{round_corner:.2}\" ry=\"{round_corner:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{shadow}{join}/>",
+                x, y, w, h, fill, stroke, node_stroke_width
+            )
+        }
         crate::ir::NodeShape::Cylinder => {
-            let stroke_width = node.style.stroke_width.unwrap_or(1.0);
+            let stroke_width = node_stroke_width;
             let cx = x + w / 2.0;
             let ry = (h * 0.12).clamp(6.0, 14.0);
             let rx = w / 2.0;
@@ -6367,10 +6556,10 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
             svg
         }
         crate::ir::NodeShape::Subroutine => {
-            let stroke_width = node.style.stroke_width.unwrap_or(1.0);
+            let stroke_width = node_stroke_width;
             let inset = 6.0;
             let mut svg = format!(
-                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"6\" ry=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
+                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"6\" ry=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{shadow}{join}/>",
                 x, y, w, h, fill, stroke, stroke_width
             );
             let y1 = y + 2.0;
@@ -6405,11 +6594,8 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
                 y_mid
             );
             format!(
-                "<polygon points=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
-                points,
-                fill,
-                stroke,
-                node.style.stroke_width.unwrap_or(1.0)
+                "<polygon points=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{shadow}{join}/>",
+                points, fill, stroke, node_stroke_width
             )
         }
         crate::ir::NodeShape::Parallelogram | crate::ir::NodeShape::ParallelogramAlt => {
@@ -6434,11 +6620,8 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
                 p1.0, p1.1, p2.0, p2.1, p3.0, p3.1, p4.0, p4.1
             );
             format!(
-                "<polygon points=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
-                points,
-                fill,
-                stroke,
-                node.style.stroke_width.unwrap_or(1.0)
+                "<polygon points=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{shadow}{join}/>",
+                points, fill, stroke, node_stroke_width
             )
         }
         crate::ir::NodeShape::Trapezoid | crate::ir::NodeShape::TrapezoidAlt => {
@@ -6463,11 +6646,8 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
                 p1.0, p1.1, p2.0, p2.1, p3.0, p3.1, p4.0, p4.1
             );
             format!(
-                "<polygon points=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
-                points,
-                fill,
-                stroke,
-                node.style.stroke_width.unwrap_or(1.0)
+                "<polygon points=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{shadow}{join}/>",
+                points, fill, stroke, node_stroke_width
             )
         }
         crate::ir::NodeShape::Asymmetric => {
@@ -6486,11 +6666,8 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
                 y + h
             );
             format!(
-                "<polygon points=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
-                points,
-                fill,
-                stroke,
-                node.style.stroke_width.unwrap_or(1.0)
+                "<polygon points=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{shadow}{join}/>",
+                points, fill, stroke, node_stroke_width
             )
         }
         crate::ir::NodeShape::MindmapDefault => {
@@ -6506,7 +6683,7 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
                 inner_h,
                 -inner_w
             );
-            let stroke_width = node.style.stroke_width.unwrap_or(1.0);
+            let stroke_width = node_stroke_width;
             let mut svg = format!(
                 "<path d=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
                 rect_path, fill, stroke, stroke_width
@@ -6525,16 +6702,13 @@ fn shape_svg(node: &crate::layout::NodeLayout, theme: &Theme, config: &LayoutCon
             ));
             svg
         }
-        _ => format!(
-            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"6\" ry=\"6\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{join}/>",
-            x,
-            y,
-            w,
-            h,
-            fill,
-            stroke,
-            node.style.stroke_width.unwrap_or(1.0)
-        ),
+        _ => {
+            let fallback_corner = corner.max(6.0);
+            format!(
+                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{fallback_corner:.2}\" ry=\"{fallback_corner:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{dash}{shadow}{join}/>",
+                x, y, w, h, fill, stroke, node_stroke_width
+            )
+        }
     }
 }
 
@@ -7020,9 +7194,13 @@ mod tests {
     fn overlay_arrowhead_tip_is_exact_and_body_extends_backward_for_thick_edges() {
         let arrow = arrowhead_svg((80.0, 25.0), 0.0, "#123456", 3.5);
         assert!(arrow.contains("translate(80.00 25.00) rotate(0.00)"));
-        assert!(arrow.contains("points=\"0,0 -9.75,5.07 -9.75,-5.07\""));
+        // Short, wide triangle with a straight back and rounded corners.
+        assert!(arrow.contains("M -1.61,1.00 Q 0.00,0.00 -1.61,-1.00"));
+        assert!(arrow.contains("Z"));
         assert!(arrow.contains("fill=\"#123456\""));
-        assert!(!arrow.contains("stroke-width"));
+        assert!(arrow.contains("stroke=\"#123456\""));
+        assert!(arrow.contains("stroke-width=\"0.5\""));
+        assert!(arrow.contains("stroke-linejoin=\"round\""));
     }
 
     #[test]
@@ -7107,6 +7285,27 @@ mod tests {
         theme.font_family = "   ".to_string();
         let svg = render_svg(&layout, &theme, &LayoutConfig::default());
         assert!(svg.contains("font-family=\"sans-serif\""));
+    }
+
+    #[test]
+    fn normalize_font_family_quotes_non_identifiers() {
+        // A leading dot is not a CSS identifier, so leaving `.SF NS Mono`
+        // unquoted invalidates the whole stack and browsers fall back to serif.
+        assert_eq!(
+            normalize_font_family(
+                "JetBrains Mono,.SF NS Mono,ui-monospace,SFMono-Regular,Menlo,monospace"
+            ),
+            "JetBrains Mono,'.SF NS Mono',ui-monospace,SFMono-Regular,Menlo,monospace"
+        );
+        assert_eq!(
+            normalize_font_family("\"JetBrains Mono\", \".SF NS Mono\", monospace"),
+            "JetBrains Mono,'.SF NS Mono',monospace"
+        );
+        // Plain identifiers stay unquoted.
+        assert_eq!(
+            normalize_font_family("trebuchet ms, verdana, sans-serif"),
+            "trebuchet ms,verdana,sans-serif"
+        );
     }
 
     #[test]

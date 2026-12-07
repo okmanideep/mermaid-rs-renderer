@@ -44,7 +44,7 @@
 //! let parsed = parse_mermaid(diagram).unwrap();
 //!
 //! // Stage 2: Layout
-//! let theme = Theme::modern();
+//! let theme = Theme::default(); // monospace default theme
 //! let config = LayoutConfig::default();
 //! let layout = compute_layout(&parsed.graph, &theme, &config);
 //!
@@ -132,7 +132,7 @@ pub use scene::{
 pub use theme::Theme;
 
 /// Options for the high-level `render` function.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct RenderOptions {
     /// Theme to use for colors and styling.
     pub theme: Theme,
@@ -140,19 +140,13 @@ pub struct RenderOptions {
     pub layout: LayoutConfig,
 }
 
-impl Default for RenderOptions {
-    fn default() -> Self {
+impl RenderOptions {
+    /// Create options with the modern theme.
+    pub fn modern() -> Self {
         Self {
             theme: Theme::modern(),
             layout: LayoutConfig::default(),
         }
-    }
-}
-
-impl RenderOptions {
-    /// Create options with the modern theme (default).
-    pub fn modern() -> Self {
-        Self::default()
     }
 
     /// Create options with the classic Mermaid theme.

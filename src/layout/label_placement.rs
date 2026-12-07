@@ -142,7 +142,10 @@ pub(crate) fn edge_label_padding(kind: DiagramKind, config: &LayoutConfig) -> (f
             config.requirement.edge_label_padding_y,
         ),
         DiagramKind::State => (3.0, 1.6),
-        DiagramKind::Flowchart => (4.5, 2.2),
+        DiagramKind::Flowchart => (
+            config.edge_label_padding_x.max(0.0),
+            config.edge_label_padding_y.max(0.0),
+        ),
         _ => (4.0, 2.0),
     }
 }

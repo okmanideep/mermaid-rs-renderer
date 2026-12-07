@@ -39,7 +39,7 @@ pub struct Args {
     #[arg(long = "font-file", value_name = "PATH")]
     pub font_file: Vec<PathBuf>,
 
-    /// Built-in theme preset (default, dark, forest, neutral, modern).
+    /// Built-in theme preset (default, base, modern, dark, forest, neutral).
     /// Applied before config-file/init themeVariables overrides.
     #[arg(short = 't', long = "theme")]
     pub theme: Option<String>,

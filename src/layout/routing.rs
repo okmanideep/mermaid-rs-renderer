@@ -77,7 +77,9 @@ const OVERLAP_DETOUR_MIN: f32 = 3.0;
 const ROUTE_LENGTH_TIE_EPS: f32 = 2.0;
 /// Max extra path length (in units of node spacing) a route may spend to
 /// avoid one edge crossing before the shorter route is preferred instead.
-const ROUTE_CROSSING_DETOUR_RATIO: f32 = 2.0;
+// Keep crossing avoidance from justifying disproportionate orbits even after
+// the default spacing grew for the default theme.
+const ROUTE_CROSSING_DETOUR_RATIO: f32 = 1.5;
 /// Lower bound on the node-spacing value used for the crossing detour budget.
 const ROUTE_CROSSING_DETOUR_MIN_SPACING: f32 = 40.0;
 /// A crossing-avoiding detour must also exceed this fraction of the shorter
