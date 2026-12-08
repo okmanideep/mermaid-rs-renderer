@@ -131,8 +131,8 @@ fn partial_theme_and_layout_json_fall_back_to_defaults() {
         serde_json::from_str(r#"{"node_spacing":42.0}"#).expect("partial layout parses");
     assert_eq!(layout.node_spacing, 42.0);
     assert_eq!(layout.rank_spacing, 72.0);
-    assert_eq!(layout.node_padding_x, 36.0);
-    assert_eq!(layout.node_padding_y, 20.0);
+    assert_eq!(layout.node_padding_x, 16.0);
+    assert_eq!(layout.node_padding_y, 12.0);
     assert_eq!(layout.edge_label_padding_x, 6.0);
     assert_eq!(layout.edge_label_padding_y, 3.0);
 }

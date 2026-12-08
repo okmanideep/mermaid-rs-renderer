@@ -40,6 +40,21 @@
   declaration, so exported SVGs silently fell back to a serif font and ignored
   `font-weight="500"`.
 
+### Compound Layout Fixes
+- Free nodes no longer land inside a subgraph's rank span: ranking is
+  topology-only, so a consumer of a cluster could be assigned a rank the
+  cluster occupies. Those nodes are now moved below the span up front, instead
+  of being geometrically evicted afterwards (which inverted rank order and
+  turned downstream edges into upward arrows).
+- Evicting a node from a subgraph box now shifts the whole rank band on that
+  side rather than the node alone, so same-rank neighbours keep their place and
+  layers stay monotonic.
+- Top-level subgraph gaps are inserted between rank bands instead of between
+  cluster members, so separating cluster boxes can no longer slide a box past
+  free nodes that share its ranks.
+- Reduced default node text padding from 36x20 to 16x12, and refreshed the
+  aspect-chain layout golden to match.
+
 ### Fonts
 - Added repeatable `--font-file` CLI options for direct font-byte registration and deterministic text measurement without host font installation.
 - Supplied faces take precedence over same-named system faces, and byte-specific cache keys prevent stale metrics when a font file changes.

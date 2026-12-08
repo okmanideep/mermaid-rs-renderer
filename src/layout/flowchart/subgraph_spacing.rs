@@ -11,6 +11,11 @@ use super::super::{
     measure_label, subgraph_anchor_id, subgraph_padding_from_label, top_level_subgraph_indices,
 };
 
+/// Tolerance for comparing main-axis coordinates when deciding which nodes belong
+/// to a rank band. Layer coordinates are floats, so nodes that share a rank can
+/// differ by rounding noise.
+const MAIN_AXIS_EPS: f32 = 0.5;
+
 fn is_region_subgraph(sub: &crate::ir::Subgraph) -> bool {
     sub.label.trim().is_empty()
         && sub
@@ -148,16 +153,73 @@ pub(in crate::layout) fn evict_non_member_nodes_from_subgraphs(
                     }
                 }
             }
-            if let Some((_, _, dx, dy)) = best
-                && let Some(node) = nodes.get_mut(id)
-            {
-                node.x += dx;
-                node.y += dy;
-                moved = true;
+            if let Some((_, _, dx, dy)) = best {
+                // A main-axis escape moves the node's own row out of the box while
+                // the bands beyond it travel as a unit, so rank order survives. Moving
+                // the node alone drops it into the next rank's band and collides with
+                // nodes that legitimately live there.
+                let (main_start, main_size) = match nodes.get(id) {
+                    Some(node) if horizontal => (node.x, node.width),
+                    Some(node) => (node.y, node.height),
+                    None => continue,
+                };
+                let main_delta = if horizontal { dx } else { dy };
+                if main_delta > 0.0 {
+                    shift_main_axis_band(
+                        nodes,
+                        horizontal,
+                        main_start + main_size,
+                        main_delta,
+                        true,
+                    );
+                } else if main_delta < 0.0 {
+                    shift_main_axis_band(nodes, horizontal, main_start, main_delta, false);
+                }
+                if let Some(node) = nodes.get_mut(id) {
+                    node.x += dx;
+                    node.y += dy;
+                    moved = true;
+                }
             }
         }
         if !moved {
             break;
+        }
+    }
+}
+
+/// Translate every node on the far side of `edge` along the main axis.
+///
+/// `below` selects nodes that start at or past `edge` (down / right); otherwise it
+/// selects nodes that end at or before `edge` (up / left). Nodes on the same row as
+/// the moved node are left alone, so a same-rank neighbour keeps its place.
+fn shift_main_axis_band(
+    nodes: &mut BTreeMap<String, NodeLayout>,
+    horizontal: bool,
+    edge: f32,
+    delta: f32,
+    below: bool,
+) {
+    if delta == 0.0 {
+        return;
+    }
+    for node in nodes.values_mut() {
+        let (main, size) = if horizontal {
+            (node.x, node.width)
+        } else {
+            (node.y, node.height)
+        };
+        let in_band = if below {
+            main >= edge - MAIN_AXIS_EPS
+        } else {
+            main + size <= edge + MAIN_AXIS_EPS
+        };
+        if in_band {
+            if horizontal {
+                node.x += delta;
+            } else {
+                node.y += delta;
+            }
         }
     }
 }
@@ -395,96 +457,67 @@ pub(in crate::layout) fn enforce_top_level_subgraph_gap(
         return;
     }
 
-    #[derive(Clone, Copy)]
-    struct Bounds {
-        idx: usize,
-        min_x: f32,
-        min_y: f32,
-        max_x: f32,
-        max_y: f32,
-        pad_main: f32,
-    }
-
     let horizontal = is_horizontal(graph.direction);
-    let mut bounds: Vec<Bounds> = Vec::new();
 
+    let mut ordered: Vec<(usize, f32, f32)> = Vec::new();
     for &idx in &top_level {
-        let sub = &graph.subgraphs[idx];
-        if is_region_subgraph(sub) || sub.nodes.is_empty() {
-            continue;
+        if let Some(bound) = top_level_cluster_box(graph, nodes, theme, config, idx, horizontal) {
+            ordered.push((idx, bound.min_main, bound.pad_main));
         }
-
-        let mut min_x = f32::MAX;
-        let mut min_y = f32::MAX;
-        let mut max_x = f32::MIN;
-        let mut max_y = f32::MIN;
-        for node_id in &sub.nodes {
-            if let Some(node) = nodes.get(node_id) {
-                min_x = min_x.min(node.x);
-                min_y = min_y.min(node.y);
-                max_x = max_x.max(node.x + node.width);
-                max_y = max_y.max(node.y + node.height);
-            }
-        }
-        if min_x == f32::MAX {
-            continue;
-        }
-
-        let label_empty = sub.label.trim().is_empty();
-        let mut label_block = measure_label(&sub.label, theme, config);
-        if label_empty {
-            label_block.width = 0.0;
-            label_block.height = 0.0;
-        }
-        let (pad_x, pad_y, top_padding) =
-            subgraph_padding_from_label(graph, sub, theme, &label_block);
-
-        bounds.push(Bounds {
-            idx,
-            min_x: min_x - pad_x,
-            min_y: min_y - top_padding,
-            max_x: max_x + pad_x,
-            max_y: max_y + pad_y,
-            pad_main: if horizontal { pad_x } else { pad_y },
-        });
     }
 
-    if bounds.len() < 2 {
+    if ordered.len() < 2 {
         return;
     }
 
-    bounds.sort_by(|a, b| {
-        let a_key = if horizontal { a.min_x } else { a.min_y };
-        let b_key = if horizontal { b.min_x } else { b.min_y };
-        a_key
-            .partial_cmp(&b_key)
+    ordered.sort_by(|a, b| {
+        a.1.partial_cmp(&b.1)
             .unwrap_or(Ordering::Equal)
-            .then_with(|| a.idx.cmp(&b.idx))
+            .then_with(|| a.0.cmp(&b.0))
     });
 
-    let pad_main = bounds
+    let pad_main = ordered
         .iter()
-        .map(|bound| bound.pad_main)
+        .map(|(_, _, pad_main)| *pad_main)
         .fold(0.0, f32::max);
     let desired_gap = (config.node_spacing * SUBGRAPH_DESIRED_GAP_RATIO).max(pad_main * 2.0);
 
+    // Clusters are visited top-to-bottom along the main axis, so a band shift may
+    // carry later clusters and free nodes along with it, but must never move
+    // members of a cluster that has already been placed.
+    let mut placed_members: HashSet<&str> = HashSet::new();
+
     let mut prev_max_main: Option<f32> = None;
-    for bound in &mut bounds {
-        let min_main = if horizontal { bound.min_x } else { bound.min_y };
-        let mut max_main = if horizontal { bound.max_x } else { bound.max_y };
+    for (idx, _, _) in ordered {
+        // Earlier gaps may have moved this box, so re-measure it before deciding
+        // whether it still needs room.
+        let Some(mut bound) = top_level_cluster_box(graph, nodes, theme, config, idx, horizontal)
+        else {
+            continue;
+        };
 
         let mut delta = 0.0;
         if let Some(prev_max) = prev_max_main {
             let required_min = prev_max + desired_gap;
-            if min_main < required_min {
-                delta = required_min - min_main;
+            if bound.min_main < required_min {
+                delta = required_min - bound.min_main;
             }
         }
 
         if delta > 0.0 {
-            let sub = &graph.subgraphs[bound.idx];
-            for node_id in &sub.nodes {
-                if let Some(node) = nodes.get_mut(node_id) {
+            // Insert the gap between *rank bands*, not between cluster members.
+            // Moving only the members would slide this box past non-member nodes
+            // that share its ranks (and past every node below it), inverting rank
+            // order and turning downstream edges into upward arrows. Shifting
+            // every node at or below the cluster's first rank keeps the layered
+            // order monotonic; the space is inserted the way `rankSpacing` would.
+            let threshold = bound.band_start - MAIN_AXIS_EPS;
+            for node in nodes.values_mut() {
+                if placed_members.contains(node.id.as_str()) {
+                    continue;
+                }
+                let main = if horizontal { node.x } else { node.y };
+                if main >= threshold {
                     if horizontal {
                         node.x += delta;
                     } else {
@@ -492,19 +525,80 @@ pub(in crate::layout) fn enforce_top_level_subgraph_gap(
                     }
                 }
             }
-
-            if horizontal {
-                bound.min_x += delta;
-                bound.max_x += delta;
-            } else {
-                bound.min_y += delta;
-                bound.max_y += delta;
-            }
-            max_main += delta;
+            bound.min_main += delta;
+            bound.max_main += delta;
         }
 
-        prev_max_main = Some(max_main);
+        for node_id in &graph.subgraphs[idx].nodes {
+            placed_members.insert(node_id.as_str());
+        }
+        prev_max_main = Some(bound.max_main);
     }
+}
+
+/// Main-axis extent of one top-level subgraph box, measured from live node
+/// positions.
+#[derive(Clone, Copy)]
+struct ClusterBox {
+    /// Box start on the main axis, including cluster padding.
+    min_main: f32,
+    /// Box end on the main axis, including cluster padding.
+    max_main: f32,
+    /// Main-axis start of the first member node (the band's leading edge).
+    band_start: f32,
+    /// Cluster padding along the main axis.
+    pad_main: f32,
+}
+
+fn top_level_cluster_box(
+    graph: &Graph,
+    nodes: &BTreeMap<String, NodeLayout>,
+    theme: &Theme,
+    config: &LayoutConfig,
+    idx: usize,
+    horizontal: bool,
+) -> Option<ClusterBox> {
+    let sub = graph.subgraphs.get(idx)?;
+    if is_region_subgraph(sub) || sub.nodes.is_empty() {
+        return None;
+    }
+
+    let mut min_x = f32::MAX;
+    let mut min_y = f32::MAX;
+    let mut max_x = f32::MIN;
+    let mut max_y = f32::MIN;
+    for node_id in &sub.nodes {
+        if let Some(node) = nodes.get(node_id) {
+            min_x = min_x.min(node.x);
+            min_y = min_y.min(node.y);
+            max_x = max_x.max(node.x + node.width);
+            max_y = max_y.max(node.y + node.height);
+        }
+    }
+    if min_x == f32::MAX {
+        return None;
+    }
+
+    let label_empty = sub.label.trim().is_empty();
+    let mut label_block = measure_label(&sub.label, theme, config);
+    if label_empty {
+        label_block.width = 0.0;
+        label_block.height = 0.0;
+    }
+    let (pad_x, pad_y, top_padding) = subgraph_padding_from_label(graph, sub, theme, &label_block);
+
+    let (min_main, max_main, band_start, pad_main) = if horizontal {
+        (min_x - pad_x, max_x + pad_x, min_x, pad_x)
+    } else {
+        (min_y - top_padding, max_y + pad_y, min_y, pad_y)
+    };
+
+    Some(ClusterBox {
+        min_main,
+        max_main,
+        band_start,
+        pad_main,
+    })
 }
 
 pub(in crate::layout) fn separate_sibling_subgraphs(

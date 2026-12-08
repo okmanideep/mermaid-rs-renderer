@@ -1640,3 +1640,71 @@ fn multiple_state_notes_on_one_side_search_outward() {
     assert!(second.x > first.x, "later right note should move outward");
     assert!(second.x + second.width <= layout.width);
 }
+
+/// A subgraph whose rank span swallows a non-member consumer must not invert the
+/// flow. Ranking is topology-only, so `upstream-one` (a child of `a-dds`) can land
+/// on a rank inside the `DDS` cluster's span; the post-layout passes then have to
+/// evict it from the cluster box. Evicting it alone used to drop it one rank above
+/// its own consumer, turning every downstream edge into an upward arrow.
+#[test]
+fn free_consumers_of_a_cluster_keep_top_down_flow() {
+    let input = "\
+graph TD
+    UI([UI]) --> GW[gateway]
+    subgraph BFF [BFF Layer]
+        PC[page-compositor]
+        LAY[layout]
+    end
+    subgraph FED [GraphQL Federation]
+        GQL[graphql-gateway]
+    end
+    subgraph DDS [DDS Subgraphs]
+        A[a-dds]
+        A2[a2-dds]
+        B[b-dds]
+        C[c-dds]
+    end
+    GW --> PC
+    PC --> LAY
+    PC --> GQL
+    GQL --> A
+    GQL --> B
+    GQL --> C
+    A --> A2
+    A --> UP1[upstream-one]
+    B --> UP2[upstream-two]
+    C --> UP3[upstream-three]
+";
+    let parsed = parse_mermaid(input).expect("parse failed");
+    let layout = compute_layout(&parsed.graph, &Theme::modern(), &LayoutConfig::default());
+    validate_layout_invariants(&layout).expect("cluster with free consumers must stay valid");
+
+    for edge in &layout.edges {
+        let from = layout.nodes.get(&edge.from).expect("source node");
+        let to = layout.nodes.get(&edge.to).expect("target node");
+        assert!(
+            to.y + 0.5 >= from.y,
+            "edge {}->{} points upward ({} above {}); rank order must stay monotonic in a TD layout",
+            edge.from,
+            edge.to,
+            to.y,
+            from.y
+        );
+    }
+
+    // The cluster box must not contain its consumers: they belong below it.
+    let dds = layout
+        .subgraphs
+        .iter()
+        .find(|sub| sub.label.contains("DDS"))
+        .expect("DDS subgraph");
+    for id in ["UP1", "UP2", "UP3"] {
+        let node = layout.nodes.get(id).expect("upstream node");
+        assert!(
+            node.y >= dds.y + dds.height,
+            "{id} (y={}) should sit below the DDS cluster box (bottom={})",
+            node.y,
+            dds.y + dds.height
+        );
+    }
+}

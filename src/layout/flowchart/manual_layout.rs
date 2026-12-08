@@ -10,7 +10,7 @@ use super::super::ranking::{
     compute_ranks_dagre_style, compute_ranks_subset, order_rank_nodes,
     order_rank_nodes_dagre_style, rank_edges_for_manual_layout,
 };
-use super::super::{NodeLayout, TextBlock, is_horizontal};
+use super::super::{NodeLayout, TextBlock, is_horizontal, top_level_subgraph_indices};
 use super::analysis::FlowchartRelationshipAnalysis;
 
 const LABEL_RANK_FONT_SCALE: f32 = 0.5;
@@ -339,6 +339,135 @@ pub(in crate::layout) struct ManualLayoutRanks {
     pub(in crate::layout) feedback_edges: Vec<(String, String)>,
 }
 
+/// Push free nodes out of a top-level subgraph's rank span.
+///
+/// Dagre ranks compound graphs with each cluster's span reserved, so a node that
+/// belongs to no subgraph never shares a rank with a cluster member. mmdr ranks by
+/// edge topology alone, which lets a downstream consumer of a cluster (an upstream
+/// service, in the architecture sense) land on a rank inside that cluster's span.
+/// The post-layout passes can only fix that geometrically: they push the node out
+/// of the cluster box, which either inverts rank order or drops it into the next
+/// rank's band. Moving such a node below the span instead gives the layout the
+/// structure the diagram actually describes, and every geometric pass afterwards
+/// becomes a no-op for it.
+///
+/// Clusters that interleave with *other clusters* are left alone: that is a
+/// legitimate staircase layout, and separating those boxes is a cross-axis job.
+fn evacuate_free_nodes_from_cluster_spans(
+    graph: &Graph,
+    layout_node_ids: &[String],
+    layout_edges: &[crate::ir::Edge],
+    ranks: &mut HashMap<String, usize>,
+) {
+    let top_level = top_level_subgraph_indices(graph);
+    if top_level.is_empty() {
+        return;
+    }
+    if (0..graph.subgraphs.len()).any(|idx| has_nested_child(graph, idx)) {
+        return;
+    }
+
+    let layout_set: HashSet<&str> = layout_node_ids.iter().map(String::as_str).collect();
+    let mut member_of: HashMap<&str, usize> = HashMap::new();
+    for &idx in &top_level {
+        for node_id in &graph.subgraphs[idx].nodes {
+            if !layout_set.contains(node_id.as_str()) {
+                continue;
+            }
+            if member_of.insert(node_id.as_str(), idx).is_some() {
+                return;
+            }
+        }
+    }
+    if member_of.is_empty() {
+        return;
+    }
+
+    let mut spans: Vec<(usize, usize, usize)> = Vec::new();
+    for &idx in &top_level {
+        let mut lo = usize::MAX;
+        let mut hi = 0usize;
+        for node_id in &graph.subgraphs[idx].nodes {
+            if let Some(&rank) = ranks.get(node_id) {
+                lo = lo.min(rank);
+                hi = hi.max(rank);
+            }
+        }
+        if lo != usize::MAX {
+            spans.push((idx, lo, hi));
+        }
+    }
+
+    for _ in 0..4 {
+        let mut moved = false;
+        for &(idx, lo, hi) in &spans {
+            for node_id in layout_node_ids {
+                if member_of.contains_key(node_id.as_str()) {
+                    continue;
+                }
+                // A node that feeds the cluster belongs above it; leave it to the
+                // rank it already has.
+                if layout_edges.iter().any(|edge| {
+                    edge.from == *node_id && member_of.get(edge.to.as_str()) == Some(&idx)
+                }) {
+                    continue;
+                }
+                let Some(rank) = ranks.get_mut(node_id) else {
+                    continue;
+                };
+                if *rank >= lo && *rank <= hi {
+                    *rank = hi + 1;
+                    moved = true;
+                }
+            }
+        }
+        if !moved {
+            break;
+        }
+        // Keep free-node edges pointing down after the moves; members are pinned.
+        for _ in 0..8 {
+            let mut changed = false;
+            for edge in layout_edges {
+                if member_of.contains_key(edge.to.as_str()) {
+                    continue;
+                }
+                let (Some(&from_rank), Some(&to_rank)) =
+                    (ranks.get(edge.from.as_str()), ranks.get(edge.to.as_str()))
+                else {
+                    continue;
+                };
+                if to_rank <= from_rank {
+                    ranks.insert(edge.to.clone(), from_rank + 1);
+                    changed = true;
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+    }
+}
+
+/// True when another subgraph's member set is a strict subset of `idx`'s.
+fn has_nested_child(graph: &Graph, idx: usize) -> bool {
+    let Some(sub) = graph.subgraphs.get(idx) else {
+        return false;
+    };
+    let members: HashSet<&str> = sub.nodes.iter().map(String::as_str).collect();
+    graph
+        .subgraphs
+        .iter()
+        .enumerate()
+        .any(|(other_idx, other)| {
+            other_idx != idx
+                && other.nodes.len() < members.len()
+                && other
+                    .nodes
+                    .iter()
+                    .all(|node_id| members.contains(node_id.as_str()))
+        })
+}
+
 pub(in crate::layout) fn assign_positions_manual(
     graph: &Graph,
     layout_node_ids: &[String],
@@ -436,6 +565,10 @@ pub(in crate::layout) fn assign_positions_manual(
             }
         }
     }
+    if graph.kind == DiagramKind::Flowchart {
+        evacuate_free_nodes_from_cluster_spans(graph, layout_node_ids, &layout_edges, &mut ranks);
+    }
+
     let mut max_rank = 0usize;
     for rank in ranks.values() {
         max_rank = max_rank.max(*rank);

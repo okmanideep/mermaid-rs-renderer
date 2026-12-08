@@ -826,8 +826,8 @@ impl Default for LayoutConfig {
         Self {
             node_spacing: 60.0,
             rank_spacing: 72.0,
-            node_padding_x: 36.0,
-            node_padding_y: 20.0,
+            node_padding_x: 16.0,
+            node_padding_y: 12.0,
             edge_label_padding_x: 6.0,
             edge_label_padding_y: 3.0,
             label_line_height: 1.5,
