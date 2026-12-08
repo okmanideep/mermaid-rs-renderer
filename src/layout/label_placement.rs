@@ -709,6 +709,122 @@ fn resolve_center_labels(
         if after_score.improved_by(before_score) {
             edges.clone_from_slice(&candidate_edges);
         }
+        slide_flowchart_labels_out_of_node_boxes(
+            edges,
+            nodes,
+            subgraphs,
+            theme,
+            label_pad_x,
+            label_pad_y,
+        );
+    }
+}
+
+/// Slide a flowchart centre label along its own connector until it clears every
+/// node box and every other label.
+///
+/// Labels may now sit on their connector (the pill paints over the line), and the
+/// de-overlap passes trade label-vs-label and label-vs-edge cost against own-edge
+/// clearance, so a long label can end up parked on top of a node. A pill drawn
+/// under a node is unreadable, so this last pass looks only for positions that
+/// are clean, moving along the connector and never further than the own-edge
+/// hard gap.
+fn slide_flowchart_labels_out_of_node_boxes(
+    edges: &mut [EdgeLayout],
+    nodes: &BTreeMap<String, NodeLayout>,
+    subgraphs: &[SubgraphLayout],
+    theme: &Theme,
+    label_pad_x: f32,
+    label_pad_y: f32,
+) {
+    let node_obstacle_pad = (theme.font_size * 0.35).max(label_pad_x.max(label_pad_y));
+    let subgraph_label_pad = (theme.font_size * 0.35).max(3.0);
+    let blockers = build_label_obstacles(
+        nodes,
+        subgraphs,
+        DiagramKind::Flowchart,
+        theme,
+        node_obstacle_pad,
+        subgraph_label_pad,
+    );
+    // Snapshot every label box first: moving one label must not land it on a
+    // label that has not been visited yet.
+    let mut placed: Vec<Option<Rect>> = edges
+        .iter()
+        .map(|edge| {
+            let label = edge.label.as_ref()?;
+            let center = edge.label_anchor?;
+            Some(flowchart_center_label_obstacle_rect(
+                center,
+                label.width,
+                label.height,
+                label_pad_x,
+                label_pad_y,
+            ))
+        })
+        .collect();
+    let collides = |rect: &Rect, placed: &[Option<Rect>], idx: usize| {
+        blockers
+            .iter()
+            .any(|obstacle| overlap_area(rect, obstacle) > 0.0)
+            || placed.iter().enumerate().any(|(other_idx, other)| {
+                other_idx != idx && other.is_some_and(|other| overlap_area(rect, &other) > 0.0)
+            })
+    };
+    for idx in 0..edges.len() {
+        let edge = &mut edges[idx];
+        let (Some(label), Some(center)) = (&edge.label, edge.label_anchor) else {
+            continue;
+        };
+        let mut rect = flowchart_center_label_obstacle_rect(
+            center,
+            label.width,
+            label.height,
+            label_pad_x,
+            label_pad_y,
+        );
+        let mut current = center;
+        if collides(&rect, &placed, idx) {
+            let mut candidates = flowchart_center_label_candidates(
+                edge,
+                center,
+                label.width,
+                label.height,
+                label_pad_x,
+                label_pad_y,
+                (theme.font_size * 0.25).max(label_pad_y),
+                (theme.font_size * 0.35).max(label_pad_x),
+                None,
+            );
+            candidates.sort_by(|a, b| {
+                let da = (a.0 - center.0).hypot(a.1 - center.1);
+                let db = (b.0 - center.0).hypot(b.1 - center.1);
+                da.partial_cmp(&db).unwrap_or(std::cmp::Ordering::Equal)
+            });
+            for candidate in candidates {
+                let candidate_rect = flowchart_center_label_obstacle_rect(
+                    candidate,
+                    label.width,
+                    label.height,
+                    label_pad_x,
+                    label_pad_y,
+                );
+                if collides(&candidate_rect, &placed, idx) {
+                    continue;
+                }
+                if !flowchart_own_gap_allowed(
+                    polyline_rect_distance(&edge.points, &candidate_rect),
+                    FLOWCHART_OWN_EDGE_HARD_MAX_GAP,
+                ) {
+                    continue;
+                }
+                rect = candidate_rect;
+                current = candidate;
+                break;
+            }
+        }
+        edge.label_anchor = Some(current);
+        placed[idx] = Some(rect);
     }
 }
 

@@ -68,6 +68,9 @@
   (`move_flowchart_labels_off_own_edges` and the own-path nudge are gone), so
   they stay at the position the placement search chose and stop landing on top
   of nodes.
+- A last flowchart pass slides a centre label along its own connector when it
+  still lands on a node box or another label. A pill drawn under a node is
+  unreadable; a pill parked on its own line only hides the line it covers.
 - The flowchart invariant "route overlaps its own center label box" is dropped
   for the same reason: a covered segment behind an opaque pill is intended.
 - Tests: add a fan-out regression that fails when repeated labels deflect their
