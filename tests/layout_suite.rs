@@ -1780,3 +1780,45 @@ graph TD
         );
     }
 }
+
+/// `flowchart.curve` decides how a routed connector is painted. `basis` uses the
+/// same B-spline Mermaid's `curve: basis` produces; the default keeps the
+/// renderer's rounded polyline. Routing is identical either way, so arrowhead
+/// tangents and label anchors do not move.
+#[test]
+fn init_curve_directive_selects_the_connector_shape() {
+    // A fan-out, so at least one connector has bends to paint.
+    let base = "graph TD\n    A[one]\n    B[two]\n    C[three]\n    D[four]\n    A --> B\n    A --> C\n    A --> D\n    C --> D\n";
+    let basis = format!("%%{{init: {{\"flowchart\": {{\"curve\": \"basis\"}}}}}}%%\n{base}");
+
+    // `render` applies the init directive, exactly like the CLI does.
+    let default_svg = mermaid_rs_renderer::render(base).expect("render");
+    assert!(
+        default_svg.contains(" Q "),
+        "the default curve style should round corners with quadratics"
+    );
+
+    let basis_svg = mermaid_rs_renderer::render(&basis).expect("render");
+    assert!(
+        basis_svg.contains(" C "),
+        "curve: basis should paint the connector as a cubic B-spline"
+    );
+
+    // Same topology, same routed points: only the path painting changed.
+    let layout_a = compute_layout(
+        &parse_mermaid(base).unwrap().graph,
+        &Theme::modern(),
+        &LayoutConfig::default(),
+    );
+    let mut config_b = LayoutConfig::default();
+    config_b.flowchart.curve = mermaid_rs_renderer::config::CurveStyle::Basis;
+    let layout_b = compute_layout(
+        &parse_mermaid(base).unwrap().graph,
+        &Theme::modern(),
+        &config_b,
+    );
+    assert_eq!(layout_a.edges.len(), layout_b.edges.len());
+    for (a, b) in layout_a.edges.iter().zip(layout_b.edges.iter()) {
+        assert_eq!(a.points, b.points, "curve style must not change routing");
+    }
+}

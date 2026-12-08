@@ -76,6 +76,23 @@
 - Tests: add a fan-out regression that fails when repeated labels deflect their
   routes (backtracking or a >1.5x path/span ratio).
 
+### Mermaid-Compatible Connector Styles
+- `flowchart.curve` is now honoured. Routed connectors were always painted as a
+  rounded polyline; `curve: basis` (and the spline variants that approximate it:
+  `natural`, `cardinal`, `monotoneX/Y`, `bumpX/Y`) now paints the same routed
+  points as a cubic B-spline, `linear`/`step` skip the corner rounding, and
+  `rounded` keeps the renderer's own look and stays the default. Set it through
+  `%%{init: {"flowchart": {"curve": "basis"}}}%%`, a config file, or
+  `LayoutConfig::flowchart.curve`. Routing is untouched, so arrowhead tangents
+  and label anchors do not move between curve styles.
+- New opt-in `flowchart.bundleFanouts` rewrites a hub's outgoing fan-out as
+  dagre/Mermaid does: one lane per branch spread across the source side, a
+  straight drop in each lane, and a single turn band just above the target rank,
+  instead of N independent diagonals that criss-cross the cluster. Off by
+  default because the layout objective scores per-edge length and bends, and a
+  bundle spends both to make the hub readable; enable it when the hub is the
+  point of the diagram.
+
 ### Fonts
 - Added repeatable `--font-file` CLI options for direct font-byte registration and deterministic text measurement without host font installation.
 - Supplied faces take precedence over same-named system faces, and byte-specific cache keys prevent stale metrics when a font file changes.

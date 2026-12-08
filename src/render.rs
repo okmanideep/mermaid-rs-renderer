@@ -1,6 +1,6 @@
-use crate::config::LayoutConfig;
 #[cfg(feature = "png")]
 use crate::config::RenderConfig;
+use crate::config::{CurveStyle, LayoutConfig};
 use crate::layout::label_placement::{
     edge_endpoint_label_position, edge_label_padding, endpoint_label_padding,
 };
@@ -1093,7 +1093,7 @@ pub fn render_svg_with_dimensions(
         };
         for (edge_idx, edge) in layout.edges.iter().enumerate() {
             let d = if layout.kind == crate::ir::DiagramKind::Flowchart && edge.points.len() > 2 {
-                rounded_polyline_path(&edge.points, theme.edge_corner_radius.max(0.0))
+                flowchart_edge_path(&edge.points, theme, config)
             } else if layout.kind == crate::ir::DiagramKind::Mindmap && edge.points.len() > 2 {
                 basis_curve_path(&edge.points)
             } else {
@@ -1867,6 +1867,19 @@ fn points_to_path(points: &[(f32, f32)]) -> String {
         d.push_str(&format!(" L {:.3},{:.3}", x, y));
     }
     d
+}
+
+/// Paint a routed flowchart polyline according to `flowchart.curve`.
+///
+/// The routed points are the same in every style; only the presentation changes,
+/// which keeps arrowhead tangents and label anchors stable across curve styles.
+fn flowchart_edge_path(points: &[(f32, f32)], theme: &Theme, config: &LayoutConfig) -> String {
+    match config.flowchart.curve {
+        CurveStyle::Basis => basis_curve_path(points),
+        CurveStyle::Linear => points_to_path(&dedupe_points(points)),
+        CurveStyle::Step => points_to_path(&dedupe_points(points)),
+        CurveStyle::Rounded => rounded_polyline_path(points, theme.edge_corner_radius.max(0.0)),
+    }
 }
 
 /// Render a routed polyline with rounded interior corners.

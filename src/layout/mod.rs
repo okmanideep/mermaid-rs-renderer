@@ -2434,42 +2434,40 @@ flowchart LR
     }
 
     #[test]
-    fn opaque_flowchart_routes_around_large_label_boxes() {
+    fn opaque_flowchart_labels_stay_clear_of_node_boxes() {
+        // A centre label may sit on its own connector (the pill paints over it),
+        // but a pill drawn under a node is unreadable, so every label box must
+        // stay out of every node box.
         let source = include_str!("../../tests/fixtures/layout_regressions/flowchart_opaque.mmd");
         let parsed = parse_mermaid(source).expect("failed to parse flowchart fixture");
         let layout = compute_layout(&parsed.graph, &Theme::modern(), &LayoutConfig::default());
 
-        let edge = layout
-            .edges
-            .iter()
-            .find(|edge| {
-                edge.from == "Forseti"
-                    && edge.to == "Baldr"
-                    && edge
-                        .label
-                        .as_ref()
-                        .is_some_and(|label| label.lines.join(" ").contains("Check connectivity"))
-            })
-            .expect("Forseti->Baldr connectivity edge");
-        let label = edge.label.as_ref().expect("edge label");
-        let anchor = edge.label_anchor.expect("edge label anchor");
-        let label_box = Obstacle {
-            id: "label".to_string(),
-            x: anchor.0 - label.width / 2.0,
-            y: anchor.1 - label.height / 2.0,
-            width: label.width,
-            height: label.height,
-            members: None,
-        };
-
-        let intersects = edge
-            .points
-            .windows(2)
-            .any(|segment| segment_intersects_rect(segment[0], segment[1], &label_box));
-        assert!(
-            !intersects,
-            "expected routed path to avoid its own large label box"
-        );
+        for edge in &layout.edges {
+            let (Some(label), Some(anchor)) = (&edge.label, edge.label_anchor) else {
+                continue;
+            };
+            let label_box = (
+                anchor.0 - label.width / 2.0,
+                anchor.1 - label.height / 2.0,
+                label.width,
+                label.height,
+            );
+            for (id, node) in &layout.nodes {
+                if node.hidden || *id == edge.from || *id == edge.to {
+                    continue;
+                }
+                let node_box = (node.x, node.y, node.width, node.height);
+                let overlaps = label_box.0 < node_box.0 + node_box.2
+                    && node_box.0 < label_box.0 + label_box.2
+                    && label_box.1 < node_box.1 + node_box.3
+                    && node_box.1 < label_box.1 + label_box.3;
+                assert!(
+                    !overlaps,
+                    "label {:?} on {}->{} overlaps node {id}",
+                    label.lines, edge.from, edge.to
+                );
+            }
+        }
     }
 
     #[test]

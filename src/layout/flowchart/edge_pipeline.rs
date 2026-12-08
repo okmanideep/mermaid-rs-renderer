@@ -3112,6 +3112,18 @@ pub(in crate::layout) fn build_routed_edges(ctx: RoutedEdgeBuildContext<'_>) -> 
             &mut edge_ports,
             &mut routed_points,
         );
+        // Fan-out bundling runs last: the cleanup passes above simplify single
+        // routes and would erase a deliberately shared trunk band.
+        if config.flowchart.bundle_fanouts {
+            super::fanout::bundle_flowchart_fanouts(
+                graph,
+                nodes,
+                subgraphs,
+                &mut edge_ports,
+                &mut routed_points,
+                config,
+            );
+        }
     }
     #[cfg(debug_assertions)]
     if graph.kind == DiagramKind::Flowchart {

@@ -808,6 +808,53 @@ impl FlowchartLayoutEngine {
     }
 }
 
+/// How a routed flowchart connector is turned into an SVG path.
+///
+/// Routing always produces an orthogonal polyline: the points carry the topology
+/// that obstacle avoidance, port validation and edge-overlap scoring validated.
+/// The curve style only decides how that polyline is painted, mirroring Mermaid's
+/// `flowchart.curve` setting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum CurveStyle {
+    /// Rounded corners on the routed polyline (the renderer's own look).
+    #[default]
+    Rounded,
+    /// Uniform cubic B-spline through the routed points, as `curve: basis` does.
+    Basis,
+    /// Straight segments between routed points, no corner rounding.
+    Linear,
+    /// Sharp orthogonal corners. Flowchart routes are already orthogonal, so this
+    /// is the polyline as routed.
+    Step,
+}
+
+impl CurveStyle {
+    /// Parse a Mermaid `flowchart.curve` value. Unsupported spline variants
+    /// (`natural`, `monotoneX`, `cardinal`, `bumpX`, ...) fall back to `Basis`,
+    /// which is the shape they approximate here.
+    pub fn from_mermaid_name(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "rounded" | "roundedpolyline" => Some(Self::Rounded),
+            "basis" | "natural" | "cardinal" | "monotonex" | "monotoney" | "bumpx" | "bumpy" => {
+                Some(Self::Basis)
+            }
+            "linear" | "line" => Some(Self::Linear),
+            "step" | "stepbefore" | "stepafter" => Some(Self::Step),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Rounded => "rounded",
+            Self::Basis => "basis",
+            Self::Linear => "linear",
+            Self::Step => "step",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TimelineConfig {
     pub direction: String,
@@ -855,6 +902,14 @@ impl LayoutConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FlowchartLayoutConfig {
     pub engine: FlowchartLayoutEngine,
+    /// How routed flowchart polylines are drawn.
+    #[serde(default)]
+    pub curve: CurveStyle,
+    /// Bundle a node's outgoing fan-out into a shared drop (dagre/Mermaid-style
+    /// bus). Off by default: it trades per-edge length and bends for a much
+    /// tidier hub, which the layout objective does not score.
+    #[serde(default)]
+    pub bundle_fanouts: bool,
     pub order_passes: usize,
     pub port_pad_ratio: f32,
     pub port_pad_min: f32,
@@ -869,6 +924,8 @@ impl Default for FlowchartLayoutConfig {
     fn default() -> Self {
         Self {
             engine: FlowchartLayoutEngine::Current,
+            curve: CurveStyle::default(),
+            bundle_fanouts: false,
             order_passes: 4,
             port_pad_ratio: 0.2,
             port_pad_min: 4.0,
@@ -1132,6 +1189,8 @@ struct FlowchartConfig {
     node_spacing: Option<f32>,
     rank_spacing: Option<f32>,
     engine: Option<FlowchartLayoutEngine>,
+    curve: Option<String>,
+    bundle_fanouts: Option<bool>,
     order_passes: Option<usize>,
     port_pad_ratio: Option<f32>,
     port_pad_min: Option<f32>,
@@ -1845,6 +1904,16 @@ pub fn load_config_with_theme(
         }
         if let Some(v) = flow.engine {
             config.layout.flowchart.engine = v;
+        }
+        if let Some(v) = flow
+            .curve
+            .as_deref()
+            .and_then(CurveStyle::from_mermaid_name)
+        {
+            config.layout.flowchart.curve = v;
+        }
+        if let Some(v) = flow.bundle_fanouts {
+            config.layout.flowchart.bundle_fanouts = v;
         }
         if let Some(v) = flow.order_passes {
             config.layout.flowchart.order_passes = v;
@@ -3179,6 +3248,14 @@ pub fn merge_init_config(mut config: Config, init: serde_json::Value) -> Config 
                 "auto" => FlowchartLayoutEngine::Auto,
                 _ => config.layout.flowchart.engine,
             };
+        }
+        if let Some(val) = flowchart.get("curve").and_then(|v| v.as_str())
+            && let Some(curve) = CurveStyle::from_mermaid_name(val)
+        {
+            config.layout.flowchart.curve = curve;
+        }
+        if let Some(val) = flowchart.get("bundleFanouts").and_then(|v| v.as_bool()) {
+            config.layout.flowchart.bundle_fanouts = val;
         }
         if let Some(val) = flowchart.get("orderPasses").and_then(|v| v.as_u64()) {
             config.layout.flowchart.order_passes = val as usize;
