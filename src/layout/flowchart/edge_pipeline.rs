@@ -1958,7 +1958,8 @@ fn optimize_flowchart_routes_globally(
             let mut candidate = {
                 let preferred_label_obstacle = preferred_label
                     .as_ref()
-                    .and_then(|(_, obstacle_index)| route_label_obstacles.get(*obstacle_index));
+                    .and_then(|(_, obstacle_index)| *obstacle_index)
+                    .and_then(|obstacle_index| route_label_obstacles.get(obstacle_index));
                 let route_ctx = RouteContext {
                     from_id: &edge.from,
                     to_id: &edge.to,
@@ -2129,7 +2130,8 @@ fn negotiate_flowchart_route_congestion(
             let preferred_label_id = preferred_label.as_ref().map(|(id, _)| id.as_str());
             let preferred_label_obstacle = preferred_label
                 .as_ref()
-                .and_then(|(_, obstacle_index)| route_label_obstacles.get(*obstacle_index));
+                .and_then(|(_, obstacle_index)| *obstacle_index)
+                .and_then(|obstacle_index| route_label_obstacles.get(obstacle_index));
             let preferred_label_clearance =
                 (edge_label_pad_x.max(edge_label_pad_y) + config.node_spacing * 0.25).max(8.0);
             let baseline = score_global_route_candidate(
@@ -2791,8 +2793,9 @@ pub(in crate::layout) fn build_routed_edges(ctx: RoutedEdgeBuildContext<'_>) -> 
                 || max_edge_label_chars >= FLOWCHART_EDGE_LABEL_WRAP_TRIGGER_CHARS);
         let preferred_label_plan = route_label_plans.get(*idx).and_then(|plan| plan.as_ref());
         let preferred_label_id = preferred_label_plan.map(|plan| plan.obstacle_id.as_str());
-        let preferred_label_obstacle =
-            preferred_label_plan.and_then(|plan| route_label_obstacles.get(plan.obstacle_index));
+        let preferred_label_obstacle = preferred_label_plan
+            .and_then(|plan| plan.obstacle_index)
+            .and_then(|obstacle_index| route_label_obstacles.get(obstacle_index));
         let preferred_label_clearance = if graph.kind == DiagramKind::Flowchart {
             (edge_label_pad_x.max(edge_label_pad_y) + config.node_spacing * 0.25).max(8.0)
         } else {

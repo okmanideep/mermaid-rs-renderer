@@ -11,7 +11,6 @@ use super::geometry::{
 use super::{C4TextLayout, DiagramData, Layout, NodeLayout, TextBlock};
 
 const EPS: f32 = 0.1;
-const FLOWCHART_LABEL_ROUTE_CLEARANCE: f32 = 0.0;
 const SEQUENCE_LABEL_LIFELINE_PAD_X: f32 = 4.0;
 const SEQUENCE_LABEL_LIFELINE_PAD_Y: f32 = 2.0;
 
@@ -813,15 +812,11 @@ fn validate_flowchart_invariants(layout: &Layout, errors: &mut Vec<LayoutInvaria
 
     for (edge_idx, edge) in layout.edges.iter().enumerate() {
         let edge_path = format!("edges[{edge_idx}:{}->{}]", edge.from, edge.to);
-        if let (Some(label), Some(anchor)) = (&edge.label, edge.label_anchor) {
-            let rect = centered_text_rect(anchor, label, FLOWCHART_LABEL_ROUTE_CLEARANCE);
-            if path_intersects_rect(&edge.points, rect) {
-                errors.push(LayoutInvariantError::new(
-                    format!("{edge_path}.label"),
-                    "route overlaps its own center label box",
-                ));
-            }
-        }
+        // A center label is allowed to sit on its own route: flowchart labels
+        // render as opaque pills drawn over the connectors, so the line behind
+        // the pill is hidden rather than unreadable. Forbidding the overlap is
+        // what forced every route into a corridor around every label, which is
+        // far more visible than a covered segment.
 
         for (node_id, node) in &layout.nodes {
             if node.hidden || node_id == &edge.from || node_id == &edge.to {

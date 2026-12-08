@@ -5,16 +5,18 @@ use crate::ir::{DiagramKind, Direction, Graph};
 
 use super::super::label_placement;
 use super::super::routing::{
-    EdgePortInfo, Obstacle, anchor_point_for_node, compress_path, edge_label_anchor_from_points,
-    insert_label_via_point, is_horizontal, path_length, path_point_at_progress,
-    segment_intersects_rect,
+    EdgePortInfo, Obstacle, anchor_point_for_node, edge_label_anchor_from_points,
+    insert_label_via_point, is_horizontal, path_point_at_progress,
 };
 use super::super::{NodeLayout, SubgraphLayout, TextBlock, anchor_layout_for_edge_towards};
 
 #[derive(Clone)]
 pub(super) struct RouteLabelPlan {
     pub(super) obstacle_id: String,
-    pub(super) obstacle_index: usize,
+    /// Index into the reserved label obstacles, or `None` when this label does
+    /// not reserve a routing corridor (flowcharts: the pill paints over the
+    /// line, so routing has no reason to dodge it).
+    pub(super) obstacle_index: Option<usize>,
     pub(super) progress: f32,
     pub(super) center: (f32, f32),
 }
@@ -63,6 +65,17 @@ fn flowchart_label_needs_reserved_route_gap(label: &TextBlock, config: &LayoutCo
     }
     let char_count: usize = label.lines.iter().map(|line| line.chars().count()).sum();
     label.width >= config.node_spacing * 0.9 || char_count >= 14
+}
+
+/// Flowchart edge labels render as opaque pills drawn over the connectors, so an
+/// edge that passes behind its own label is invisible rather than unreadable.
+/// Reserving a routing corridor for the label makes every edge dodge every pill
+/// instead: straight runs turn into detours that weave between neighbouring
+/// labels, and a dense fan-out (one `federation` label per branch) degenerates
+/// into snakes and U-turns. Keep the reservations for diagrams that draw labels
+/// as bare text on the line.
+fn labels_reserve_route_corridors(kind: DiagramKind) -> bool {
+    kind != DiagramKind::Flowchart
 }
 
 pub(super) fn initialize_route_label_plans(
@@ -116,15 +129,20 @@ pub(super) fn initialize_route_label_plans(
             continue;
         };
         let obstacle_id = format!("edge-label-reserved:{idx}");
-        let obstacle_index = route_label_obstacles.len();
-        route_label_obstacles.push(Obstacle {
-            id: obstacle_id.clone(),
-            x: center.0 - label.width / 2.0 - edge_label_pad_x,
-            y: center.1 - label.height / 2.0 - edge_label_pad_y,
-            width: label.width + 2.0 * edge_label_pad_x,
-            height: label.height + 2.0 * edge_label_pad_y,
-            members: None,
-        });
+        let obstacle_index = if labels_reserve_route_corridors(graph.kind) {
+            let index = route_label_obstacles.len();
+            route_label_obstacles.push(Obstacle {
+                id: obstacle_id.clone(),
+                x: center.0 - label.width / 2.0 - edge_label_pad_x,
+                y: center.1 - label.height / 2.0 - edge_label_pad_y,
+                width: label.width + 2.0 * edge_label_pad_x,
+                height: label.height + 2.0 * edge_label_pad_y,
+                members: None,
+            });
+            Some(index)
+        } else {
+            None
+        };
         route_label_plans[idx] = Some(RouteLabelPlan {
             obstacle_id,
             obstacle_index,
@@ -273,30 +291,6 @@ pub(super) fn sync_route_label_plan_with_points(
     };
     plan.center = label_center;
     ctx.label_anchors[idx] = Some(label_center);
-    if preserve_reserved_center
-        && let Some(label) = ctx
-            .edge_route_labels
-            .get(idx)
-            .and_then(|label| label.as_ref())
-    {
-        let label_obstacle = Obstacle {
-            id: plan.obstacle_id.clone(),
-            x: label_center.0 - label.width / 2.0 - ctx.edge_label_pad_x,
-            y: label_center.1 - label.height / 2.0 - ctx.edge_label_pad_y,
-            width: label.width + 2.0 * ctx.edge_label_pad_x,
-            height: label.height + 2.0 * ctx.edge_label_pad_y,
-            members: None,
-        };
-        if let Some(detoured) = detour_flowchart_path_around_label(
-            points,
-            &label_obstacle,
-            ctx.direction,
-            (ctx.edge_label_pad_y.max(ctx.edge_label_pad_x) * 0.5).max(8.0),
-        ) {
-            *points = detoured;
-        }
-    }
-
     if !preserve_reserved_center && !matches!(ctx.kind, DiagramKind::Flowchart | DiagramKind::State)
     {
         insert_label_via_point(points, label_center, ctx.direction);
@@ -305,91 +299,20 @@ pub(super) fn sync_route_label_plan_with_points(
     if !ctx.update_obstacle {
         return;
     }
+    let Some(obstacle_index) = plan.obstacle_index else {
+        return;
+    };
     if let Some(label) = ctx
         .edge_route_labels
         .get(idx)
         .and_then(|label| label.as_ref())
-        && let Some(obstacle) = ctx.route_label_obstacles.get_mut(plan.obstacle_index)
+        && let Some(obstacle) = ctx.route_label_obstacles.get_mut(obstacle_index)
     {
         obstacle.x = label_center.0 - label.width / 2.0 - ctx.edge_label_pad_x;
         obstacle.y = label_center.1 - label.height / 2.0 - ctx.edge_label_pad_y;
         obstacle.width = label.width + 2.0 * ctx.edge_label_pad_x;
         obstacle.height = label.height + 2.0 * ctx.edge_label_pad_y;
     }
-}
-
-fn path_intersects_label_obstacle(points: &[(f32, f32)], obstacle: &Obstacle) -> bool {
-    points
-        .windows(2)
-        .any(|segment| segment_intersects_rect(segment[0], segment[1], obstacle))
-}
-
-fn detour_flowchart_path_around_label(
-    points: &[(f32, f32)],
-    obstacle: &Obstacle,
-    _direction: Direction,
-    clearance: f32,
-) -> Option<Vec<(f32, f32)>> {
-    if points.len() < 2 || !path_intersects_label_obstacle(points, obstacle) {
-        return None;
-    }
-    let first = points
-        .windows(2)
-        .position(|segment| segment_intersects_rect(segment[0], segment[1], obstacle))?;
-    let last = points
-        .windows(2)
-        .rposition(|segment| segment_intersects_rect(segment[0], segment[1], obstacle))?;
-    let entry = points[first];
-    let exit = points[last + 1];
-    let left = obstacle.x - clearance;
-    let right = obstacle.x + obstacle.width + clearance;
-    let top = obstacle.y - clearance;
-    let bottom = obstacle.y + obstacle.height + clearance;
-    let mut candidates = Vec::new();
-
-    let via_left = (entry.0 - left).abs() + (exit.0 - left).abs();
-    let via_right = (entry.0 - right).abs() + (exit.0 - right).abs();
-    let xs = if via_left <= via_right {
-        [left, right]
-    } else {
-        [right, left]
-    };
-    for x in xs {
-        let mut candidate = Vec::with_capacity(points.len() + 2);
-        candidate.extend_from_slice(&points[..=first]);
-        candidate.push((x, entry.1));
-        candidate.push((x, exit.1));
-        candidate.extend_from_slice(&points[(last + 1)..]);
-        let candidate = compress_path(&candidate);
-        if !path_intersects_label_obstacle(&candidate, obstacle) {
-            candidates.push(candidate);
-        }
-    }
-
-    let via_top = (entry.1 - top).abs() + (exit.1 - top).abs();
-    let via_bottom = (entry.1 - bottom).abs() + (exit.1 - bottom).abs();
-    let ys = if via_top <= via_bottom {
-        [top, bottom]
-    } else {
-        [bottom, top]
-    };
-    for y in ys {
-        let mut candidate = Vec::with_capacity(points.len() + 2);
-        candidate.extend_from_slice(&points[..=first]);
-        candidate.push((entry.0, y));
-        candidate.push((exit.0, y));
-        candidate.extend_from_slice(&points[(last + 1)..]);
-        let candidate = compress_path(&candidate);
-        if !path_intersects_label_obstacle(&candidate, obstacle) {
-            candidates.push(candidate);
-        }
-    }
-
-    candidates.into_iter().min_by(|a, b| {
-        path_length(a)
-            .partial_cmp(&path_length(b))
-            .unwrap_or(std::cmp::Ordering::Equal)
-    })
 }
 
 pub(super) fn apply_label_dummy_anchors(
@@ -448,11 +371,11 @@ mod tests {
     }
 
     #[test]
-    fn sync_route_label_plan_preserves_reserved_center_for_flowcharts() {
+    fn flowchart_label_sync_keeps_the_path_straight_through_the_pill() {
         let mut points = vec![(0.0, 0.0), (40.0, 0.0)];
         let mut plans = vec![Some(RouteLabelPlan {
             obstacle_id: "edge-label-reserved:0".to_string(),
-            obstacle_index: 0,
+            obstacle_index: None,
             progress: 0.5,
             center: (20.0, 6.0),
         })];
@@ -462,14 +385,6 @@ mod tests {
             width: 20.0,
             height: 10.0,
         })];
-        let mut obstacles = vec![Obstacle {
-            id: "edge-label-reserved:0".to_string(),
-            x: 0.0,
-            y: 0.0,
-            width: 0.0,
-            height: 0.0,
-            members: None,
-        }];
 
         let mut sync_ctx = RouteLabelSyncContext {
             direction: Direction::LeftRight,
@@ -477,7 +392,7 @@ mod tests {
             route_label_plans: &mut plans,
             label_anchors: &mut label_anchors,
             edge_route_labels: &labels,
-            route_label_obstacles: &mut obstacles,
+            route_label_obstacles: &mut [],
             edge_label_pad_x: 4.0,
             edge_label_pad_y: 2.0,
             update_obstacle: true,
@@ -485,22 +400,11 @@ mod tests {
         sync_route_label_plan_with_points(0, &mut points, &mut sync_ctx);
 
         assert_eq!(label_anchors[0], Some((20.0, 6.0)));
-        assert!(
-            !path_intersects_label_obstacle(
-                &points,
-                &Obstacle {
-                    id: "edge-label-reserved:0".to_string(),
-                    x: 6.0,
-                    y: -1.0,
-                    width: 28.0,
-                    height: 14.0,
-                    members: None,
-                }
-            ),
-            "flowchart label sync should detour around reserved label box"
+        assert_eq!(
+            points,
+            vec![(0.0, 0.0), (40.0, 0.0)],
+            "a flowchart label pill paints over its own connector, so the connector must not detour around it"
         );
-        assert!((obstacles[0].x - 6.0).abs() < 0.1);
-        assert!((obstacles[0].y + 1.0).abs() < 0.1);
     }
 
     #[test]
@@ -508,7 +412,7 @@ mod tests {
         let mut points = vec![(0.0, 10.0), (40.0, 10.0)];
         let mut plans = vec![Some(RouteLabelPlan {
             obstacle_id: "edge-label-reserved:0".to_string(),
-            obstacle_index: 0,
+            obstacle_index: Some(0),
             progress: 0.5,
             center: (20.0, 0.0),
         })];

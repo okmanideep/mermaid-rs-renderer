@@ -2,7 +2,7 @@
 // Moved from render.rs — all functions here work with pure geometry,
 // no SVG dependency.
 
-use super::{EdgeLayout, NodeLayout, SubgraphLayout, TextBlock};
+use super::{EdgeLayout, NodeLayout, SubgraphLayout};
 use crate::config::LayoutConfig;
 use crate::ir::DiagramKind;
 use crate::theme::Theme;
@@ -199,9 +199,6 @@ pub fn resolve_all_label_positions(
         theme,
         config,
     );
-    if layout.kind == DiagramKind::Flowchart {
-        move_flowchart_labels_off_own_edges(&mut layout.edges);
-    }
 
     // Step 2: Resolve endpoint labels (start_label_anchor, end_label_anchor).
     resolve_endpoint_labels(
@@ -213,46 +210,6 @@ pub fn resolve_all_label_positions(
         theme,
         config,
     );
-}
-
-fn move_flowchart_labels_off_own_edges(edges: &mut [EdgeLayout]) {
-    for edge in edges {
-        let (Some(label), Some(anchor)) = (&edge.label, edge.label_anchor) else {
-            continue;
-        };
-        let rect = (
-            anchor.0 - label.width / 2.0,
-            anchor.1 - label.height / 2.0,
-            label.width,
-            label.height,
-        );
-        if polyline_rect_distance(&edge.points, &rect) > 0.0 {
-            continue;
-        }
-        let dy = label.height + 24.0;
-        let dx = label.width * 0.5 + 24.0;
-        for candidate in [
-            (anchor.0, anchor.1 - dy),
-            (anchor.0, anchor.1 + dy),
-            (anchor.0 - dx, anchor.1),
-            (anchor.0 + dx, anchor.1),
-            (anchor.0 - dx, anchor.1 - dy),
-            (anchor.0 + dx, anchor.1 - dy),
-            (anchor.0 - dx, anchor.1 + dy),
-            (anchor.0 + dx, anchor.1 + dy),
-        ] {
-            let candidate_rect = (
-                candidate.0 - label.width / 2.0,
-                candidate.1 - label.height / 2.0,
-                label.width,
-                label.height,
-            );
-            if polyline_rect_distance(&edge.points, &candidate_rect) > 0.0 {
-                edge.label_anchor = Some(candidate);
-                break;
-            }
-        }
-    }
 }
 
 /// Resolve center label positions for all edges, writing into `edge.label_anchor`.
@@ -736,7 +693,6 @@ fn resolve_center_labels(
         &fixed_center_indices,
     );
     if kind == DiagramKind::Flowchart {
-        nudge_flowchart_labels_clear_of_own_paths(edges, bounds);
         let before_score = center_label_overlap_score(edges, label_pad_x, label_pad_y);
         let mut candidate_edges = edges.to_vec();
         deoverlap_flowchart_center_labels(
@@ -753,10 +709,6 @@ fn resolve_center_labels(
         if after_score.improved_by(before_score) {
             edges.clone_from_slice(&candidate_edges);
         }
-        // The final de-overlap candidate can trade a little own-edge clearance
-        // for lower inter-label overlap. Finish with the dedicated route-clearance
-        // nudge so labels do not end up sitting on top of their carrying paths.
-        nudge_flowchart_labels_clear_of_own_paths(edges, bounds);
     }
 }
 
@@ -795,102 +747,6 @@ fn center_label_overlap_score(
     }
 
     CenterLabelOverlapScore { count, total, max }
-}
-
-fn label_core_rect(center: (f32, f32), label: &TextBlock) -> Rect {
-    (
-        center.0 - label.width / 2.0,
-        center.1 - label.height / 2.0,
-        label.width,
-        label.height,
-    )
-}
-
-fn path_intersects_rect(points: &[(f32, f32)], rect: &Rect) -> bool {
-    points
-        .windows(2)
-        .any(|segment| segment_intersects_rect(segment[0], segment[1], rect))
-}
-
-fn nudge_flowchart_labels_clear_of_own_paths(edges: &mut [EdgeLayout], bounds: Option<(f32, f32)>) {
-    let mut label_rects: Vec<Option<Rect>> = edges
-        .iter()
-        .map(|edge| {
-            let label = edge.label.as_ref()?;
-            let center = edge.label_anchor?;
-            Some(label_core_rect(center, label))
-        })
-        .collect();
-
-    for idx in 0..edges.len() {
-        let Some(label) = edges[idx].label.as_ref() else {
-            continue;
-        };
-        let Some(center) = edges[idx].label_anchor else {
-            continue;
-        };
-        let current_rect = label_core_rect(center, label);
-        if !path_intersects_rect(&edges[idx].points, &current_rect) {
-            continue;
-        }
-
-        let mut best_center = None;
-        let mut best_cost = f32::INFINITY;
-        let directions = [
-            (0.0, -1.0),
-            (0.0, 1.0),
-            (-1.0, 0.0),
-            (1.0, 0.0),
-            (-0.707, -0.707),
-            (0.707, -0.707),
-            (-0.707, 0.707),
-            (0.707, 0.707),
-        ];
-        for step in [2.0, 4.0, 6.0, 8.0, 12.0, 16.0, 24.0, 32.0] {
-            for (dx, dy) in directions {
-                let mut candidate = (center.0 + dx * step, center.1 + dy * step);
-                if let Some(bound) = bounds {
-                    candidate = clamp_label_center_to_bounds(
-                        candidate,
-                        label.width,
-                        label.height,
-                        0.0,
-                        0.0,
-                        bound,
-                    );
-                }
-                let rect = label_core_rect(candidate, label);
-                if path_intersects_rect(&edges[idx].points, &rect) {
-                    continue;
-                }
-                let mut overlap = 0.0f32;
-                for (other_idx, other) in label_rects.iter().enumerate() {
-                    if other_idx == idx {
-                        continue;
-                    }
-                    if let Some(other) = other {
-                        overlap += overlap_area(&rect, other);
-                    }
-                }
-                let outside = bounds
-                    .map(|bound| outside_area(&rect, bound))
-                    .unwrap_or(0.0);
-                let cost = step + overlap * 10.0 + outside * 20.0;
-                if cost < best_cost {
-                    best_cost = cost;
-                    best_center = Some(candidate);
-                }
-            }
-            if best_center.is_some() {
-                break;
-            }
-        }
-
-        if let Some(center) = best_center {
-            edges[idx].label_anchor = Some(center);
-            label_rects[idx] = Some(label_core_rect(center, label));
-        }
-    }
 }
 
 fn deoverlap_flowchart_center_labels(

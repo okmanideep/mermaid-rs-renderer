@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use mermaid_rs_renderer::ir::DiagramKind;
 use mermaid_rs_renderer::layout::{DiagramData, validate_layout_invariants};
 use mermaid_rs_renderer::{
     Direction, Layout, LayoutConfig, Theme, compute_layout, parse_mermaid, render_svg,
@@ -221,25 +222,31 @@ fn assert_flowchart_visual_invariants(layout: &Layout, fixture: &str) {
         }
     }
 
-    for edge in &layout.edges {
-        let (Some(label), Some(anchor)) = (&edge.label, edge.label_anchor) else {
-            continue;
-        };
-        let label_rect = (
-            anchor.0 - label.width / 2.0,
-            anchor.1 - label.height / 2.0,
-            label.width,
-            label.height,
-        );
-        let intersects = edge
-            .points
-            .windows(2)
-            .any(|segment| segment_intersects_rect(segment[0], segment[1], label_rect));
-        assert!(
-            !intersects,
-            "{fixture}: edge {}->{} route overlaps its own label box",
-            edge.from, edge.to
-        );
+    // Flowchart labels are opaque pills painted over the connectors, so a label
+    // sitting on its own route is intended: the covered segment is hidden
+    // rather than unreadable. Requiring clearance here is what used to force
+    // every route into a detour around every label.
+    if layout.kind != DiagramKind::Flowchart {
+        for edge in &layout.edges {
+            let (Some(label), Some(anchor)) = (&edge.label, edge.label_anchor) else {
+                continue;
+            };
+            let label_rect = (
+                anchor.0 - label.width / 2.0,
+                anchor.1 - label.height / 2.0,
+                label.width,
+                label.height,
+            );
+            let intersects = edge
+                .points
+                .windows(2)
+                .any(|segment| segment_intersects_rect(segment[0], segment[1], label_rect));
+            assert!(
+                !intersects,
+                "{fixture}: edge {}->{} route overlaps its own label box",
+                edge.from, edge.to
+            );
+        }
     }
 
     if fixture == "flowchart/bidirectional_labels.mmd" {
@@ -1705,6 +1712,71 @@ graph TD
             "{id} (y={}) should sit below the DDS cluster box (bottom={})",
             node.y,
             dds.y + dds.height
+        );
+    }
+}
+
+/// A fan-out whose branches all carry the same label must not snake around the
+/// label pills. Flowchart labels render as opaque pills painted over the
+/// connectors, so a branch can run straight through its own label; diverting the
+/// route around it turns eight straight drops into a weave of detours and
+/// U-turns.
+#[test]
+fn repeated_edge_labels_do_not_deflect_their_routes() {
+    let input = "\
+graph TD
+    GW[gateway]
+    subgraph FED [Federation]
+        GQL[graphql-gateway]
+    end
+    subgraph DDS [Subgraphs]
+        A[a-dds]
+        B[b-dds]
+        C[c-dds]
+        D[d-dds]
+    end
+    GW --> GQL
+    GQL -->|federation| A
+    GQL -->|federation| B
+    GQL -->|federation| C
+    GQL -->|federation| D
+";
+    let parsed = parse_mermaid(input).expect("parse failed");
+    let layout = compute_layout(&parsed.graph, &Theme::modern(), &LayoutConfig::default());
+    validate_layout_invariants(&layout).expect("fan-out must stay valid");
+
+    let fan_out: Vec<_> = layout
+        .edges
+        .iter()
+        .filter(|edge| edge.from == "GQL" && edge.label.is_some())
+        .collect();
+    assert_eq!(fan_out.len(), 4, "expected four labelled federation edges");
+
+    for edge in fan_out {
+        // Flow direction is top-down: a label detour shows up as a step back up.
+        for pair in edge.points.windows(2) {
+            assert!(
+                pair[1].1 >= pair[0].1 - 0.5,
+                "edge GQL->{} travels back up ({} -> {}); the label pill must not deflect the route",
+                edge.to,
+                pair[0].1,
+                pair[1].1
+            );
+        }
+        let start = edge.points[0];
+        let end = *edge.points.last().unwrap();
+        let manhattan = (end.0 - start.0).abs() + (end.1 - start.1).abs();
+        let length: f32 = edge
+            .points
+            .windows(2)
+            .map(|pair| (pair[1].0 - pair[0].0).hypot(pair[1].1 - pair[0].1))
+            .sum();
+        assert!(
+            length <= manhattan * 1.5 + 1.0,
+            "edge GQL->{} runs {}px for a {:.0}px span; the route is detouring around its label",
+            edge.to,
+            length.round(),
+            manhattan
         );
     }
 }

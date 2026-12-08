@@ -55,6 +55,24 @@
 - Reduced default node text padding from 36x20 to 16x12, and refreshed the
   aspect-chain layout golden to match.
 
+### Edge Labels Are Painted Over, Not Routed Around
+- Flowchart edges no longer detour around edge-label pills. Labels render as
+  opaque pills drawn over the connectors, so an edge can run straight through
+  its own label; the previous behaviour turned straight runs into S-bends and
+  U-turns, and a fan-out with one label per branch (for example eight
+  identical `federation` labels) degenerated into a weave between pills.
+- Flowchart labels no longer reserve routing corridors that every other edge
+  has to dodge, and the own-label detour pass is gone. Class, ER, state and
+  requirement diagrams keep the reservations.
+- Flowchart labels are no longer pushed off their own path after placement
+  (`move_flowchart_labels_off_own_edges` and the own-path nudge are gone), so
+  they stay at the position the placement search chose and stop landing on top
+  of nodes.
+- The flowchart invariant "route overlaps its own center label box" is dropped
+  for the same reason: a covered segment behind an opaque pill is intended.
+- Tests: add a fan-out regression that fails when repeated labels deflect their
+  routes (backtracking or a >1.5x path/span ratio).
+
 ### Fonts
 - Added repeatable `--font-file` CLI options for direct font-byte registration and deterministic text measurement without host font installation.
 - Supplied faces take precedence over same-named system faces, and byte-specific cache keys prevent stale metrics when a font file changes.
