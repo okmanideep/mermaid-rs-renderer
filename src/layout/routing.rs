@@ -421,6 +421,9 @@ pub(super) struct RouteContext<'a> {
     pub(super) from: &'a NodeLayout,
     pub(super) to: &'a NodeLayout,
     pub(super) direction: Direction,
+    /// Flowchart connectors stay axis aligned; other diagram kinds keep their
+    /// legacy diagonal shortcuts until they opt in.
+    pub(super) orthogonal_only: bool,
     pub(super) config: &'a LayoutConfig,
     pub(super) obstacles: &'a [Obstacle],
     pub(super) label_obstacles: &'a [Obstacle],
@@ -444,6 +447,59 @@ pub(super) struct RouteContext<'a> {
     pub(super) allow_exterior_fallback: bool,
 }
 
+/// Connect two router endpoints with an orthogonal polyline.
+///
+/// Flowcharts read as a set of horizontal and vertical lanes; the renderer is
+/// responsible for rounding the turn (or painting a basis spline through it),
+/// not for drawing a diagonal shortcut. The main-axis Z shape mirrors dagre's
+/// edge routing and keeps the first/last segments on the port stub axis.
+pub(super) fn orthogonal_route_between(
+    start: (f32, f32),
+    end: (f32, f32),
+    direction: Direction,
+) -> Vec<(f32, f32)> {
+    if (start.0 - end.0).abs() <= 1e-3 || (start.1 - end.1).abs() <= 1e-3 {
+        return compress_path(&[start, end]);
+    }
+    if is_horizontal(direction) {
+        let mid_x = (start.0 + end.0) * 0.5;
+        compress_path(&[start, (mid_x, start.1), (mid_x, end.1), end])
+    } else {
+        let mid_y = (start.1 + end.1) * 0.5;
+        compress_path(&[start, (start.0, mid_y), (end.0, mid_y), end])
+    }
+}
+
+/// Replace any remaining diagonal segment with an axis-aligned elbow.
+///
+/// A few late repair / label-via passes can splice two arbitrary points into a
+/// route. Run this once after cleanup so every flowchart segment is horizontal
+/// or vertical before the curve style rounds its corners.
+pub(super) fn orthogonalize_path(points: &mut Vec<(f32, f32)>, direction: Direction) {
+    if points.len() < 2 {
+        return;
+    }
+    let mut out: Vec<(f32, f32)> = Vec::with_capacity(points.len() + 2);
+    out.push(points[0]);
+    for window in points.windows(2) {
+        let a = window[0];
+        let b = window[1];
+        if (a.0 - b.0).abs() > 1e-3 && (a.1 - b.1).abs() > 1e-3 {
+            if is_horizontal(direction) {
+                let mid_x = (a.0 + b.0) * 0.5;
+                out.push((mid_x, a.1));
+                out.push((mid_x, b.1));
+            } else {
+                let mid_y = (a.1 + b.1) * 0.5;
+                out.push((a.0, mid_y));
+                out.push((b.0, mid_y));
+            }
+        }
+        out.push(b);
+    }
+    *points = compress_path(&out);
+}
+
 #[derive(Clone, Copy, Debug)]
 struct RouteEndpoints {
     /// Exact point on the source node perimeter.
@@ -457,8 +513,16 @@ struct RouteEndpoints {
 }
 
 impl RouteEndpoints {
-    fn direct_path(&self) -> Vec<(f32, f32)> {
-        compress_path(&[self.start, self.route_start, self.route_end, self.end])
+    fn direct_path(&self, direction: Direction, orthogonal_only: bool) -> Vec<(f32, f32)> {
+        if !orthogonal_only {
+            return compress_path(&[self.start, self.route_start, self.route_end, self.end]);
+        }
+        let middle = orthogonal_route_between(self.route_start, self.route_end, direction);
+        let mut points = Vec::with_capacity(middle.len() + 2);
+        points.push(self.start);
+        points.extend(middle);
+        points.push(self.end);
+        compress_path(&points)
     }
 
     fn finish(self, ctx: &RouteContext<'_>, routed: Vec<(f32, f32)>) -> Vec<(f32, f32)> {
@@ -1173,7 +1237,11 @@ pub(super) fn route_edge_with_grid(
     let (start_ix, start_iy) = grid.cell_for_point(start.0, start.1)?;
     let (end_ix, end_iy) = grid.cell_for_point(end.0, end.1)?;
     if start_ix == end_ix && start_iy == end_iy {
-        return Some(vec![start, end]);
+        return Some(if ctx.orthogonal_only {
+            orthogonal_route_between(start, end, ctx.direction)
+        } else {
+            vec![start, end]
+        });
     }
 
     let dirs: [(i32, i32); 4] = [(0, -1), (0, 1), (-1, 0), (1, 0)];
@@ -1824,7 +1892,7 @@ pub(super) fn route_edge_with_avoidance(
     let route_start = endpoints.route_start;
     let route_end = endpoints.route_end;
     if ctx.fast_route {
-        let mut fast = endpoints.direct_path();
+        let mut fast = endpoints.direct_path(ctx.direction, ctx.orthogonal_only);
         enforce_preferred_label_via(&mut fast, ctx);
         return crate::edge_geometry::apply_endpoint_insets(
             compress_path(&fast),
@@ -1946,13 +2014,16 @@ pub(super) fn route_edge_with_avoidance(
         }
     }
 
-    // Check if a direct line is possible (no obstacles in the way). Same-side
-    // back edges are intentionally excluded from diagonal direct shortcuts:
-    // their ports were chosen to route around the outside of the diagram, and a
-    // direct diagonal between the two stubs visually cuts back through the flow.
+    // Flowchart connectors must stay axis aligned: a straight line between two
+    // offset ports turns into an unreadable diagonal once the rows get wide.
+    // Add the direct route only when the ports already line up; otherwise the
+    // orthogonal L/Z candidates below carry the connection, and corner
+    // rounding happens only at the turn.
     let direct_axis_aligned =
         (route_start.0 - route_end.0).abs() <= 1e-3 || (route_start.1 - route_end.1).abs() <= 1e-3;
-    if direct_axis_aligned || !(is_backward && ctx.start_side == ctx.end_side) {
+    if direct_axis_aligned
+        || (!ctx.orthogonal_only && !(is_backward && ctx.start_side == ctx.end_side))
+    {
         let direct_path = vec![route_start, route_end];
         push_route_candidate(
             direct_path,
@@ -2329,7 +2400,14 @@ pub(super) fn route_edge_with_avoidance(
             }
         }
         let Some(best_idx) = best_idx else {
-            return endpoints.finish(ctx, vec![route_start, route_end]);
+            return endpoints.finish(
+                ctx,
+                if ctx.orthogonal_only {
+                    orthogonal_route_between(route_start, route_end, ctx.direction)
+                } else {
+                    vec![route_start, route_end]
+                },
+            );
         };
         let best = candidates.swap_remove(best_idx);
         return endpoints.finish(ctx, best.points);
@@ -2346,7 +2424,14 @@ pub(super) fn route_edge_with_avoidance(
         }
     }
     let Some(best_idx) = best_idx else {
-        return endpoints.finish(ctx, vec![route_start, route_end]);
+        return endpoints.finish(
+            ctx,
+            if ctx.orthogonal_only {
+                orthogonal_route_between(route_start, route_end, ctx.direction)
+            } else {
+                vec![route_start, route_end]
+            },
+        );
     };
     let best = candidates.swap_remove(best_idx);
     endpoints.finish(ctx, best.points)
@@ -2841,6 +2926,7 @@ mod tests {
             from: &from,
             to: &to,
             direction: Direction::LeftRight,
+            orthogonal_only: false,
             config: &config,
             obstacles: &[],
             label_obstacles: &[],
@@ -2895,6 +2981,7 @@ mod tests {
             from: &from,
             to: &to,
             direction: Direction::LeftRight,
+            orthogonal_only: false,
             config: &config,
             obstacles: &obstacles,
             label_obstacles: &[],
@@ -2956,6 +3043,7 @@ mod tests {
             from: &from,
             to: &to,
             direction: Direction::LeftRight,
+            orthogonal_only: false,
             config: &config,
             obstacles: &[],
             label_obstacles: &[],

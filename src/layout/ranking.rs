@@ -40,84 +40,7 @@ pub(super) fn order_rank_nodes(
     node_order: &HashMap<String, usize>,
     passes: usize,
 ) {
-    if rank_nodes.len() <= 1 {
-        return;
-    }
-    let mut incoming: HashMap<String, Vec<String>> = HashMap::new();
-    let mut outgoing: HashMap<String, Vec<String>> = HashMap::new();
-
-    for edge in edges {
-        outgoing
-            .entry(edge.from.clone())
-            .or_default()
-            .push(edge.to.clone());
-        incoming
-            .entry(edge.to.clone())
-            .or_default()
-            .push(edge.from.clone());
-    }
-
-    let mut positions: HashMap<String, usize> = HashMap::new();
-    let update_positions = |rank_nodes: &mut [Vec<String>],
-                            positions: &mut HashMap<String, usize>| {
-        positions.clear();
-        for bucket in rank_nodes.iter() {
-            for (idx, node_id) in bucket.iter().enumerate() {
-                positions.insert(node_id.clone(), idx);
-            }
-        }
-    };
-
-    update_positions(rank_nodes, &mut positions);
-
-    let sort_bucket = |bucket: &mut Vec<String>,
-                       neighbors: &HashMap<String, Vec<String>>,
-                       positions: &HashMap<String, usize>| {
-        let current_positions: HashMap<String, usize> = bucket
-            .iter()
-            .enumerate()
-            .map(|(idx, id)| (id.clone(), idx))
-            .collect();
-        bucket.sort_by(|a, b| {
-            let a_score = median_position(a, neighbors, positions, &current_positions);
-            let b_score = median_position(b, neighbors, positions, &current_positions);
-            match a_score.partial_cmp(&b_score) {
-                Some(std::cmp::Ordering::Equal) | None => {
-                    let a_pos = current_positions.get(a).copied().unwrap_or(0);
-                    let b_pos = current_positions.get(b).copied().unwrap_or(0);
-                    match a_pos.cmp(&b_pos) {
-                        std::cmp::Ordering::Equal => node_order
-                            .get(a)
-                            .copied()
-                            .unwrap_or(usize::MAX)
-                            .cmp(&node_order.get(b).copied().unwrap_or(usize::MAX)),
-                        other => other,
-                    }
-                }
-                Some(ordering) => ordering,
-            }
-        });
-    };
-
-    let passes = passes.max(1);
-    for _ in 0..passes {
-        for rank in 1..rank_nodes.len() {
-            if rank_nodes[rank].len() <= 1 {
-                continue;
-            }
-            sort_bucket(&mut rank_nodes[rank], &incoming, &positions);
-            transpose_bucket(&mut rank_nodes[rank], &incoming, &positions, node_order);
-            update_positions(rank_nodes, &mut positions);
-        }
-        for rank in (0..rank_nodes.len().saturating_sub(1)).rev() {
-            if rank_nodes[rank].len() <= 1 {
-                continue;
-            }
-            sort_bucket(&mut rank_nodes[rank], &outgoing, &positions);
-            transpose_bucket(&mut rank_nodes[rank], &outgoing, &positions, node_order);
-            update_positions(rank_nodes, &mut positions);
-        }
-    }
+    order_rank_nodes_dagre_style(rank_nodes, edges, node_order, passes);
 }
 
 /// Alternating median sweeps with Dagre-style bias changes and explicit
@@ -220,7 +143,110 @@ pub(super) fn order_rank_nodes_dagre_style(
             break;
         }
     }
+    // The median sweeps are a strong starting point but can settle in a local
+    // minimum where every adjacent swap looks neutral. Sifting moves one node
+    // at a time to its best position in the rank, which escapes those minima
+    // and is what keeps fan-outs like a GraphQL router from criss-crossing a
+    // subgraph row.
+    let mut work = best.clone();
+    let mut current_crossings = best_crossings;
+    let mut budget = 40_000usize;
+    if sift_rank_order(&mut work, edges, &mut current_crossings, &mut budget)
+        && current_crossings < best_crossings
+    {
+        best_crossings = current_crossings;
+        best = work;
+    }
+
+    // Single-node sifting is still a local search. On small/moderate diagrams,
+    // try a few deterministic shuffled starts so a rank order that happens to
+    // start in declaration order cannot trap the whole graph in a much worse
+    // local minimum (the common hub fan-out shape). Always retain the best
+    // crossing count seen, so this can never make a diagram worse.
+    let total_nodes: usize = rank_nodes.iter().map(Vec::len).sum();
+    if rank_nodes.len() > 1 && total_nodes <= 80 && edges.len() <= 320 {
+        for restart in 0..8u64 {
+            let mut candidate = rank_nodes.to_vec();
+            shuffle_rank_buckets(
+                &mut candidate,
+                restart.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0xD1B5_4A32_D192_ED03,
+            );
+            let mut candidate_crossings = adjacent_rank_crossing_count(&candidate, edges);
+            let mut restart_budget = 20_000usize;
+            sift_rank_order(
+                &mut candidate,
+                edges,
+                &mut candidate_crossings,
+                &mut restart_budget,
+            );
+            if candidate_crossings < best_crossings {
+                best_crossings = candidate_crossings;
+                best = candidate;
+            }
+        }
+    }
     rank_nodes.clone_from_slice(&best);
+}
+
+fn shuffle_rank_buckets(rank_nodes: &mut [Vec<String>], seed: u64) {
+    let mut state = seed | 1;
+    for bucket in rank_nodes.iter_mut() {
+        for i in (1..bucket.len()).rev() {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let j = ((state >> 33) as usize) % (i + 1);
+            bucket.swap(i, j);
+        }
+    }
+}
+
+fn sift_rank_order(
+    rank_nodes: &mut [Vec<String>],
+    edges: &[crate::ir::Edge],
+    crossings: &mut usize,
+    budget: &mut usize,
+) -> bool {
+    if rank_nodes.len() <= 1 || edges.len() > 320 {
+        return false;
+    }
+    let mut any_improved = false;
+    for _pass in 0..6 {
+        let mut improved = false;
+        for rank in 0..rank_nodes.len() {
+            if rank_nodes[rank].len() <= 1 {
+                continue;
+            }
+            let mut idx = 0usize;
+            while idx < rank_nodes[rank].len() && *budget > 0 {
+                let node = rank_nodes[rank].remove(idx);
+                let len_after_remove = rank_nodes[rank].len();
+                let mut best_pos = idx.min(len_after_remove);
+                let mut best_local = *crossings;
+                for pos in 0..=len_after_remove {
+                    rank_nodes[rank].insert(pos, node.clone());
+                    *budget = budget.saturating_sub(1);
+                    let candidate = adjacent_rank_crossing_count(rank_nodes, edges);
+                    rank_nodes[rank].remove(pos);
+                    if candidate < best_local {
+                        best_local = candidate;
+                        best_pos = pos;
+                    }
+                }
+                rank_nodes[rank].insert(best_pos, node);
+                if best_local < *crossings {
+                    *crossings = best_local;
+                    improved = true;
+                    any_improved = true;
+                }
+                idx += 1;
+            }
+        }
+        if !improved || *budget == 0 {
+            break;
+        }
+    }
+    any_improved
 }
 
 pub(super) fn adjacent_rank_crossing_count(

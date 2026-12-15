@@ -1875,11 +1875,75 @@ fn points_to_path(points: &[(f32, f32)]) -> String {
 /// which keeps arrowhead tangents and label anchors stable across curve styles.
 fn flowchart_edge_path(points: &[(f32, f32)], theme: &Theme, config: &LayoutConfig) -> String {
     match config.flowchart.curve {
-        CurveStyle::Basis => basis_curve_path(points),
+        CurveStyle::Basis => {
+            // The router emits axis-aligned polylines. Painting a uniform
+            // B-spline through sparse orthogonal elbows turns an entire straight
+            // run into a diagonal S-bend, so keep straight segments straight and
+            // use cubic corner turns for orthogonal routes. Non-orthogonal
+            // polylines (e.g. externally supplied layouts) keep the d3 spline.
+            if is_orthogonal_polyline(points) && points.len() > 2 {
+                rounded_polyline_cubic_path(points, theme.edge_corner_radius.max(0.0) * 1.2)
+            } else {
+                basis_curve_path(points)
+            }
+        }
         CurveStyle::Linear => points_to_path(&dedupe_points(points)),
         CurveStyle::Step => points_to_path(&dedupe_points(points)),
         CurveStyle::Rounded => rounded_polyline_path(points, theme.edge_corner_radius.max(0.0)),
     }
+}
+
+fn is_orthogonal_polyline(points: &[(f32, f32)]) -> bool {
+    points.len() >= 2
+        && points.windows(2).all(|segment| {
+            (segment[0].0 - segment[1].0).abs() <= 1e-2
+                || (segment[0].1 - segment[1].1).abs() <= 1e-2
+        })
+}
+
+/// Cubic-corner variant of [`rounded_polyline_path`] used by `curve: basis`
+/// on orthogonal flowchart routes. Emits `C` commands for the corners while
+/// leaving the straight horizontal/vertical runs intact.
+fn rounded_polyline_cubic_path(points: &[(f32, f32)], radius: f32) -> String {
+    let pts = dedupe_points(points);
+    if pts.len() <= 2 || radius <= 0.0 {
+        return points_to_path(&pts);
+    }
+    let mut d = format!("M {:.3},{:.3}", pts[0].0, pts[0].1);
+    for idx in 1..pts.len() - 1 {
+        let prev = pts[idx - 1];
+        let cur = pts[idx];
+        let next = pts[idx + 1];
+        let in_vec = (cur.0 - prev.0, cur.1 - prev.1);
+        let out_vec = (next.0 - cur.0, next.1 - cur.1);
+        let in_len = in_vec.0.hypot(in_vec.1);
+        let out_len = out_vec.0.hypot(out_vec.1);
+        if in_len <= 1e-3 || out_len <= 1e-3 {
+            continue;
+        }
+        let in_unit = (in_vec.0 / in_len, in_vec.1 / in_len);
+        let out_unit = (out_vec.0 / out_len, out_vec.1 / out_len);
+        let cross = in_unit.0 * out_unit.1 - in_unit.1 * out_unit.0;
+        let dot = in_unit.0 * out_unit.0 + in_unit.1 * out_unit.1;
+        if cross.abs() <= 1e-3 || dot < -0.95 {
+            d.push_str(&format!(" L {:.3},{:.3}", cur.0, cur.1));
+            continue;
+        }
+        let trim = radius.min(in_len * 0.5).min(out_len * 0.5);
+        if trim <= 0.5 {
+            d.push_str(&format!(" L {:.3},{:.3}", cur.0, cur.1));
+            continue;
+        }
+        let before = (cur.0 - in_unit.0 * trim, cur.1 - in_unit.1 * trim);
+        let after = (cur.0 + out_unit.0 * trim, cur.1 + out_unit.1 * trim);
+        d.push_str(&format!(
+            " L {:.3},{:.3} C {:.3},{:.3} {:.3},{:.3} {:.3},{:.3}",
+            before.0, before.1, cur.0, cur.1, cur.0, cur.1, after.0, after.1
+        ));
+    }
+    let last = pts[pts.len() - 1];
+    d.push_str(&format!(" L {:.3},{:.3}", last.0, last.1));
+    d
 }
 
 /// Render a routed polyline with rounded interior corners.

@@ -498,6 +498,7 @@ fn repair_flowchart_endpoint_reentries_by_rerouting(
                     from: &from,
                     to: &to,
                     direction: ctx.graph.direction,
+                    orthogonal_only: ctx.graph.kind == DiagramKind::Flowchart,
                     config: ctx.config,
                     obstacles: ctx.obstacles,
                     label_obstacles: ctx.label_obstacles,
@@ -720,6 +721,7 @@ struct RoutedSideSearchProfile {
 #[derive(Clone, Copy)]
 struct RoutedSideChoiceContext<'a> {
     graph_direction: crate::ir::Direction,
+    orthogonal_only: bool,
     content_bounds: Option<NodeBounds>,
     node_degrees: &'a HashMap<String, usize>,
     node_forward_branch_counts: &'a HashMap<String, usize>,
@@ -1005,6 +1007,7 @@ fn routed_side_candidate_score(
         from,
         to,
         direction: ctx.graph_direction,
+        orthogonal_only: ctx.orthogonal_only,
         config: ctx.config,
         obstacles: ctx.obstacles,
         label_obstacles: ctx.label_obstacles,
@@ -1319,6 +1322,7 @@ fn route_points_for_port_candidate(
         from: ctx.from,
         to: ctx.to,
         direction: ctx.graph.direction,
+        orthogonal_only: ctx.graph.kind == DiagramKind::Flowchart,
         config: ctx.config,
         obstacles: ctx.obstacles,
         label_obstacles: ctx.label_obstacles,
@@ -1617,15 +1621,23 @@ fn refine_flowchart_ports_with_route_candidates(
             } else {
                 ideal_offset_for_side(remote_from, &to, end_side)
             };
-            let start_offsets = if is_branching_fan_candidate(
+            let branching_fan = is_branching_fan_candidate(
                 &from,
                 &to,
                 ctx.graph.direction,
                 from_forward_branch_count,
                 start_side,
                 end_side,
-            ) {
-                vec![0.0]
+            );
+            let start_offsets = if branching_fan {
+                // Aim the lateral port at the target, capped to the lower
+                // quadrant of the diamond so the branch leaves through the
+                // slant instead of collapsing onto the side vertex or apex.
+                let max_offset = max_port_offset_for_side(&from, start_side);
+                let ideal = ideal_offset_for_side(remote_to, &from, start_side);
+                let capped = ideal.abs().min(max_offset * 0.6);
+                let mag = capped.max(max_offset * 0.28);
+                vec![if ideal < 0.0 { -mag } else { mag }]
             } else {
                 port_offset_candidates(
                     &from,
@@ -1636,14 +1648,18 @@ fn refine_flowchart_ports_with_route_candidates(
                     offset_limit,
                 )
             };
-            let end_offsets = port_offset_candidates(
-                &to,
-                end_side,
-                end_current,
-                remote_from,
-                ctx.config,
-                offset_limit,
-            );
+            let end_offsets = if branching_fan {
+                vec![0.0]
+            } else {
+                port_offset_candidates(
+                    &to,
+                    end_side,
+                    end_current,
+                    remote_from,
+                    ctx.config,
+                    offset_limit,
+                )
+            };
             for start_offset in &start_offsets {
                 for end_offset in &end_offsets {
                     let candidate_port = EdgePortInfo {
@@ -1966,6 +1982,7 @@ fn optimize_flowchart_routes_globally(
                     from: &from,
                     to: &to,
                     direction: graph.direction,
+                    orthogonal_only: graph.kind == DiagramKind::Flowchart,
                     config,
                     obstacles,
                     label_obstacles: route_label_obstacles,
@@ -2162,6 +2179,7 @@ fn negotiate_flowchart_route_congestion(
                 from: &from,
                 to: &to,
                 direction: graph.direction,
+                orthogonal_only: graph.kind == DiagramKind::Flowchart,
                 config,
                 obstacles,
                 label_obstacles: route_label_obstacles,
@@ -2356,6 +2374,7 @@ pub(in crate::layout) fn build_routed_edges(ctx: RoutedEdgeBuildContext<'_>) -> 
         {
             let side_choice_ctx = RoutedSideChoiceContext {
                 graph_direction: graph.direction,
+                orthogonal_only: graph.kind == DiagramKind::Flowchart,
                 content_bounds,
                 node_degrees: &node_degrees,
                 node_forward_branch_counts: &node_forward_branch_counts,
@@ -2829,6 +2848,7 @@ pub(in crate::layout) fn build_routed_edges(ctx: RoutedEdgeBuildContext<'_>) -> 
             from: &from,
             to: &to,
             direction: graph.direction,
+            orthogonal_only: graph.kind == DiagramKind::Flowchart,
             config,
             obstacles: &obstacles,
             label_obstacles: &route_label_obstacles,
@@ -2871,6 +2891,7 @@ pub(in crate::layout) fn build_routed_edges(ctx: RoutedEdgeBuildContext<'_>) -> 
                 from: route_ctx.from,
                 to: route_ctx.to,
                 direction: route_ctx.direction,
+                orthogonal_only: route_ctx.orthogonal_only,
                 config: route_ctx.config,
                 obstacles: route_ctx.obstacles,
                 label_obstacles: route_ctx.label_obstacles,
@@ -3123,6 +3144,12 @@ pub(in crate::layout) fn build_routed_edges(ctx: RoutedEdgeBuildContext<'_>) -> 
                 &mut routed_points,
                 config,
             );
+        }
+        // Late repairs and label-via insertion can splice arbitrary points into
+        // a route. Keep every flowchart connector orthogonal right before the
+        // renderer rounds its corners.
+        for points in &mut routed_points {
+            orthogonalize_path(points, graph.direction);
         }
     }
     #[cfg(debug_assertions)]

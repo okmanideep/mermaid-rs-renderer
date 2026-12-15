@@ -911,35 +911,131 @@ pub(in crate::layout) fn assign_positions_manual(
                 node_cross_spacing_half(node_id, visual_half, relationship_analysis_ref, config);
             entries.push((node_id.clone(), desired, half, idx));
         }
-        entries.sort_by(|a, b| {
-            a.1.partial_cmp(&b.1)
-                .unwrap_or(Ordering::Equal)
-                .then_with(|| a.3.cmp(&b.3))
-        });
-        let desired_mean =
-            entries.iter().map(|(_, d, _, _)| *d).sum::<f32>() / entries.len() as f32;
-        let mut assigned: Vec<(String, f32, f32)> = Vec::new();
-        let mut prev_center: Option<f32> = None;
-        let mut prev_half = 0.0;
-        for (node_id, desired, half, _idx) in entries {
-            let center = if let Some(prev) = prev_center {
-                let min_center = prev + prev_half + half + config.node_spacing;
-                if desired < min_center {
-                    min_center
+        // Keep the crossing-minimized bucket order. The old greedy pass sorted
+        // entries by raw desired centre, which undid the ordering phase whenever
+        // several nodes shared the same preferred neighbour (a hub fan-out) and
+        // let crossings creep back in. Project the desired centres onto the
+        // ordered, non-overlapping constraints with isotonic regression instead:
+        // neighbours still pull a node toward their column, but nodes cannot
+        // swap past each other and reintroduce crossings.
+        if entries.is_empty() {
+            return;
+        }
+        if graph.kind != DiagramKind::Flowchart {
+            entries.sort_by(|a, b| {
+                a.1.partial_cmp(&b.1)
+                    .unwrap_or(Ordering::Equal)
+                    .then_with(|| a.3.cmp(&b.3))
+            });
+            let desired_mean =
+                entries.iter().map(|(_, d, _, _)| *d).sum::<f32>() / entries.len() as f32;
+            let mut assigned: Vec<(String, f32, f32)> = Vec::new();
+            let mut prev_center: Option<f32> = None;
+            let mut prev_half = 0.0;
+            for (node_id, desired, half, _idx) in entries.clone() {
+                let center = if let Some(prev) = prev_center {
+                    let min_center = prev + prev_half + half + config.node_spacing;
+                    if desired < min_center {
+                        min_center
+                    } else {
+                        desired
+                    }
                 } else {
                     desired
+                };
+                assigned.push((node_id, center, half));
+                prev_center = Some(center);
+                prev_half = half;
+            }
+            let actual_mean =
+                assigned.iter().map(|(_, c, _)| *c).sum::<f32>() / assigned.len() as f32;
+            let delta = desired_mean - actual_mean;
+            for (node_id, center, _half) in assigned {
+                let center = center + delta;
+                if let Some(node) = nodes.get_mut(&node_id) {
+                    if is_horizontal(graph.direction) {
+                        node.y = center - node.height / 2.0;
+                    } else {
+                        node.x = center - node.width / 2.0;
+                    }
                 }
-            } else {
-                desired
-            };
-            assigned.push((node_id, center, half));
-            prev_center = Some(center);
-            prev_half = half;
+                cross_pos.insert(node_id, center);
+            }
+            return;
         }
-        let actual_mean = assigned.iter().map(|(_, c, _)| *c).sum::<f32>() / assigned.len() as f32;
-        let delta = desired_mean - actual_mean;
+        // Coordinate alignment may prefer a different order than the crossing
+        // optimizer when two nodes have the same neighbour constraints. Allow
+        // that swap only when it does not increase the ordering crossing count;
+        // otherwise preserve the crossing-minimized bucket order.
+        if entries.len() > 1 {
+            let mut desired_order = entries.clone();
+            desired_order.sort_by(|a, b| {
+                a.1.partial_cmp(&b.1)
+                    .unwrap_or(Ordering::Equal)
+                    .then_with(|| a.3.cmp(&b.3))
+            });
+            let current_ids: Vec<&str> = entries.iter().map(|e| e.0.as_str()).collect();
+            let desired_ids: Vec<&str> = desired_order.iter().map(|e| e.0.as_str()).collect();
+            if current_ids != desired_ids {
+                let mut candidate_layers = rank_nodes.to_vec();
+                if let Some(bucket) = candidate_layers.get_mut(rank_idx) {
+                    let entry_set: HashSet<&str> = current_ids.iter().copied().collect();
+                    let mut next = 0usize;
+                    for slot in bucket.iter_mut() {
+                        if entry_set.contains(slot.as_str()) {
+                            *slot = desired_ids[next].to_string();
+                            next += 1;
+                        }
+                    }
+                }
+                let current_cross = super::super::ranking::adjacent_rank_crossing_count(
+                    &rank_nodes,
+                    &ordering_edges,
+                );
+                let candidate_cross = super::super::ranking::adjacent_rank_crossing_count(
+                    &candidate_layers,
+                    &ordering_edges,
+                );
+                if candidate_cross <= current_cross {
+                    entries = desired_order;
+                }
+            }
+        }
+        let mut offsets = Vec::with_capacity(entries.len());
+        let mut offset = 0.0f32;
+        for idx in 0..entries.len() {
+            if idx > 0 {
+                offset += entries[idx - 1].2 + entries[idx].2 + config.node_spacing;
+            }
+            offsets.push(offset);
+        }
+        // Pool-adjacent-violators over (desired - cumulative minimum offset).
+        let mut blocks: Vec<(f32, usize)> = Vec::with_capacity(entries.len());
+        for (idx, (_, desired, _, _)) in entries.iter().enumerate() {
+            blocks.push((*desired - offsets[idx], 1usize));
+            while blocks.len() >= 2 {
+                let (v2, c2) = *blocks.last().unwrap();
+                let (v1, c1) = blocks[blocks.len() - 2];
+                if v1 <= v2 {
+                    break;
+                }
+                blocks.pop();
+                let count = c1 + c2;
+                let merged = (v1 * c1 as f32 + v2 * c2 as f32) / count as f32;
+                *blocks.last_mut().unwrap() = (merged, count);
+            }
+        }
+        let mut assigned: Vec<(String, f32, f32)> = Vec::with_capacity(entries.len());
+        let mut entry_idx = 0usize;
+        for (value, count) in blocks {
+            for _ in 0..count {
+                let (node_id, _, half, _) = &entries[entry_idx];
+                let center = value + offsets[entry_idx];
+                assigned.push((node_id.clone(), center, *half));
+                entry_idx += 1;
+            }
+        }
         for (node_id, center, _half) in assigned {
-            let center = center + delta;
             if let Some(node) = nodes.get_mut(&node_id) {
                 if is_horizontal(graph.direction) {
                     node.y = center - node.height / 2.0;
