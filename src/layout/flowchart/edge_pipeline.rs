@@ -1253,6 +1253,33 @@ fn clamp_port_offset_for_side(node: &NodeLayout, side: EdgeSide, offset: f32) ->
     }
 }
 
+/// Fraction of a node side an arrow may use, depending on how many connectors
+/// share that side. A lone connector belongs near the centre of the edge;
+/// busier sides spread out, but still stay off the rounded corners.
+fn port_center_band_ratio(side_load: usize) -> f32 {
+    match side_load {
+        0 | 1 => 0.18,
+        2 => 0.42,
+        3..=4 => 0.58,
+        5..=7 => 0.72,
+        _ => 0.80,
+    }
+}
+
+fn clamp_port_offset_to_center_band(
+    node: &NodeLayout,
+    side: EdgeSide,
+    offset: f32,
+    band_ratio: f32,
+) -> f32 {
+    let max_offset = max_port_offset_for_side(node, side) * band_ratio.clamp(0.0, 1.0);
+    if max_offset > 0.0 {
+        offset.clamp(-max_offset, max_offset)
+    } else {
+        0.0
+    }
+}
+
 fn ideal_offset_for_side(remote: (f32, f32), node: &NodeLayout, side: EdgeSide) -> f32 {
     clamp_port_offset_for_side(
         node,
@@ -1280,28 +1307,22 @@ fn port_offset_candidates(
     remote: (f32, f32),
     config: &LayoutConfig,
     limit: usize,
+    band_ratio: f32,
 ) -> Vec<f32> {
     let mut offsets = Vec::with_capacity(limit.max(1));
-    let current = clamp_port_offset_for_side(node, side, current_offset);
-    let ideal = ideal_offset_for_side(remote, node, side);
+    let clamp = |value: f32| clamp_port_offset_to_center_band(node, side, value, band_ratio);
+    let current = clamp(current_offset);
+    let ideal = clamp(ideal_offset_for_side(remote, node, side));
     let step = routing_cell_size(config)
         .max(config.node_spacing * 0.18)
-        .min(max_port_offset_for_side(node, side).max(1.0));
+        .min((max_port_offset_for_side(node, side) * band_ratio).max(1.0));
 
     push_unique_offset(&mut offsets, current, limit);
     push_unique_offset(&mut offsets, ideal, limit);
     push_unique_offset(&mut offsets, 0.0, limit);
     if limit > 3 && step > 0.5 {
-        push_unique_offset(
-            &mut offsets,
-            clamp_port_offset_for_side(node, side, ideal + step),
-            limit,
-        );
-        push_unique_offset(
-            &mut offsets,
-            clamp_port_offset_for_side(node, side, ideal - step),
-            limit,
-        );
+        push_unique_offset(&mut offsets, clamp(ideal + step), limit);
+        push_unique_offset(&mut offsets, clamp(ideal - step), limit);
     }
     offsets
 }
@@ -1621,6 +1642,8 @@ fn refine_flowchart_ports_with_route_candidates(
             } else {
                 ideal_offset_for_side(remote_from, &to, end_side)
             };
+            let start_side_load = side_load_for_node(ctx.side_loads, &edge.from, start_side);
+            let end_side_load = side_load_for_node(ctx.side_loads, &edge.to, end_side);
             let branching_fan = is_branching_fan_candidate(
                 &from,
                 &to,
@@ -1646,6 +1669,7 @@ fn refine_flowchart_ports_with_route_candidates(
                     remote_to,
                     ctx.config,
                     offset_limit,
+                    port_center_band_ratio(start_side_load),
                 )
             };
             let end_offsets = if branching_fan {
@@ -1658,6 +1682,7 @@ fn refine_flowchart_ports_with_route_candidates(
                     remote_from,
                     ctx.config,
                     offset_limit,
+                    port_center_band_ratio(end_side_load),
                 )
             };
             for start_offset in &start_offsets {
@@ -2547,7 +2572,10 @@ pub(in crate::layout) fn build_routed_edges(ctx: RoutedEdgeBuildContext<'_>) -> 
         } else {
             1.0
         };
-        let position_weight = (0.5 + 0.35 * span_frac).clamp(0.50, 0.85);
+        // A single connector should land near the edge centre; wider fan-outs
+        // use more of the side, but still keep the ideal-position pull as a
+        // secondary bias instead of dragging ports into the corners.
+        let position_weight = (0.14 + 0.24 * span_frac).clamp(0.14, 0.38);
         let rank_weight = 1.0 - position_weight;
         let desired: Vec<(usize, f32)> = order
             .iter()
@@ -2600,6 +2628,37 @@ pub(in crate::layout) fn build_routed_edges(ctx: RoutedEdgeBuildContext<'_>) -> 
                 offset += config.flowchart.port_side_bias
                     * side_bias_scale
                     * (rank as f32 - (candidates.len() as f32 - 1.0) / 2.0);
+            }
+            let candidate_side = {
+                let (start_side, end_side) = selected_edge_sides[candidate.edge_idx];
+                if candidate.is_start {
+                    start_side
+                } else {
+                    end_side
+                }
+            };
+            let side_load = node_side_counts
+                .get(&node_id)
+                .map(|counts| counts[side_slot(candidate_side)])
+                .unwrap_or(1);
+            let branching_diamond_start = candidate.is_start
+                && node.shape == crate::ir::NodeShape::Diamond
+                && side_is_vertical(candidate_side)
+                && node_forward_branch_counts
+                    .get(&node_id)
+                    .copied()
+                    .unwrap_or(0)
+                    >= 2;
+            let band_ratio = if branching_diamond_start {
+                port_center_band_ratio(side_load).max(0.60)
+            } else {
+                port_center_band_ratio(side_load)
+            };
+            offset = clamp_port_offset_to_center_band(node, candidate_side, offset, band_ratio);
+            if branching_diamond_start {
+                // Keep decision fans on the lower diamond slant rather than
+                // letting the centre pull collapse them onto the side vertex.
+                offset = offset.max(max_port_offset_for_side(node, candidate_side) * 0.28);
             }
             if let Some(info) = edge_ports.get_mut(candidate.edge_idx) {
                 if candidate.is_start {

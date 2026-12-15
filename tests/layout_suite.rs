@@ -1822,3 +1822,40 @@ fn init_curve_directive_selects_the_connector_shape() {
         assert_eq!(a.points, b.points, "curve style must not change routing");
     }
 }
+
+#[test]
+fn flowchart_single_edge_ports_land_near_node_edge_centers() {
+    let parsed = parse_mermaid(
+        "flowchart TD\n  P[page-compositor] --> L[layout]\n  P --> G[graphql-gateway]\n  G --> A[hs-um-dds]\n  G --> B[hs-pay-dds]\n",
+    )
+    .unwrap();
+    let layout = compute_layout(&parsed.graph, &Theme::modern(), &LayoutConfig::default());
+    for (from, to) in [("P", "L"), ("G", "A"), ("G", "B")] {
+        let target = layout.nodes.get(to).unwrap();
+        let edge = layout
+            .edges
+            .iter()
+            .find(|edge| edge.from == from && edge.to == to)
+            .unwrap_or_else(|| panic!("missing edge {from}->{to}"));
+        let last = *edge.points.last().unwrap();
+        let cx = target.x + target.width * 0.5;
+        assert!(
+            (last.0 - cx).abs() <= target.width * 0.25 && (last.1 - target.y).abs() <= 0.5,
+            "{from}->{to} should land near the target top-edge centre, got {last:?} for node x={} w={}",
+            target.x,
+            target.width
+        );
+    }
+    let edge = layout
+        .edges
+        .iter()
+        .find(|edge| edge.from == "G" && edge.to == "A")
+        .unwrap();
+    let source = layout.nodes.get("G").unwrap();
+    let start = *edge.points.first().unwrap();
+    let source_cx = source.x + source.width * 0.5;
+    assert!(
+        (start.0 - source_cx).abs() <= source.width * 0.35,
+        "fan-out source port should stay inside the central band, got {start:?} for source {source:?}"
+    );
+}
