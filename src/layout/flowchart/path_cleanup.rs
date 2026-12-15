@@ -568,7 +568,7 @@ fn best_pair_priority_crossing_candidate(
                 continue;
             }
             let candidate_len = path_length(&candidate);
-            if candidate_len > baseline_len * 2.4 {
+            if candidate_len > baseline_len * 1.35 {
                 continue;
             }
             let pair_crossings = edge_crossings_with_existing(&candidate, &fixed_segments).0;
@@ -682,7 +682,7 @@ fn best_crossing_notch_candidate(
                 continue;
             }
             let candidate_len = path_length(&candidate);
-            if candidate_len > baseline_len * 2.4 {
+            if candidate_len > baseline_len * 1.35 {
                 continue;
             }
             let candidate_crossings = edge_crossings_with_existing(&candidate, &other_segments).0;
@@ -2170,7 +2170,7 @@ mod tests {
         detour_flowchart_paths_around_non_endpoint_nodes,
         flowchart_endpoint_direction_violation_count, flowchart_endpoint_reentry_count,
         flowchart_path_foreign_subgraph_hit_count, flowchart_path_hits_non_endpoint_nodes,
-        repair_flowchart_endpoint_reentries,
+        repair_flowchart_endpoint_reentries, repair_flowchart_orthogonal_crossings,
     };
 
     fn edge(from: &str, to: &str) -> Edge {
@@ -2467,5 +2467,41 @@ mod tests {
         assert!((collapsed[0].0 - collapsed[1].0).abs() <= 1e-3);
         assert!((collapsed[0].1 - 10.0).abs() <= 1e-3);
         assert!((collapsed[1].1 - 40.0).abs() <= 1e-3);
+    }
+    #[test]
+    fn crossing_repair_rejects_disproportionate_outer_detour() {
+        let mut graph = Graph::new();
+        graph.edges = vec![edge("P", "C"), edge("S", "Sub")];
+        let mut nodes = BTreeMap::new();
+        nodes.insert("P".into(), node_layout("P", 626.0, 784.0, 117.0, 45.0));
+        nodes.insert("C".into(), node_layout("C", 872.0, 989.0, 108.0, 45.0));
+        nodes.insert("S".into(), node_layout("S", 776.0, 900.0, 142.0, 45.0));
+        nodes.insert("Sub".into(), node_layout("Sub", 700.0, 989.0, 133.0, 45.0));
+        let baseline = vec![
+            vec![
+                (718.0, 829.0),
+                (718.0, 967.0),
+                (900.0, 967.0),
+                (900.0, 989.0),
+            ],
+            vec![
+                (818.0, 945.0),
+                (818.0, 959.0),
+                (794.0, 959.0),
+                (794.0, 989.0),
+            ],
+        ];
+        let mut routed = baseline.clone();
+        repair_flowchart_orthogonal_crossings(
+            &graph,
+            &nodes,
+            &[],
+            &mut routed,
+            &LayoutConfig::default(),
+        );
+        assert!(
+            routed.iter().all(|path| path.iter().all(|p| p.1 <= 995.0)),
+            "crossing repair must not route below the node row to avoid one crossing: {routed:?}"
+        );
     }
 }

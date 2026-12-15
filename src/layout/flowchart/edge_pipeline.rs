@@ -687,6 +687,46 @@ fn branching_fan_side_candidates(
     }
 }
 
+/// For top-down / left-right flowcharts, forward edges should leave through
+/// the flow-side of the source and enter the receiving side of the target.
+/// Dagre/Mermaid lays out forward connectors this way: a TD graph fans out
+/// from node bottoms and lands on node tops even when the target sits far to
+/// one side, so connectors never crawl along a node's side edge or hook into a
+/// corner. Same-rank or degenerate spans fall back to geometric side choice.
+fn flow_axis_sides(
+    from: &NodeLayout,
+    to: &NodeLayout,
+    direction: crate::ir::Direction,
+) -> Option<(EdgeSide, EdgeSide, bool)> {
+    let from_c = node_center(from);
+    let to_c = node_center(to);
+    let dx = to_c.0 - from_c.0;
+    let dy = to_c.1 - from_c.1;
+    if matches!(
+        direction,
+        crate::ir::Direction::TopDown | crate::ir::Direction::BottomTop
+    ) && dy.abs() > 1.0
+    {
+        Some(if dy >= 0.0 {
+            (EdgeSide::Bottom, EdgeSide::Top, to.y + to.height < from.y)
+        } else {
+            (EdgeSide::Top, EdgeSide::Bottom, to.y > from.y + from.height)
+        })
+    } else if matches!(
+        direction,
+        crate::ir::Direction::LeftRight | crate::ir::Direction::RightLeft
+    ) && dx.abs() > 1.0
+    {
+        Some(if dx >= 0.0 {
+            (EdgeSide::Right, EdgeSide::Left, to.x + to.width < from.x)
+        } else {
+            (EdgeSide::Left, EdgeSide::Right, to.x > from.x + from.width)
+        })
+    } else {
+        None
+    }
+}
+
 // Stronger than three bend penalties plus low-degree primary deviation, while
 // remaining far below the cost of a crossing or any obstacle intersection.
 const BRANCHING_FAN_READABILITY_BONUS: f32 = 180.0;
@@ -1071,15 +1111,25 @@ fn routed_side_candidate_score(
         .get(from_id)
         .copied()
         .unwrap_or(0);
-    let branching_fan_bonus = if is_branching_fan_candidate(
+    let is_branching_fan = is_branching_fan_candidate(
         from,
         to,
         ctx.graph_direction,
         from_forward_branch_count,
         candidate.0,
         candidate.1,
-    ) {
+    );
+    let branching_fan_bonus = if is_branching_fan {
         -BRANCHING_FAN_READABILITY_BONUS
+    } else {
+        0.0
+    };
+    let non_flow_axis_penalty = if ctx.orthogonal_only
+        && !edge_role.is_back_edge
+        && !is_branching_fan
+        && (candidate.0 != primary.0 || candidate.1 != primary.1)
+    {
+        140.0
     } else {
         0.0
     };
@@ -1096,6 +1146,7 @@ fn routed_side_candidate_score(
         + backward_penalty
         + back_edge_outer_bonus
         + branching_fan_bonus
+        + non_flow_axis_penalty
 }
 
 fn choose_routed_flowchart_sides(
@@ -1108,13 +1159,15 @@ fn choose_routed_flowchart_sides(
     edge_role: roles::FlowchartEdgeRole,
     ctx: &RoutedSideChoiceContext<'_>,
 ) -> (EdgeSide, EdgeSide, bool) {
-    let candidates = collect_routed_side_candidates(
+    let from_forward_branch_count = ctx
+        .node_forward_branch_counts
+        .get(from_id)
+        .copied()
+        .unwrap_or(0);
+    let mut candidates = collect_routed_side_candidates(
         from,
         to,
-        ctx.node_forward_branch_counts
-            .get(from_id)
-            .copied()
-            .unwrap_or(0),
+        from_forward_branch_count,
         primary,
         balanced,
         edge_role,
@@ -1122,6 +1175,19 @@ fn choose_routed_flowchart_sides(
         ctx.content_bounds,
         ctx.profile.max_candidates,
     );
+    let has_branching_fan_candidate = candidates.iter().any(|(start_side, end_side, _)| {
+        is_branching_fan_candidate(
+            from,
+            to,
+            ctx.graph_direction,
+            from_forward_branch_count,
+            *start_side,
+            *end_side,
+        )
+    });
+    if ctx.orthogonal_only && !edge_role.is_back_edge && !has_branching_fan_candidate {
+        candidates = vec![primary];
+    }
 
     let scored_existing_segments = if ctx.profile.use_existing_segments {
         ctx.existing_segments
@@ -1543,7 +1609,12 @@ fn refine_flowchart_ports_with_route_candidates(
             .unwrap_or(0);
         let to_degree = ctx.node_degrees.get(&edge.to).copied().unwrap_or(0);
         let edge_role = ctx.edge_roles.get(idx).copied().unwrap_or_default();
-        let primary = edge_sides(&from, &to, ctx.graph.direction);
+        let primary = if ctx.graph.kind == DiagramKind::Flowchart && !edge_role.is_back_edge {
+            flow_axis_sides(&from, &to, ctx.graph.direction)
+                .unwrap_or_else(|| edge_sides(&from, &to, ctx.graph.direction))
+        } else {
+            edge_sides(&from, &to, ctx.graph.direction)
+        };
         let balanced = edge_sides_balanced(
             &edge.from,
             &edge.to,
@@ -1566,6 +1637,29 @@ fn refine_flowchart_ports_with_route_candidates(
             ctx.content_bounds,
             ctx.profile.max_candidates,
         );
+        // Forward flowcharts keep the flow-axis side pair selected above (the
+        // branching-fan diamond mixed-axis pair is the one exception). Without
+        // this restriction port refinement can trade a centered top entry for
+        // a shorter side entry that crawls along the node edge.
+        let keeps_branching_fan = is_branching_fan_candidate(
+            &from,
+            &to,
+            ctx.graph.direction,
+            from_forward_branch_count,
+            current.start_side,
+            current.end_side,
+        );
+        if ctx.graph.kind == DiagramKind::Flowchart
+            && !edge_role.is_back_edge
+            && !keeps_branching_fan
+        {
+            side_candidates.retain(|(start_side, end_side, _)| {
+                *start_side == primary.0 && *end_side == primary.1
+            });
+            if side_candidates.is_empty() {
+                side_candidates.push(primary);
+            }
+        }
         // Back edges have their sides chosen deliberately so they exit into an
         // outer routing lane instead of cutting back through the forward flow.
         // Refinement here exists to tune the port *offset*, not to trade that
@@ -2381,7 +2475,12 @@ pub(in crate::layout) fn build_routed_edges(ctx: RoutedEdgeBuildContext<'_>) -> 
         let edge_role = edge_roles.get(idx).copied().unwrap_or_default();
         let allow_low_degree_balancing =
             allow_low_degree_balancing_for_edge(edge, edge_role, from_degree, to_degree);
-        let primary_sides = edge_sides(&from, &to, graph.direction);
+        let primary_sides = if graph.kind == DiagramKind::Flowchart && !edge_role.is_back_edge {
+            flow_axis_sides(&from, &to, graph.direction)
+                .unwrap_or_else(|| edge_sides(&from, &to, graph.direction))
+        } else {
+            edge_sides(&from, &to, graph.direction)
+        };
         let balanced = edge_sides_balanced(
             &edge.from,
             &edge.to,
@@ -2481,10 +2580,23 @@ pub(in crate::layout) fn build_routed_edges(ctx: RoutedEdgeBuildContext<'_>) -> 
         let (start_side, end_side) = selected_edge_sides[idx];
         let start_counts = node_side_counts.get(&edge.from).copied().unwrap_or([0; 4]);
         let end_counts = node_side_counts.get(&edge.to).copied().unwrap_or([0; 4]);
-        let from_anchor = anchor_point_for_node(&from, start_side, 0.0);
-        let to_anchor = anchor_point_for_node(&to, end_side, 0.0);
-        let start_other = ideal_port_pos((to_anchor.0, to_anchor.1), &from, start_side);
-        let end_other = ideal_port_pos((from_anchor.0, from_anchor.1), &to, end_side);
+        let to_center = node_center(&to);
+        let from_center = node_center(&from);
+        // Order ports by the neighbour's cross-axis position rather than the
+        // intersection of a slanted line. Angled projections converge and can
+        // swap sibling order on the target edge, forcing connectors to cross
+        // and creating endpoint hooks; using the neighbour's axis keeps port
+        // order consistent with source order and preserves crossing quality.
+        let start_other = if side_is_vertical(start_side) {
+            to_center.1
+        } else {
+            to_center.0
+        };
+        let end_other = if side_is_vertical(end_side) {
+            from_center.1
+        } else {
+            from_center.0
+        };
         let start_track = port_track_for_assignment(&from, start_side, from_degree, start_counts);
         let end_track = port_track_for_assignment(&to, end_side, to_degree, end_counts);
         port_candidates

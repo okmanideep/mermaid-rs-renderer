@@ -1858,4 +1858,25 @@ fn flowchart_single_edge_ports_land_near_node_edge_centers() {
         (start.0 - source_cx).abs() <= source.width * 0.35,
         "fan-out source port should stay inside the central band, got {start:?} for source {source:?}"
     );
+    // Forward TD connectors must leave the bottom side and enter the top side
+    // so they cannot crawl along a node's side edge into a corner.
+    for (from, to) in [("P", "L"), ("P", "G"), ("G", "A"), ("G", "B")] {
+        let source = layout.nodes.get(from).unwrap();
+        let target = layout.nodes.get(to).unwrap();
+        let edge = layout
+            .edges
+            .iter()
+            .find(|edge| edge.from == from && edge.to == to)
+            .unwrap();
+        let first = *edge.points.first().unwrap();
+        let last = *edge.points.last().unwrap();
+        assert!(
+            (first.1 - (source.y + source.height)).abs() <= 0.5,
+            "{from}->{to} should leave the source bottom edge, got {first:?}"
+        );
+        assert!(
+            (last.1 - target.y).abs() <= 0.5,
+            "{from}->{to} should enter the target top edge, got {last:?}"
+        );
+    }
 }
