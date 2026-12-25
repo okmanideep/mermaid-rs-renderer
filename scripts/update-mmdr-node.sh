@@ -14,7 +14,7 @@ usage() {
 Usage: scripts/update-mmdr-node.sh [options]
 
 Build mmdr from this repository and copy the release binary into the matching
-platform package of ../mmdr-node (for example packages/linux-x64-gnu/bin/mmdr).
+platform package of ../mmdr-node (for example packages/mmdr-node-linux-x64-gnu/bin/mmdr).
 
 Options:
   --node-dir PATH   Path to the mmdr-node checkout (default: ../mmdr-node)
@@ -96,7 +96,11 @@ if [[ ! -f "$node_repo/scripts/copy-binary.mjs" ]]; then
   echo "error: $node_repo does not look like an mmdr-node checkout" >&2
   exit 1
 fi
-if [[ ! -f "$node_repo/packages/$platform/package.json" ]]; then
+package_dir="$node_repo/packages/$platform"
+if [[ ! -f "$package_dir/package.json" && -f "$node_repo/packages/mmdr-node-$platform/package.json" ]]; then
+  package_dir="$node_repo/packages/mmdr-node-$platform"
+fi
+if [[ ! -f "$package_dir/package.json" ]]; then
   echo "error: mmdr-node has no platform package for $platform" >&2
   exit 1
 fi
@@ -156,7 +160,7 @@ node scripts/copy-binary.mjs "$platform" "$binary"
 
 renderer_commit="$(git -C "$repo_root" rev-parse HEAD 2>/dev/null || true)"
 renderer_version="$(awk -F'"' '/^version = "/ { print $2; exit }' "$repo_root/Cargo.toml")"
-pinned_commit="$(node -e 'const fs=require("node:fs"); const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); process.stdout.write(p.mmdrRendererCommit ?? "")' "$node_repo/packages/$platform/package.json")"
+pinned_commit="$(node -e 'const fs=require("node:fs"); const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); process.stdout.write(p.mmdrRendererCommit ?? "")' "$package_dir/package.json")"
 echo "Renderer build: version $renderer_version, commit ${renderer_commit:-unknown}"
 if [[ -n "$renderer_commit" && -n "$pinned_commit" && "$renderer_commit" != "$pinned_commit" ]]; then
   echo "warning: mmdr-node metadata is pinned to commit $pinned_commit" >&2
