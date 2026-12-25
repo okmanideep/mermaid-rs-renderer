@@ -155,6 +155,10 @@ The script builds both targets by default, places binaries in
 `dist/mmdr-<target>.tar.gz`. Pass `--no-package` to skip archives, or pass
 specific targets such as `aarch64-apple-darwin`.
 
+To build all release archives locally, tag the release, and publish it to
+GitHub with `gh`, use `./scripts/release.sh` (see
+[docs/release.md](https://github.com/1jehuang/mermaid-rs-renderer/blob/master/docs/release.md)).
+
 ## Quick Start
 
 ```bash

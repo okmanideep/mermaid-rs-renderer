@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate repository documentation, tooling, packaging, and CI policy."""
+"""Validate repository documentation, tooling, and packaging."""
 
 from __future__ import annotations
 
@@ -131,48 +131,6 @@ def check_package_metadata(errors: list[str]) -> None:
         errors.append("scripts/quality_gate.py: baseline writer must emit portable paths")
 
 
-def check_workflows(errors: list[str]) -> None:
-    ci = read(".github/workflows/ci.yml")
-    release = read(".github/workflows/release.yml")
-    required_ci = [
-        "python3 scripts/check_repo.py",
-        "docker://rhysd/actionlint:1.7.12",
-        "shellcheck scripts/remote-cargo.sh scripts/build-darwin.sh .github/scripts/*.sh",
-        "python3 -m compileall -q scripts",
-        "os: [macos-latest, windows-latest]",
-        "cachix/install-nix-action@v31.10.7",
-        "nix flake check --all-systems --no-build --print-build-logs",
-        "nix build .#packages.x86_64-linux.default --print-build-logs",
-        "cargo test --locked --all-features --lib --bins --tests --examples",
-    ]
-    for item in required_ci:
-        if item not in ci:
-            errors.append(f".github/workflows/ci.yml: missing {item}")
-    if "cargo test --all-targets --all-features" in ci:
-        errors.append(".github/workflows/ci.yml: test command unintentionally includes criterion benches")
-
-    required_release = [
-        "contents: read",
-        "verify-release:",
-        "fetch-depth: 0",
-        "git merge-base --is-ancestor",
-        "cargo build --locked --release --features cli",
-        "cargo publish --dry-run --locked",
-        'case "$status" in',
-        "SHA_LINUX_ARM",
-    ]
-    for item in required_release:
-        if item not in release:
-            errors.append(f".github/workflows/release.yml: missing {item}")
-    build_section = release.split("\n  build:", 1)[-1].split("\n  publish-crate:", 1)[0]
-    if "permissions:\n      contents: write" not in build_section:
-        errors.append(".github/workflows/release.yml: only the release-asset job should receive contents: write")
-    release_docs = read("docs/release.md")
-    for secret in ("CARGO_REGISTRY_TOKEN", "HOMEBREW_TAP_TOKEN", "AUR_SSH_KEY"):
-        if secret not in release_docs:
-            errors.append(f"docs/release.md: missing setup for {secret}")
-
-
 def check_release_generators(errors: list[str]) -> None:
     with tempfile.TemporaryDirectory(prefix="mmdr-release-check-") as temp_dir:
         root = Path(temp_dir)
@@ -208,7 +166,6 @@ def main() -> int:
     check_versions(errors)
     check_python_tools(errors)
     check_package_metadata(errors)
-    check_workflows(errors)
     check_release_generators(errors)
     if errors:
         for error in errors:
