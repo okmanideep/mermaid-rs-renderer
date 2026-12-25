@@ -1880,3 +1880,89 @@ fn flowchart_single_edge_ports_land_near_node_edge_centers() {
         );
     }
 }
+
+/// Multi-target fan-outs from a node in a left-to-right flowchart can place
+/// one sibling target above the source. The edge to that target must turn
+/// directly in the gap between ranks instead of overshooting its port stub,
+/// looping above the whole graph, and folding back into the target.
+#[test]
+fn flowchart_upward_sibling_fanout_does_not_hairpin_above_graph() {
+    let source = r#"flowchart LR
+  web["Web UI / API"]
+  dr["DiscussionRunner"]
+  disp["Dispatcher"]
+  chat{{"ChatAgent"}}
+  task{{"TaskAgent"}}
+  hcpi["HcPiChatAgent"]
+  piChat["PiDurableChatAgent"]
+  piTask["PiDurableTaskAgent"]
+  hcTask["HcPiTaskAgent"]
+  hcExec["hc exec +<br/>pi-web-access tools"]
+  harnessChat["pi-durable Harness +<br/>SQLite per chat"]
+  totem["Totem agent API"]
+  auth["local Pi auth +<br/>models-store"]
+  webTools["parallel-web SDK web<br/>tools"]
+  key["~/.pi/agent/web-search.json<br/>or PARALLEL_API_KEY"]
+  harnessRun["pi-durable Harness +<br/>SQLite per run"]
+  hcTerm["hc run terminals"]
+  web --> dr
+  web --> disp
+  dr --> chat
+  disp --> task
+  chat --> hcpi
+  chat --> piChat
+  task --> piTask
+  task --> hcTask
+  hcpi --> hcExec
+  hcpi --> harnessChat
+  piChat --> harnessChat
+  piChat --> totem
+  piChat --> auth
+  piChat --> webTools
+  piTask --> auth
+  piTask --> webTools
+  piTask --> harnessRun
+  hcTask --> hcTerm
+  webTools --> key
+"#;
+    let parsed = parse_mermaid(source).unwrap();
+    let layout = compute_layout(&parsed.graph, &Theme::modern(), &LayoutConfig::default());
+    assert_valid_svg(
+        &render_svg(&layout, &Theme::modern(), &LayoutConfig::default()),
+        "upward-sibling-fanout",
+    );
+
+    for edge in &layout.edges {
+        let from = layout.nodes.get(&edge.from).unwrap();
+        let to = layout.nodes.get(&edge.to).unwrap();
+        let min_y = from.y.min(to.y) - 30.0;
+        let max_y = (from.y + from.height).max(to.y + to.height) + 30.0;
+        assert!(
+            edge.points.iter().all(|p| p.1 >= min_y && p.1 <= max_y),
+            "{}->{} hairpins outside its endpoint rows: {:?} (rows {:.1}..{:.1})",
+            edge.from,
+            edge.to,
+            edge.points,
+            min_y,
+            max_y
+        );
+        assert!(
+            edge.points.len() < 3
+                || !is_collinear_reversal(edge.points[0], edge.points[1], edge.points[2]),
+            "{}->{} backtracks over its source port stub: {:?}",
+            edge.from,
+            edge.to,
+            edge.points
+        );
+    }
+}
+
+fn is_collinear_reversal(a: (f32, f32), b: (f32, f32), c: (f32, f32)) -> bool {
+    let dx1 = b.0 - a.0;
+    let dy1 = b.1 - a.1;
+    let dx2 = c.0 - b.0;
+    let dy2 = c.1 - b.1;
+    let horizontal = dy1.abs() <= 1e-3 && dy2.abs() <= 1e-3;
+    let vertical = dx1.abs() <= 1e-3 && dx2.abs() <= 1e-3;
+    (horizontal && dx1 * dx2 < -1e-6) || (vertical && dy1 * dy2 < -1e-6)
+}

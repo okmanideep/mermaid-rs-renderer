@@ -130,6 +130,14 @@ fn reduce_crossing_sweep(
                 if flowchart_path_hits_non_endpoint_nodes(&candidate, from_id, to_id, nodes) {
                     continue;
                 }
+                if !flowchart_candidate_preserves_endpoints(
+                    &candidate,
+                    &routed_points[idx],
+                    &graph.edges[idx],
+                    nodes,
+                ) {
+                    continue;
+                }
                 let (crossings, overlap) =
                     edge_crossings_with_existing(&candidate, &existing_segments);
                 let len = path_length(&candidate);
@@ -164,6 +172,14 @@ fn reduce_crossing_sweep(
             ) {
                 let candidate = compress_path(&candidate);
                 if flowchart_path_hits_non_endpoint_nodes(&candidate, from_id, to_id, nodes) {
+                    continue;
+                }
+                if !flowchart_candidate_preserves_endpoints(
+                    &candidate,
+                    &routed_points[idx],
+                    &graph.edges[idx],
+                    nodes,
+                ) {
                     continue;
                 }
                 let (crossings, overlap) =
@@ -561,6 +577,7 @@ fn best_pair_priority_crossing_candidate(
         {
             if flowchart_endpoint_reentry_count(&candidate, edge, nodes) > 0
                 || flowchart_endpoint_direction_violation_count(&candidate, edge, nodes) > 0
+                || endpoint_stub_backtracks(&candidate, edge, nodes)
                 || flowchart_path_foreign_subgraph_hit_count(
                     &candidate, &edge.from, &edge.to, subgraphs,
                 ) > baseline_subgraph_hits
@@ -675,6 +692,7 @@ fn best_crossing_notch_candidate(
         {
             if flowchart_endpoint_reentry_count(&candidate, edge, nodes) > 0
                 || flowchart_endpoint_direction_violation_count(&candidate, edge, nodes) > 0
+                || endpoint_stub_backtracks(&candidate, edge, nodes)
                 || flowchart_path_foreign_subgraph_hit_count(
                     &candidate, &edge.from, &edge.to, subgraphs,
                 ) > baseline_subgraph_hits
@@ -1565,6 +1583,59 @@ pub(in crate::layout) fn flowchart_endpoint_direction_violation_count(
     violations
 }
 
+fn endpoint_stub_backtracks(
+    points: &[(f32, f32)],
+    edge: &crate::ir::Edge,
+    nodes: &BTreeMap<String, NodeLayout>,
+) -> bool {
+    if points.len() < 3 || edge.from == edge.to {
+        return false;
+    }
+    let collinear_reversal = |a: (f32, f32), b: (f32, f32), c: (f32, f32)| {
+        let dx1 = b.0 - a.0;
+        let dy1 = b.1 - a.1;
+        let dx2 = c.0 - b.0;
+        let dy2 = c.1 - b.1;
+        let horizontal = dy1.abs() <= 1e-3 && dy2.abs() <= 1e-3;
+        let vertical = dx1.abs() <= 1e-3 && dx2.abs() <= 1e-3;
+        (horizontal && dx1 * dx2 < -1e-6) || (vertical && dy1 * dy2 < -1e-6)
+    };
+    if nodes.contains_key(&edge.from) && collinear_reversal(points[0], points[1], points[2]) {
+        return true;
+    }
+    if nodes.contains_key(&edge.to) {
+        let n = points.len();
+        if collinear_reversal(points[n - 3], points[n - 2], points[n - 1]) {
+            return true;
+        }
+    }
+    false
+}
+
+fn flowchart_candidate_preserves_endpoints(
+    candidate: &[(f32, f32)],
+    baseline: &[(f32, f32)],
+    edge: &crate::ir::Edge,
+    nodes: &BTreeMap<String, NodeLayout>,
+) -> bool {
+    if flowchart_endpoint_reentry_count(candidate, edge, nodes)
+        > flowchart_endpoint_reentry_count(baseline, edge, nodes)
+    {
+        return false;
+    }
+    if flowchart_endpoint_direction_violation_count(candidate, edge, nodes)
+        > flowchart_endpoint_direction_violation_count(baseline, edge, nodes)
+    {
+        return false;
+    }
+    if !endpoint_stub_backtracks(baseline, edge, nodes)
+        && endpoint_stub_backtracks(candidate, edge, nodes)
+    {
+        return false;
+    }
+    true
+}
+
 fn endpoint_reentry_detour_candidates(
     path: &[(f32, f32)],
     first_seg_idx: usize,
@@ -1806,6 +1877,14 @@ pub(in crate::layout) fn deoverlap_flowchart_paths(
                         continue;
                     };
                     if flowchart_path_hits_non_endpoint_nodes(&candidate, from_id, to_id, nodes) {
+                        continue;
+                    }
+                    if !flowchart_candidate_preserves_endpoints(
+                        &candidate,
+                        &routed_points[idx],
+                        &graph.edges[idx],
+                        nodes,
+                    ) {
                         continue;
                     }
                     let overlap =
@@ -2124,6 +2203,14 @@ pub(in crate::layout) fn simplify_flowchart_detour_rectangles(
                 continue;
             }
             if flowchart_path_hits_non_endpoint_nodes(&candidate, from_id, to_id, nodes) {
+                continue;
+            }
+            if !flowchart_candidate_preserves_endpoints(
+                &candidate,
+                &baseline,
+                &graph.edges[idx],
+                nodes,
+            ) {
                 continue;
             }
             let bends = path_bend_count(&candidate);

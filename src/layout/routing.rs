@@ -1372,21 +1372,77 @@ pub(super) fn route_edge_with_grid(
         return None;
     }
 
-    let mut points: Vec<(f32, f32)> = Vec::with_capacity(cells.len() + 4);
+    // Snapping the search to cell centres can place the first or last cell
+    // centre *behind* the endpoint stub point (for example a right-going stub
+    // that lies in the left half of its grid cell). Gluing that centre directly
+    // to the stub makes the route move backwards over its own port before
+    // heading to the target. Keep the first/last cell column at the endpoint's
+    // axis position when the cell centre would otherwise backtrack into the
+    // port; the endpoint point is inside that same free cell, so this stays
+    // obstacle-safe and avoids endpoint reentry/detour cascades downstream.
+    let mut cell_points: Vec<(f32, f32)> = cells
+        .iter()
+        .map(|&(ix, iy)| grid.cell_center(ix, iy))
+        .collect();
+    if cell_points.is_empty() {
+        return None;
+    }
+    if let Some(&(first_cx, first_cy)) = cell_points.first() {
+        let first_adjust = match ctx.start_side {
+            EdgeSide::Right if first_cx < start.0 => Some((start.0, first_cx, true)),
+            EdgeSide::Left if first_cx > start.0 => Some((start.0, first_cx, true)),
+            EdgeSide::Bottom if first_cy < start.1 => Some((start.1, first_cy, false)),
+            EdgeSide::Top if first_cy > start.1 => Some((start.1, first_cy, false)),
+            _ => None,
+        };
+        if let Some((new_coord, old_coord, horizontal)) = first_adjust {
+            for point in &mut cell_points {
+                let coord = if horizontal { point.0 } else { point.1 };
+                if (coord - old_coord).abs() > 1e-3 {
+                    break;
+                }
+                if horizontal {
+                    point.0 = new_coord;
+                } else {
+                    point.1 = new_coord;
+                }
+            }
+        }
+    }
+    if let Some(&(last_cx, last_cy)) = cell_points.last() {
+        let last_adjust = match ctx.end_side {
+            EdgeSide::Left if last_cx > end.0 => Some((end.0, last_cx, true)),
+            EdgeSide::Right if last_cx < end.0 => Some((end.0, last_cx, true)),
+            EdgeSide::Top if last_cy > end.1 => Some((end.1, last_cy, false)),
+            EdgeSide::Bottom if last_cy < end.1 => Some((end.1, last_cy, false)),
+            _ => None,
+        };
+        if let Some((new_coord, old_coord, horizontal)) = last_adjust {
+            for point in cell_points.iter_mut().rev() {
+                let coord = if horizontal { point.0 } else { point.1 };
+                if (coord - old_coord).abs() > 1e-3 {
+                    break;
+                }
+                if horizontal {
+                    point.0 = new_coord;
+                } else {
+                    point.1 = new_coord;
+                }
+            }
+        }
+    }
+
+    let mut points: Vec<(f32, f32)> = Vec::with_capacity(cell_points.len() + 4);
     points.push(start);
-    if let Some((ix, iy)) = cells.first() {
-        let (cx, cy) = grid.cell_center(*ix, *iy);
+    if let Some(&(cx, cy)) = cell_points.first() {
         match ctx.start_side {
             EdgeSide::Left | EdgeSide::Right => points.push((cx, start.1)),
             EdgeSide::Top | EdgeSide::Bottom => points.push((start.0, cy)),
         }
         points.push((cx, cy));
     }
-    for &(ix, iy) in cells.iter().skip(1) {
-        points.push(grid.cell_center(ix, iy));
-    }
-    if let Some((ix, iy)) = cells.last() {
-        let (cx, cy) = grid.cell_center(*ix, *iy);
+    points.extend(cell_points.iter().skip(1).copied());
+    if let Some(&(cx, cy)) = cell_points.last() {
         match ctx.end_side {
             EdgeSide::Left | EdgeSide::Right => points.push((cx, end.1)),
             EdgeSide::Top | EdgeSide::Bottom => points.push((end.0, cy)),
@@ -1396,6 +1452,30 @@ pub(super) fn route_edge_with_grid(
     Some(compress_path(&points))
 }
 
+fn route_backtracks_endpoint(points: &[(f32, f32)], ctx: &RouteContext<'_>) -> bool {
+    if points.len() < 2 || ctx.from_id == ctx.to_id {
+        return false;
+    }
+    const EPS: f32 = 1e-3;
+    let start = points[0];
+    let next = points[1];
+    let start_backtracks = match ctx.start_side {
+        EdgeSide::Right => next.0 < start.0 - EPS,
+        EdgeSide::Left => next.0 > start.0 + EPS,
+        EdgeSide::Bottom => next.1 < start.1 - EPS,
+        EdgeSide::Top => next.1 > start.1 + EPS,
+    };
+    let end = *points.last().unwrap();
+    let prev = points[points.len() - 2];
+    let end_backtracks = match ctx.end_side {
+        EdgeSide::Left => prev.0 > end.0 + EPS,
+        EdgeSide::Right => prev.0 < end.0 - EPS,
+        EdgeSide::Top => prev.1 > end.1 + EPS,
+        EdgeSide::Bottom => prev.1 < end.1 - EPS,
+    };
+    start_backtracks || end_backtracks
+}
+
 fn push_route_candidate(
     points: Vec<(f32, f32)>,
     ctx: &RouteContext<'_>,
@@ -1403,7 +1483,10 @@ fn push_route_candidate(
     use_existing: bool,
     candidates: &mut Vec<RouteCandidate>,
 ) {
-    if points.len() < 2 || !path_coords_reasonable(&points) {
+    if points.len() < 2
+        || !path_coords_reasonable(&points)
+        || route_backtracks_endpoint(&points, ctx)
+    {
         return;
     }
     let hard_hits = path_obstacle_intersections(&points, ctx.obstacles, ctx.from_id, ctx.to_id);
