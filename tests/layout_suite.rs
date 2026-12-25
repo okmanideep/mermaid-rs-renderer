@@ -1966,3 +1966,55 @@ fn is_collinear_reversal(a: (f32, f32), b: (f32, f32), c: (f32, f32)) -> bool {
     let vertical = dx1.abs() <= 1e-3 && dx2.abs() <= 1e-3;
     (horizontal && dx1 * dx2 < -1e-6) || (vertical && dy1 * dy2 < -1e-6)
 }
+
+/// Edges attached directly to a subgraph (used when a diagram connects a
+/// cluster rather than one of its child nodes) must leave/enter that cluster
+/// straight down. Treating the endpoint's own subgraph as a foreign obstacle
+/// used to wrap the connector around the side of the cluster and land it
+/// sideways along the target's top edge.
+#[test]
+fn flowchart_subgraph_anchor_edges_stay_direct_between_clusters() {
+    let source = r#"flowchart TD
+  subgraph S1["One System One call per case (all candidates together)"]
+    A["Scenario + current user message"]
+    B["Candidate traces: system/input prompt, previous turn, thinking, tool calls/results, output"]
+  end
+  subgraph S2["Score questions"]
+    C["Per candidate x 5 criteria: answers_question, concrete, actionable, direct, useful; 5 ordered level descriptions each"]
+  end
+  D["System One jev-1.16"]
+  subgraph S3["Reported results"]
+    E["1-5 ratings (expected level index + 1, 2 decimals)"]
+    F["Per-variant means, overall rating mean, per-turn ratings"]
+  end
+  S1 --> S2
+  S2 --> D
+  D --> S3
+  E --> F
+"#;
+    let parsed = parse_mermaid(source).unwrap();
+    let layout = compute_layout(&parsed.graph, &Theme::modern(), &LayoutConfig::default());
+    assert_valid_svg(
+        &render_svg(&layout, &Theme::modern(), &LayoutConfig::default()),
+        "subgraph-anchor-direct-edges",
+    );
+
+    for (from, to) in [("S1", "S2"), ("S2", "D"), ("D", "S3")] {
+        let edge = layout
+            .edges
+            .iter()
+            .find(|edge| edge.from == from && edge.to == to)
+            .unwrap_or_else(|| panic!("missing edge {from}->{to}"));
+        assert_eq!(
+            edge.points.len(),
+            2,
+            "{from}->{to} should be a direct connector, got {:?}",
+            edge.points
+        );
+        assert!(
+            (edge.points[0].0 - edge.points[1].0).abs() <= 0.5,
+            "{from}->{to} should stay on the flow axis, got {:?}",
+            edge.points
+        );
+    }
+}

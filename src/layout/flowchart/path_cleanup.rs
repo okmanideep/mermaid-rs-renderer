@@ -1309,15 +1309,37 @@ fn foreign_subgraph_obstacles(
     subgraphs: &[SubgraphLayout],
     clearance: f32,
 ) -> Vec<Obstacle> {
+    // Subgraphs that an endpoint is anchored to (edges may target a subgraph
+    // by id or label) and their enclosing ancestors are valid containers for
+    // the endpoint; the connector has to leave/enter through their boundary.
+    let anchored_indices: Vec<usize> = subgraphs
+        .iter()
+        .enumerate()
+        .filter(|(_, sub)| {
+            sub.id.as_deref() == Some(edge_from)
+                || sub.id.as_deref() == Some(edge_to)
+                || sub.label == edge_from
+                || sub.label == edge_to
+        })
+        .map(|(idx, _)| idx)
+        .collect();
     let mut obstacles = Vec::new();
-    for sub in subgraphs {
+    for (idx, sub) in subgraphs.iter().enumerate() {
         let members: HashSet<&str> = sub.nodes.iter().map(|s| s.as_str()).collect();
         if members.contains(edge_from) || members.contains(edge_to) {
             continue;
         }
-        // Cluster-attached edges (composite states / subgraph anchors) use
-        // the subgraph label as the endpoint id.
-        if sub.label == edge_from || sub.label == edge_to {
+        if anchored_indices.contains(&idx) {
+            continue;
+        }
+        let encloses_anchored = anchored_indices.iter().any(|&anchor_idx| {
+            let anchor = &subgraphs[anchor_idx];
+            sub.x <= anchor.x
+                && sub.y <= anchor.y
+                && sub.x + sub.width >= anchor.x + anchor.width
+                && sub.y + sub.height >= anchor.y + anchor.height
+        });
+        if encloses_anchored {
             continue;
         }
         if sub.width <= 0.0 || sub.height <= 0.0 {
