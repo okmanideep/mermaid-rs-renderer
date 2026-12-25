@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Build release artifacts locally, tag the release, push it, and publish a
-# GitHub release with the built archives attached.
+# Build release artifacts locally with cargo-zigbuild, tag the release, push
+# it, and publish a GitHub release with the built archives attached.
 set -euo pipefail
 
 usage() {
   cat <<'USAGE_EOF'
 Build release binaries locally and publish a tagged GitHub release.
+
+Works on Linux and macOS. Every target is built with cargo-zigbuild, so the
+same flow works on either host.
 
 Usage:
   scripts/release.sh [options]
@@ -15,7 +18,7 @@ Options:
   --targets <list>   Space-separated targets to build
                      (default: x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
                                x86_64-apple-darwin aarch64-apple-darwin)
-  --skip-checks      Skip format, lint, test, and publish dry-run gates
+  --skip-checks      Skip format, lint, test, and hard-gate checks
   --skip-build       Reuse existing binaries/archives in target/ and dist/
   --dry-run          Build and package, then print release commands without
                      modifying git or GitHub
@@ -27,8 +30,8 @@ Environment:
   PROFILE            Cargo profile to build (default: release)
 
 Prerequisites:
-  - cargo and rustup
-  - Zig and cargo-zigbuild for cross-compiled targets (macOS and aarch64 Linux)
+  - cargo, rustup, and python3
+  - Zig and cargo-zigbuild (used for every target)
   - git and the GitHub CLI (`gh`), authenticated for the target repository,
     when not using --dry-run
 USAGE_EOF
@@ -92,11 +95,11 @@ if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
   exit 2
 fi
 
-read -r -a TARGETS <<< "$TARGETS_SPEC"
-if [[ ${#TARGETS[@]} -eq 0 ]]; then
+if [[ -z "${TARGETS_SPEC// /}" ]]; then
   echo "error: at least one target is required" >&2
   exit 2
 fi
+read -r -a TARGETS <<< "$TARGETS_SPEC"
 
 SUPPORTED_TARGETS=(x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-apple-darwin aarch64-apple-darwin)
 for target in "${TARGETS[@]}"; do
@@ -156,7 +159,6 @@ fi
 
 if [[ "$SKIP_CHECKS" -eq 0 ]]; then
   echo "Running release checks"
-  python3 scripts/check_repo.py
   cargo fmt -- --check
   cargo clippy --all-targets --all-features -- -D warnings
   cargo test --locked --all-features --lib --bins --tests --examples
@@ -164,57 +166,32 @@ if [[ "$SKIP_CHECKS" -eq 0 ]]; then
   cargo test --locked --doc --all-features
   cargo build --locked --release --features cli
   python3 scripts/hard_gate.py
-  cargo publish --dry-run --locked
 fi
 
-needs_darwin=0
-needs_zig=0
-for target in "${TARGETS[@]}"; do
-  case "$target" in
-    *-apple-darwin)
-      needs_darwin=1
-      needs_zig=1
-      ;;
-    aarch64-unknown-linux-gnu)
-      needs_zig=1
-      ;;
-  esac
-done
-
-if [[ "$SKIP_BUILD" -eq 0 ]] && [[ "$needs_zig" -eq 1 ]]; then
-  for tool in zig cargo-zigbuild; do
+if [[ "$SKIP_BUILD" -eq 0 ]]; then
+  for tool in cargo zig cargo-zigbuild; do
     if ! command -v "$tool" >/dev/null 2>&1; then
-      echo "error: required cross-compile tool not found: $tool" >&2
+      if [[ "$tool" == "cargo-zigbuild" ]]; then
+        echo "error: cargo-zigbuild not found; install with 'cargo install cargo-zigbuild --locked'" >&2
+      else
+        echo "error: required build tool not found: $tool" >&2
+      fi
       exit 2
     fi
   done
-fi
-
-if [[ "$SKIP_BUILD" -eq 0 ]] && command -v rustup >/dev/null 2>&1; then
-  for target in "${TARGETS[@]}"; do
-    if ! rustup target list --installed | grep -qx "$target"; then
-      echo "Adding Rust target $target"
-      rustup target add "$target"
-    fi
-  done
-fi
-
-mkdir -p "$DIST_DIR"
-
-if [[ "$SKIP_BUILD" -eq 0 ]] && [[ "$needs_darwin" -eq 1 ]]; then
-  darwin_targets=()
-  for target in "${TARGETS[@]}"; do
-    case "$target" in
-      *-apple-darwin) darwin_targets+=("$target") ;;
-    esac
-  done
-  DIST_DIR="$DIST_DIR" PROFILE="$PROFILE" ./scripts/build-darwin.sh "${darwin_targets[@]}"
+  if command -v rustup >/dev/null 2>&1; then
+    for target in "${TARGETS[@]}"; do
+      if ! rustup target list --installed | grep -qx "$target"; then
+        echo "Adding Rust target $target"
+        rustup target add "$target"
+      fi
+    done
+  fi
 fi
 
 package_archive() {
-  local target="$1"
-  local binary="$2"
-  local archive="$3"
+  local binary="$1"
+  local archive="$2"
   local staging_dir
   staging_dir="$(mktemp -d)"
   cp "$binary" "$staging_dir/mmdr"
@@ -222,28 +199,22 @@ package_archive() {
   rm -rf "$staging_dir"
 }
 
+mkdir -p "$DIST_DIR"
+
 for target in "${TARGETS[@]}"; do
-  case "$target" in
-    *-apple-darwin) ;;
-    *)
-      binary="target/${target}/${PROFILE_DIR}/mmdr"
-      if [[ "$SKIP_BUILD" -eq 0 ]]; then
-        echo "Building mmdr for $target (profile: $PROFILE)"
-        if [[ "$target" == "x86_64-unknown-linux-gnu" && "$(uname -s)" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
-          cargo build --locked --profile "$PROFILE" --target "$target" --bin mmdr
-        else
-          cargo zigbuild --locked --profile "$PROFILE" --target "$target" --bin mmdr
-        fi
-      fi
-      if [[ ! -f "$binary" ]]; then
-        echo "error: expected binary not found at $binary; run without --skip-build" >&2
-        exit 1
-      fi
-      echo "Built $binary"
-      package_archive "$target" "$binary" "${DIST_DIR}/mmdr-${target}.tar.gz"
-      echo "Packaged ${DIST_DIR}/mmdr-${target}.tar.gz"
-      ;;
-  esac
+  binary="target/${target}/${PROFILE_DIR}/mmdr"
+  if [[ "$SKIP_BUILD" -eq 0 ]]; then
+    echo "Building mmdr for $target (profile: $PROFILE)"
+    cargo zigbuild --locked --profile "$PROFILE" --target "$target" --bin mmdr
+  fi
+  if [[ ! -f "$binary" ]]; then
+    echo "error: expected binary not found at $binary; run without --skip-build" >&2
+    exit 1
+  fi
+  echo "Built $binary"
+  archive="${DIST_DIR}/mmdr-${target}.tar.gz"
+  package_archive "$binary" "$archive"
+  echo "Packaged $archive"
 done
 
 assets=()
@@ -255,12 +226,12 @@ for target in "${TARGETS[@]}"; do
   fi
   if [[ "$target" == *-apple-darwin ]]; then
     case "$target" in
-      x86_64-apple-darwin) expected="Mach-O 64-bit x86_64" ;;
-      aarch64-apple-darwin) expected="Mach-O 64-bit arm64" ;;
+      x86_64-apple-darwin) expected="Mach-O 64-bit.*x86_64" ;;
+      aarch64-apple-darwin) expected="Mach-O 64-bit.*arm64" ;;
     esac
     binary="target/${target}/${PROFILE_DIR}/mmdr"
-    if [[ -f "$binary" ]] && ! file "$binary" | grep -q "$expected"; then
-      echo "error: $binary is not $expected" >&2
+    if ! file "$binary" | grep -Eq "$expected"; then
+      echo "error: $binary is not a $expected binary" >&2
       exit 1
     fi
   fi

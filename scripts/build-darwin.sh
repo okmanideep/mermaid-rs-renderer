@@ -3,7 +3,9 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Cross-compile the mmdr CLI for macOS targets from Linux with cargo-zigbuild.
+Cross-compile the mmdr CLI for macOS targets with cargo-zigbuild.
+
+Works on Linux and macOS.
 
 Usage:
   scripts/build-darwin.sh [options] [target...]
@@ -32,7 +34,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROFILE="${PROFILE:-release}"
 DIST_DIR="${DIST_DIR:-${ROOT_DIR}/dist}"
 PACKAGE=1
-TARGETS=()
+TARGETS_SPEC=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -58,15 +60,20 @@ while [[ $# -gt 0 ]]; do
       exit 2
       ;;
     *)
-      TARGETS+=("$1")
+      if [[ -z "$TARGETS_SPEC" ]]; then
+        TARGETS_SPEC="$1"
+      else
+        TARGETS_SPEC="${TARGETS_SPEC} $1"
+      fi
       shift
       ;;
   esac
 done
 
-if [[ ${#TARGETS[@]} -eq 0 ]]; then
-  TARGETS=(x86_64-apple-darwin aarch64-apple-darwin)
+if [[ -z "$TARGETS_SPEC" ]]; then
+  TARGETS_SPEC="x86_64-apple-darwin aarch64-apple-darwin"
 fi
+read -r -a TARGETS <<< "$TARGETS_SPEC"
 
 for target in "${TARGETS[@]}"; do
   case "$target" in
@@ -123,12 +130,10 @@ for target in "${TARGETS[@]}"; do
   if [[ "$PACKAGE" -eq 1 ]]; then
     mkdir -p "$DIST_DIR"
     staging_dir="$(mktemp -d)"
-    trap 'rm -rf "$staging_dir"' EXIT
     cp "$binary" "$staging_dir/mmdr"
     archive="${DIST_DIR}/mmdr-${target}.tar.gz"
     tar -czf "$archive" -C "$staging_dir" mmdr
     rm -rf "$staging_dir"
-    trap - EXIT
     echo "Packaged $archive"
   fi
 done

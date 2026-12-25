@@ -123,24 +123,19 @@ cargo install mermaid-rs-renderer
 # From source
 cargo install --path .
 
-# Homebrew (macOS/Linux)
-brew tap 1jehuang/mmdr && brew install mmdr
-
 # Scoop (Windows)
 scoop bucket add mmdr https://github.com/1jehuang/scoop-mmdr && scoop install mmdr
-
-# AUR (Arch)
-yay -S mmdr-bin
 
 # Nix (flake)
 nix run github:1jehuang/mermaid-rs-renderer -- --help
 nix profile install github:1jehuang/mermaid-rs-renderer
 ```
 
-### Cross-compiling macOS binaries from Linux
+### Cross-compiling macOS binaries
 
-Release binaries for Intel and Apple Silicon macOS can be built on Linux with
-[`cargo-zigbuild`](https://github.com/rust-cross/cargo-zigbuild) and Zig:
+Release binaries for Intel and Apple Silicon macOS can be built on Linux or
+macOS with [`cargo-zigbuild`](https://github.com/rust-cross/cargo-zigbuild) and
+Zig:
 
 ```bash
 cargo install cargo-zigbuild --locked
@@ -155,9 +150,11 @@ The script builds both targets by default, places binaries in
 `dist/mmdr-<target>.tar.gz`. Pass `--no-package` to skip archives, or pass
 specific targets such as `aarch64-apple-darwin`.
 
-To build all release archives locally, tag the release, and publish it to
-GitHub with `gh`, use `./scripts/release.sh` (see
+To build all Linux and macOS release archives locally, tag the release, and
+publish it to GitHub with `gh`, use `./scripts/release.sh` (see
 [docs/release.md](https://github.com/1jehuang/mermaid-rs-renderer/blob/master/docs/release.md)).
+The release and build scripts work on both Linux and macOS and use
+`cargo zigbuild` for every target.
 
 ## Quick Start
 
