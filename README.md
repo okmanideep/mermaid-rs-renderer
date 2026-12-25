@@ -137,6 +137,24 @@ nix run github:1jehuang/mermaid-rs-renderer -- --help
 nix profile install github:1jehuang/mermaid-rs-renderer
 ```
 
+### Cross-compiling macOS binaries from Linux
+
+Release binaries for Intel and Apple Silicon macOS can be built on Linux with
+[`cargo-zigbuild`](https://github.com/rust-cross/cargo-zigbuild) and Zig:
+
+```bash
+cargo install cargo-zigbuild --locked
+rustup target add x86_64-apple-darwin aarch64-apple-darwin
+./scripts/build-darwin.sh
+# or
+make build-darwin
+```
+
+The script builds both targets by default, places binaries in
+`target/<target>/release/mmdr`, and writes release archives to
+`dist/mmdr-<target>.tar.gz`. Pass `--no-package` to skip archives, or pass
+specific targets such as `aarch64-apple-darwin`.
+
 ## Quick Start
 
 ```bash

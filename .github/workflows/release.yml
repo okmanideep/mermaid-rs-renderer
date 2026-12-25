@@ -64,21 +64,27 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             ext: ""
+            zigbuild: false
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             ext: ""
-          - os: macos-latest
+            zigbuild: false
+          - os: ubuntu-latest
             target: x86_64-apple-darwin
             ext: ""
-          - os: macos-latest
+            zigbuild: true
+          - os: ubuntu-latest
             target: aarch64-apple-darwin
             ext: ""
+            zigbuild: true
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             ext: ".exe"
+            zigbuild: false
           - os: windows-11-arm
             target: aarch64-pc-windows-msvc
             ext: ".exe"
+            zigbuild: false
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -86,10 +92,27 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
+      - name: Setup Zig for macOS cross-compilation
+        if: matrix.zigbuild
+        uses: mlugg/setup-zig@v2
+        with:
+          version: "0.16.0"
+      - name: Install cargo-zigbuild
+        if: matrix.zigbuild
+        run: cargo install cargo-zigbuild --locked --version 0.25.1
+      - name: Build (macOS cross-compile)
+        if: matrix.zigbuild
+        run: cargo zigbuild --locked --release --target ${{ matrix.target }}
       - name: Build
+        if: ${{ !matrix.zigbuild }}
         run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: Verify Mach-O binary (macOS cross-compile)
+        if: matrix.zigbuild
+        run: |
+          file "target/${{ matrix.target }}/release/mmdr"
+          file "target/${{ matrix.target }}/release/mmdr" | grep -q "Mach-O 64-bit"
       - name: Verify binary version (unix)
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && !matrix.zigbuild
         run: |
           EXPECTED="mmdr ${GITHUB_REF_NAME#v}"
           ACTUAL="$(target/${{ matrix.target }}/release/mmdr --version)"

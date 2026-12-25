@@ -47,7 +47,7 @@ git push origin master "v${version}"
 
 Workflow: `.github/workflows/release.yml`
 
-- Builds release binaries for Linux/macOS/Windows.
+- Builds release binaries for Linux and Windows natively, and cross-compiles macOS (Intel and Apple Silicon) on Linux with `cargo-zigbuild`/Zig.
 - Uploads assets to GitHub Release.
 - Publishes `mermaid-rs-renderer` to crates.io.
 - Verifies tag version matches `Cargo.toml`.

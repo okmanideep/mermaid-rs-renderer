@@ -20,8 +20,8 @@ jobs:
         uses: docker://rhysd/actionlint:1.7.12
       - name: Check shell scripts
         run: |
-          shellcheck scripts/remote-cargo.sh .github/scripts/*.sh
-          bash -n scripts/remote-cargo.sh .github/scripts/*.sh
+          shellcheck scripts/remote-cargo.sh scripts/build-darwin.sh .github/scripts/*.sh
+          bash -n scripts/remote-cargo.sh scripts/build-darwin.sh .github/scripts/*.sh
       - name: Compile Python tooling
         run: python3 -m compileall -q scripts
       - name: Check repository documentation and tooling
@@ -61,6 +61,27 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked --all-features --lib --bins --tests --examples
       - run: cargo test --locked --no-default-features --lib
+
+  darwin-cross:
+    name: Cross-compile macOS (zigbuild)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: "0.16.0"
+      - name: Install cargo-zigbuild
+        run: cargo install cargo-zigbuild --locked --version 0.25.1
+      - name: Build macOS binaries from Linux
+        run: ./scripts/build-darwin.sh --no-package
+      - name: Verify Mach-O architectures
+        run: |
+          file target/x86_64-apple-darwin/release/mmdr | grep -q "Mach-O 64-bit x86_64"
+          file target/aarch64-apple-darwin/release/mmdr | grep -q "Mach-O 64-bit arm64"
 
   nix:
     name: Nix package

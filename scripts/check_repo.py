@@ -137,7 +137,7 @@ def check_workflows(errors: list[str]) -> None:
     required_ci = [
         "python3 scripts/check_repo.py",
         "docker://rhysd/actionlint:1.7.12",
-        "shellcheck scripts/remote-cargo.sh .github/scripts/*.sh",
+        "shellcheck scripts/remote-cargo.sh scripts/build-darwin.sh .github/scripts/*.sh",
         "python3 -m compileall -q scripts",
         "os: [macos-latest, windows-latest]",
         "cachix/install-nix-action@v31.10.7",
