@@ -10,7 +10,10 @@ use super::super::ranking::{
     compute_ranks_dagre_style, compute_ranks_subset, order_rank_nodes,
     order_rank_nodes_dagre_style, rank_edges_for_manual_layout,
 };
-use super::super::{NodeLayout, TextBlock, is_horizontal, top_level_subgraph_indices};
+use super::super::{
+    NodeLayout, TextBlock, is_horizontal, measure_label, subgraph_padding_from_label,
+    top_level_subgraph_indices,
+};
 use super::analysis::FlowchartRelationshipAnalysis;
 
 const LABEL_RANK_FONT_SCALE: f32 = 0.5;
@@ -98,6 +101,7 @@ fn flowchart_label_main_gap_budgets(
     layout_edges: &[crate::ir::Edge],
     edge_labels: &[Option<TextBlock>],
     shifted_ranks: &HashMap<String, usize>,
+    theme: &Theme,
     config: &LayoutConfig,
 ) -> HashMap<usize, f32> {
     if graph.kind != DiagramKind::Flowchart {
@@ -143,7 +147,28 @@ fn flowchart_label_main_gap_budgets(
         let stacked_cross_allowance = *stack_index as f32 * label_cross * 0.35;
         *stack_index += 1;
 
+        // When a forward edge enters a labelled subgraph, the box extends into
+        // the rank gap by its title padding. Reserve that padding in addition
+        // to the label lane so the label sits clear of the title band.
+        let mut target_subgraph_padding = 0.0f32;
+        if to_rank > from_rank {
+            for sub in &graph.subgraphs {
+                if sub.label.trim().is_empty()
+                    || !sub.nodes.iter().any(|node| node == &edge.to)
+                    || sub.nodes.iter().any(|node| node == &edge.from)
+                {
+                    continue;
+                }
+                let label_block = measure_label(&sub.label, theme, config);
+                let (pad_x, _pad_y, top_padding) =
+                    subgraph_padding_from_label(graph, sub, theme, &label_block);
+                let main_padding = if horizontal { pad_x } else { top_padding };
+                target_subgraph_padding = target_subgraph_padding.max(main_padding);
+            }
+        }
+
         let desired_gap = (label_main
+            + target_subgraph_padding
             + config.node_spacing * FLOWCHART_LABEL_MAIN_GAP_PAD_RATIO
             + stacked_cross_allowance)
             .min(config.rank_spacing * FLOWCHART_LABEL_MAIN_GAP_MAX_SCALE)
@@ -748,6 +773,7 @@ pub(in crate::layout) fn assign_positions_manual(
         &layout_edges,
         &edge_labels,
         &shifted_ranks,
+        theme,
         config,
     );
 

@@ -725,3 +725,71 @@ fn state_concurrent_regions_render_dividers_and_per_region_starts() {
         "three concurrent regions need exactly two dividers"
     );
 }
+
+/// A labelled edge entering a subgraph must leave room for the subgraph title.
+/// The box's top padding intrudes into the rank gap between the outside node
+/// and the first member, so the label lane has to account for it as well.
+#[test]
+fn flowchart_edge_label_clears_left_aligned_subgraph_title() {
+    let input = r#"graph TD
+    GW[envoy-gateway]
+
+    subgraph BFF [BFF Layer — hs-core namespace]
+        PCOMP[page-compositor]
+    end
+
+    GW -->|page requests| PCOMP
+"#;
+    let parsed = parse_mermaid(input).expect("diagram should parse");
+    let theme = Theme::default();
+    let config = LayoutConfig::default();
+    let layout = compute_layout(&parsed.graph, &theme, &config);
+
+    let (label_pad_x, label_pad_y) = (config.edge_label_padding_x, config.edge_label_padding_y);
+    let rects_overlap = |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| -> f32 {
+        let overlap_x = (a.0 + a.2).min(b.0 + b.2) - a.0.max(b.0);
+        let overlap_y = (a.1 + a.3).min(b.1 + b.3) - a.1.max(b.1);
+        if overlap_x > 0.0 && overlap_y > 0.0 {
+            overlap_x * overlap_y
+        } else {
+            0.0
+        }
+    };
+
+    let sub = layout
+        .subgraphs
+        .iter()
+        .find(|sub| sub.label.contains("BFF Layer"))
+        .expect("BFF subgraph");
+    let title_x = if theme.subgraph_label_centered {
+        sub.x + sub.width / 2.0 - sub.label_block.width / 2.0
+    } else {
+        sub.x + theme.subgraph_label_padding_x
+    };
+    let title_rect = (
+        title_x,
+        sub.y + 12.0,
+        sub.label_block.width,
+        sub.label_block.height,
+    );
+
+    let edge = layout
+        .edges
+        .iter()
+        .find(|edge| edge.from == "GW" && edge.to == "PCOMP")
+        .expect("GW->PCOMP edge");
+    let label = edge.label.as_ref().expect("edge label");
+    let anchor = edge.label_anchor.expect("edge label anchor");
+    let pill_rect = (
+        anchor.0 - label.width / 2.0 - label_pad_x,
+        anchor.1 - label.height / 2.0 - label_pad_y,
+        label.width + 2.0 * label_pad_x,
+        label.height + 2.0 * label_pad_y,
+    );
+
+    assert_eq!(
+        rects_overlap(pill_rect, title_rect),
+        0.0,
+        "edge label pill {pill_rect:?} overlaps subgraph title {title_rect:?}"
+    );
+}

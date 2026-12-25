@@ -3249,7 +3249,11 @@ fn subgraph_label_rect(sub: &SubgraphLayout, kind: DiagramKind, theme: &Theme) -
         let y = sub.y + header_h / 2.0 - height / 2.0;
         Some((x, y, width, height))
     } else {
-        let x = sub.x + sub.width / 2.0 - width / 2.0;
+        let x = if theme.subgraph_label_centered {
+            sub.x + sub.width / 2.0 - width / 2.0
+        } else {
+            sub.x + theme.subgraph_label_padding_x.max(0.0)
+        };
         let y = sub.y + 12.0;
         Some((x, y, width, height))
     }
