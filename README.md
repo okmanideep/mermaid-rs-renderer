@@ -123,19 +123,38 @@ cargo install mermaid-rs-renderer
 # From source
 cargo install --path .
 
-# Homebrew (macOS/Linux)
-brew tap 1jehuang/mmdr && brew install mmdr
-
 # Scoop (Windows)
 scoop bucket add mmdr https://github.com/1jehuang/scoop-mmdr && scoop install mmdr
-
-# AUR (Arch)
-yay -S mmdr-bin
 
 # Nix (flake)
 nix run github:1jehuang/mermaid-rs-renderer -- --help
 nix profile install github:1jehuang/mermaid-rs-renderer
 ```
+
+### Cross-compiling macOS binaries
+
+Release binaries for Intel and Apple Silicon macOS can be built on Linux or
+macOS with [`cargo-zigbuild`](https://github.com/rust-cross/cargo-zigbuild) and
+Zig:
+
+```bash
+cargo install cargo-zigbuild --locked
+rustup target add x86_64-apple-darwin aarch64-apple-darwin
+./scripts/build-darwin.sh
+# or
+make build-darwin
+```
+
+The script builds both targets by default, places binaries in
+`target/<target>/release/mmdr`, and writes release archives to
+`dist/mmdr-<target>.tar.gz`. Pass `--no-package` to skip archives, or pass
+specific targets such as `aarch64-apple-darwin`.
+
+To build all Linux and macOS release archives locally, tag the release, and
+publish it to GitHub with `gh`, use `./scripts/release.sh` (see
+[docs/release.md](https://github.com/1jehuang/mermaid-rs-renderer/blob/master/docs/release.md)).
+The release and build scripts work on both Linux and macOS and use
+`cargo zigbuild` for every target.
 
 ## Quick Start
 
@@ -502,21 +521,6 @@ println!("  Render: {}us", result.render_us);
 cargo test
 cargo run -- -i docs/diagrams/architecture.mmd -o target/out.svg -e svg
 ```
-
-**Remote build/test over SSH (optional):**
-```bash
-scripts/remote-cargo.sh test
-scripts/remote-cargo.sh build --release
-scripts/remote-cargo.sh bench --bench renderer
-
-# Optional override
-MMDR_REMOTE_HOST=my-builder scripts/remote-cargo.sh test
-```
-
-The wrapper uses `rsync` + `ssh` and keeps host/IP details in your local environment
-or `~/.ssh/config`, not in this repository. By default it syncs into an isolated
-directory under remote `~/.cache` with `rsync --delete`, so it will not
-touch your normal remote working copy unless you set `MMDR_REMOTE_DIR` to that path.
 
 **Benchmarks:**
 ```bash

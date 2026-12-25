@@ -1,77 +1,56 @@
-# Release and crates.io Publish
+# Release
 
-This repository publishes binaries and the Rust crate from a version tag.
+Releases are built and published locally from a developer machine (Linux or
+macOS). This repository does not rely on GitHub Actions workflows.
+
+Crates.io publishing, Homebrew formula updates, and AUR package updates are not
+part of this repository's release flow right now.
 
 ## One-time setup
 
-Add the release credentials to GitHub repository secrets:
-
-1. `CARGO_REGISTRY_TOKEN`: a crates.io API token with publish permission.
-2. `HOMEBREW_TAP_TOKEN`: a GitHub token that can push to `1jehuang/homebrew-mmdr`.
-3. `AUR_SSH_KEY`: the private SSH key registered for the `mmdr-bin` AUR package.
-
-Add each secret under `Settings -> Secrets and variables -> Actions`. The
-release workflow publishes the crate before updating Homebrew and AUR, so test
-all three credentials before creating a tag.
+1. Authenticate the GitHub CLI for the repository you publish to:
+   ```bash
+   gh auth login
+   ```
+2. Install the local build prerequisites:
+   - Rust targets: `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
+     `x86_64-apple-darwin`, `aarch64-apple-darwin`
+   - Zig and `cargo-zigbuild`; the release script builds every target with
+     `cargo zigbuild` on both Linux and macOS
+   - `python3` for `scripts/hard_gate.py`
 
 ## Release checklist
 
 1. Update version in `Cargo.toml`.
 2. Update `CHANGELOG.md`.
 3. Run local checks:
-```bash
-python3 scripts/check_repo.py
-cargo fmt -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --locked --all-features --lib --bins --tests --examples
-cargo test --locked --no-default-features --lib
-cargo test --locked --doc --all-features
-cargo package --locked
-cargo build --locked --release --features cli
-python3 scripts/hard_gate.py
-cargo publish --dry-run --locked
-```
+   ```bash
+   cargo fmt -- --check
+   cargo clippy --all-targets --all-features -- -D warnings
+   cargo test --locked --all-features --lib --bins --tests --examples
+   cargo test --locked --no-default-features --lib
+   cargo test --locked --doc --all-features
+   cargo build --locked --release --features cli
+   python3 scripts/hard_gate.py
+   ```
 4. Commit and push to `master`.
-5. Verify the tree is clean, derive the version from Cargo metadata, then create
-   and push an annotated tag:
-```bash
-git diff --exit-code
-git diff --cached --exit-code
-version="$(cargo metadata --no-deps --format-version 1 \
-  | python3 -c 'import json, sys; print(json.load(sys.stdin)["packages"][0]["version"])')"
-git tag -a "v${version}" -m "Release v${version}"
-git push origin master "v${version}"
-```
+5. Build the release artifacts locally, tag the release, push the tag, and
+   create the GitHub release with the archives attached:
+   ```bash
+   ./scripts/release.sh --dry-run   # build/package and inspect without publishing
+   ./scripts/release.sh
+   ```
+   The script derives the version from `Cargo.toml`, builds the four desktop
+   targets (`x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
+   `x86_64-apple-darwin`, `aarch64-apple-darwin`) with `cargo zigbuild`,
+   verifies the macOS Mach-O architectures, writes
+   `dist/mmdr-<target>.tar.gz`, pushes `HEAD` and the annotated `v<version>`
+   tag, and runs `gh release create` with the archives.
+   Use `--targets`, `--skip-checks`, `--skip-build`, or `--yes` to adjust the
+   flow. The same commands work on Linux and macOS.
 
-## What CI does on tag push
-
-Workflow: `.github/workflows/release.yml`
-
-- Builds release binaries for Linux/macOS/Windows.
-- Uploads assets to GitHub Release.
-- Publishes `mermaid-rs-renderer` to crates.io.
-- Verifies tag version matches `Cargo.toml`.
-- Verifies the tagged commit is reachable from `master` and reruns release gates.
-- Skips publish if that exact crate version already exists.
-- Updates the Homebrew formula for Intel/Arm macOS and Linux.
-- Updates the `mmdr-bin` AUR package.
-
-## Verify publish
+## Verify release
 
 ```bash
-cargo search mermaid-rs-renderer --limit 1
-cargo info mermaid-rs-renderer
-```
-
-## Manual fallback (if needed)
-
-If CI publish fails but the release commit and dry run are verified, set the
-token only for the current shell and publish the locked dependency graph:
-
-```bash
-read -rsp "crates.io token: " CARGO_REGISTRY_TOKEN && echo
-export CARGO_REGISTRY_TOKEN
-cargo publish --dry-run --locked
-cargo publish --locked
-unset CARGO_REGISTRY_TOKEN
+gh release view "v$(awk -F'"' '/^version = "/ { print $2; exit }' Cargo.toml)"
 ```
