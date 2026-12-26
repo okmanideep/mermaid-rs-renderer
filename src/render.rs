@@ -443,7 +443,13 @@ pub fn render_svg_with_dimensions(
     }
 
     if let DiagramData::Quadrant(ref quadrant) = layout.diagram {
-        svg.push_str(&render_quadrant(quadrant, theme, config));
+        svg.push_str(&render_quadrant(quadrant, theme, config, layout.width, layout.height));
+        svg.push_str("</svg>");
+        return svg;
+    }
+
+    if let DiagramData::Treemap(ref treemap) = layout.diagram {
+        svg.push_str(&render_treemap(treemap, layout, theme, config));
         svg.push_str("</svg>");
         return svg;
     }
@@ -474,6 +480,18 @@ pub fn render_svg_with_dimensions(
 
     if let DiagramData::GitGraph(ref gitgraph) = layout.diagram {
         svg.push_str(&render_gitgraph(gitgraph, theme, config));
+        svg.push_str("</svg>");
+        return svg;
+    }
+
+    if let DiagramData::TreeView(ref treeview) = layout.diagram {
+        svg.push_str(&render_treeview(treeview, theme, config));
+        svg.push_str("</svg>");
+        return svg;
+    }
+
+    if let DiagramData::Venn(ref venn) = layout.diagram {
+        svg.push_str(&render_venn(venn, theme, config));
         svg.push_str("</svg>");
         return svg;
     }
@@ -689,6 +707,13 @@ pub fn render_svg_with_dimensions(
 
     for frame in seq_data.map(|s| s.frames.as_slice()).unwrap_or_default() {
         let stroke = theme.primary_border_color.as_str();
+        if let Some(color) = frame.color.as_ref() {
+            svg.push_str(&format!(
+                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\" fill-opacity=\"0.35\" stroke=\"none\"/>",
+                frame.x, frame.y, frame.width, frame.height, escape_xml(color)
+            ));
+            continue;
+        }
         svg.push_str(&format!(
             "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"none\" stroke=\"{}\" stroke-width=\"2.0\" stroke-dasharray=\"2 2\"/>",
             frame.x, frame.y, frame.width, frame.height, stroke
@@ -3619,10 +3644,78 @@ fn pie_slice_path(cx: f32, cy: f32, radius: f32, start_angle: f32, end_angle: f3
     )
 }
 
+fn render_treemap(
+    data: &crate::layout::TreemapData,
+    layout: &Layout,
+    theme: &Theme,
+    config: &LayoutConfig,
+) -> String {
+    let mut svg = String::new();
+    for b in &data.boxes {
+        let link = b.link.as_ref().and_then(|link| {
+            link_attrs(link).map(|attrs| (attrs, link.title.clone()))
+        });
+        if let Some((ref attrs, ref title)) = link {
+            svg.push_str(&format!("<a {attrs}>"));
+            if let Some(title) = title.as_deref() {
+                svg.push_str(&format!("<title>{}</title>", escape_xml(title)));
+            }
+        }
+        let fill = b.style.fill.as_deref().unwrap_or("none");
+        let stroke = b.style.stroke.as_deref().unwrap_or("none");
+        let sw = b.style.stroke_width.unwrap_or(1.0);
+        svg.push_str(&format!(
+            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{:.2}\" ry=\"{:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{:.2}\"/>",
+            b.x,
+            b.y,
+            b.width.max(0.0),
+            b.height.max(0.0),
+            b.rx,
+            b.rx,
+            escape_xml(fill),
+            escape_xml(stroke),
+            sw
+        ));
+        if link.is_some() {
+            svg.push_str("</a>");
+        }
+    }
+    // The shared title band lives on the layout node map (prepended after
+    // treemap layout), so draw it here above the tiles.
+    if let Some(title) = layout.nodes.get("__diagram_title__") {
+        svg.push_str(&text_block_svg(
+            title.x + title.width / 2.0,
+            title.y + title.height / 2.0,
+            &title.label,
+            theme,
+            config,
+            false,
+            title.style.text_color.as_deref(),
+        ));
+    }
+    for t in &data.texts {
+        svg.push_str(&text_block_svg_with_font_size_weight(
+            t.x,
+            t.y,
+            &t.label,
+            theme,
+            config,
+            t.font_size,
+            &t.anchor,
+            t.color.as_deref(),
+            t.font_weight.as_deref(),
+            false,
+        ));
+    }
+    svg
+}
+
 fn render_quadrant(
     layout: &crate::layout::QuadrantLayout,
     theme: &Theme,
     config: &LayoutConfig,
+    canvas_width: f32,
+    canvas_height: f32,
 ) -> String {
     let mut svg = String::new();
     let grid_x = layout.grid_x;
@@ -3766,15 +3859,110 @@ fn render_quadrant(
         ));
     }
 
-    // Data points
+    // Data points with collision-free label placement inside the canvas.
+    let mut occupied: Vec<(f32, f32, f32, f32)> = Vec::new();
+    let mut reserve = |cx: f32, cy: f32, w: f32, h: f32| {
+        occupied.push((cx - w / 2.0 - 2.0, cy - h / 2.0 - 1.0, cx + w / 2.0 + 2.0, cy + h / 2.0 + 1.0));
+    };
+    if let Some(title) = &layout.title {
+        reserve(grid_x + half_w, layout.title_y, title.width, title.height);
+    }
+    let label_positions = [
+        (grid_x + half_w + half_w / 2.0, grid_y + 15.0),
+        (grid_x + half_w / 2.0, grid_y + 15.0),
+        (grid_x + half_w / 2.0, grid_y + half_h + 15.0),
+        (grid_x + half_w + half_w / 2.0, grid_y + half_h + 15.0),
+    ];
+    for (i, label_opt) in layout.quadrant_labels.iter().enumerate() {
+        if let Some(label) = label_opt {
+            let (lx, ly) = label_positions[i];
+            reserve(lx, ly, label.width, label.height);
+        }
+    }
+    if let Some(l) = &layout.x_axis_left {
+        reserve(grid_x + half_w / 2.0, grid_y + h + 20.0, l.width, l.height);
+    }
+    if let Some(l) = &layout.x_axis_right {
+        reserve(grid_x + half_w + half_w / 2.0, grid_y + h + 20.0, l.width, l.height);
+    }
+    if let Some(l) = &layout.y_axis_bottom {
+        reserve(grid_x - theme.font_size * 2.2 - l.width / 2.0, grid_y + half_h + half_h / 2.0, l.width, l.height);
+    }
+    if let Some(l) = &layout.y_axis_top {
+        reserve(grid_x - theme.font_size * 2.2 - l.width / 2.0, grid_y + half_h / 2.0, l.width, l.height);
+    }
+    let overlaps = |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| -> bool {
+        a.0 < b.2 && a.2 > b.0 && a.1 < b.3 && a.3 > b.1
+    };
     for point in &layout.points {
         svg.push_str(&format!(
             "<circle cx=\"{:.2}\" cy=\"{:.2}\" r=\"5\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1\"/>",
             point.x, point.y, point.color, point.color
         ));
+        let w = point.label.width.max(1.0);
+        let h = point.label.height.max(1.0);
+        let preferred = [
+            (point.x, point.y + 15.0),
+            (point.x, point.y - 15.0),
+            (point.x + w / 2.0 + 10.0, point.y),
+            (point.x - w / 2.0 - 10.0, point.y),
+            (point.x + w / 2.0 + 8.0, point.y + 12.0),
+            (point.x - w / 2.0 - 8.0, point.y + 12.0),
+        ];
+        let mut chosen = preferred[0];
+        let mut placed = false;
+        'search: for ring in 0..40 {
+            let offsets: Vec<(f32, f32)> = if ring == 0 {
+                preferred.to_vec()
+            } else {
+                let step_x = w * 0.5 + 8.0;
+                let step_y = h + 6.0;
+                let mut v = Vec::new();
+                for k in -ring..=ring {
+                    v.push((point.x + k as f32 * step_x, point.y + ring as f32 * step_y));
+                    v.push((point.x + k as f32 * step_x, point.y - ring as f32 * step_y));
+                }
+                v
+            };
+            for (cx, cy) in offsets {
+                let cx = cx.clamp(w / 2.0 + 4.0, (canvas_width - w / 2.0 - 4.0).max(w / 2.0 + 4.0));
+                let cy = cy.clamp(h / 2.0 + 4.0, (canvas_height - h / 2.0 - 4.0).max(h / 2.0 + 4.0));
+                let rect = (cx - w / 2.0 - 2.0, cy - h / 2.0 - 1.0, cx + w / 2.0 + 2.0, cy + h / 2.0 + 1.0);
+                if !occupied.iter().any(|r| overlaps(*r, rect)) {
+                    chosen = (cx, cy);
+                    occupied.push(rect);
+                    placed = true;
+                    break 'search;
+                }
+            }
+        }
+        if !placed {
+            // Exhaustive grid fallback over the whole canvas so a dense label
+            // never silently lands on top of another label.
+            let step_x = (w * 0.5 + 8.0).max(8.0);
+            let step_y = (h + 6.0).max(6.0);
+            let mut gy = h / 2.0 + 4.0;
+            while gy <= canvas_height - h / 2.0 - 4.0 && !placed {
+                let mut gx = w / 2.0 + 4.0;
+                while gx <= canvas_width - w / 2.0 - 4.0 {
+                    let rect = (gx - w / 2.0 - 2.0, gy - h / 2.0 - 1.0, gx + w / 2.0 + 2.0, gy + h / 2.0 + 1.0);
+                    if !occupied.iter().any(|r| overlaps(*r, rect)) {
+                        chosen = (gx, gy);
+                        occupied.push(rect);
+                        placed = true;
+                        break;
+                    }
+                    gx += step_x;
+                }
+                gy += step_y;
+            }
+        }
+        if !placed {
+            occupied.push((chosen.0 - w / 2.0 - 2.0, chosen.1 - h / 2.0 - 1.0, chosen.0 + w / 2.0 + 2.0, chosen.1 + h / 2.0 + 1.0));
+        }
         svg.push_str(&text_block_svg(
-            point.x,
-            point.y + 15.0,
+            chosen.0,
+            chosen.1,
             &point.label,
             theme,
             config,
@@ -4027,14 +4215,13 @@ fn render_xychart(
     config: &LayoutConfig,
 ) -> String {
     let mut svg = String::new();
+    let font = theme.font_size.max(12.0);
 
-    // Background
     svg.push_str(&format!(
         "<rect x=\"0\" y=\"0\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\"/>",
         layout.width, layout.height, theme.background
     ));
 
-    // Title
     if let Some(ref title) = layout.title {
         svg.push_str(&text_block_svg(
             layout.width / 2.0,
@@ -4047,70 +4234,157 @@ fn render_xychart(
         ));
     }
 
+    // Legend
+    for item in &layout.legend {
+        let swatch = 10.0_f32;
+        let sx = item.x;
+        let sy = item.y - swatch / 2.0;
+        match item.kind {
+            crate::ir::XYSeriesKind::Bar => {
+                svg.push_str(&format!(
+                    "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\"/>",
+                    sx, sy, swatch, swatch, escape_xml(&item.color)
+                ));
+            }
+            crate::ir::XYSeriesKind::Line => {
+                svg.push_str(&format!(
+                    "<line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"{}\" stroke-width=\"2\"/>",
+                    sx, item.y, sx + swatch, item.y, escape_xml(&item.color)
+                ));
+            }
+        }
+        svg.push_str(&text_block_svg_anchor(
+            sx + swatch + 6.0,
+            item.y,
+            &item.label,
+            theme,
+            config,
+            "start",
+            Some(theme.primary_text_color.as_str()),
+        ));
+    }
+
     // Plot area border
     svg.push_str(&format!(
         "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"none\" stroke=\"{}\" stroke-width=\"1\"/>",
         layout.plot_x, layout.plot_y, layout.plot_width, layout.plot_height, theme.line_color
     ));
 
-    // Y-axis ticks and labels
-    for (label, y) in &layout.y_axis_ticks {
-        // Tick line
-        svg.push_str(&format!(
-            "<line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"{}\" stroke-width=\"1\" stroke-dasharray=\"2,2\"/>",
-            layout.plot_x, y, layout.plot_x + layout.plot_width, y, "#ccc"
-        ));
-        // Label
-        svg.push_str(&format!(
-            "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"end\" font-family=\"{}\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
-            layout.plot_x - 5.0, y + theme.font_size / 3.0,
-            normalize_font_family(&theme.font_family), theme.font_size * 0.8,
-            theme.primary_text_color, escape_xml(label)
-        ));
+    if layout.horizontal {
+        // Numeric ticks along the bottom, grid lines vertical.
+        for (label, x) in &layout.y_axis_ticks {
+            svg.push_str(&format!(
+                "<line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"#ccc\" stroke-width=\"1\" stroke-dasharray=\"2,2\"/>",
+                x, layout.plot_y, x, layout.plot_y + layout.plot_height
+            ));
+            svg.push_str(&text_line_svg_with_font_size(
+                *x,
+                layout.plot_y + layout.plot_height + 18.0,
+                label,
+                theme,
+                font * 0.8,
+                theme.primary_text_color.as_str(),
+                "middle",
+            ));
+        }
+        // Category labels on the left.
+        for (label, y) in &layout.x_axis_categories {
+            svg.push_str(&text_line_svg_with_font_size(
+                layout.plot_x - 8.0,
+                y + font * 0.3,
+                label,
+                theme,
+                font * 0.9,
+                theme.primary_text_color.as_str(),
+                "end",
+            ));
+        }
+    } else {
+        for (label, y) in &layout.y_axis_ticks {
+            svg.push_str(&format!(
+                "<line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"#ccc\" stroke-width=\"1\" stroke-dasharray=\"2,2\"/>",
+                layout.plot_x, y, layout.plot_x + layout.plot_width, y
+            ));
+            svg.push_str(&text_line_svg_with_font_size(
+                layout.plot_x - 5.0,
+                y + font * 0.3,
+                label,
+                theme,
+                font * 0.8,
+                theme.primary_text_color.as_str(),
+                "end",
+            ));
+        }
+        for (label, x) in &layout.x_axis_categories {
+            svg.push_str(&text_line_svg_with_font_size(
+                *x,
+                layout.plot_y + layout.plot_height + 20.0,
+                label,
+                theme,
+                font * 0.9,
+                theme.primary_text_color.as_str(),
+                "middle",
+            ));
+        }
     }
 
-    // X-axis categories
-    for (label, x) in &layout.x_axis_categories {
-        svg.push_str(&format!(
-            "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\" font-family=\"{}\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
-            x, layout.plot_y + layout.plot_height + 20.0,
-            normalize_font_family(&theme.font_family), theme.font_size * 0.9,
-            theme.primary_text_color, escape_xml(label)
-        ));
-    }
-
-    // Y-axis label
+    // Axis labels
     if let Some(ref y_label) = layout.y_axis_label {
-        svg.push_str(&format!(
-            "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\" font-family=\"{}\" font-size=\"{:.1}\" fill=\"{}\" transform=\"rotate(-90, {:.2}, {:.2})\">{}</text>",
-            layout.y_axis_label_x, layout.plot_y + layout.plot_height / 2.0,
-            normalize_font_family(&theme.font_family), theme.font_size,
-            theme.primary_text_color,
-            layout.y_axis_label_x, layout.plot_y + layout.plot_height / 2.0,
-            escape_xml(&y_label.lines.join(" "))
-        ));
+        let text = y_label.lines.join(" ");
+        if layout.horizontal {
+            svg.push_str(&format!(
+                "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\" font-family=\"{}\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
+                layout.plot_x + layout.plot_width / 2.0,
+                layout.plot_y + layout.plot_height + 18.0 + font * 1.6,
+                normalize_font_family(&theme.font_family), font,
+                theme.primary_text_color,
+                escape_xml(&text)
+            ));
+        } else {
+            let cx = layout.y_axis_label_x;
+            let cy = layout.plot_y + layout.plot_height / 2.0;
+            svg.push_str(&format!(
+                "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\" font-family=\"{}\" font-size=\"{:.1}\" fill=\"{}\" transform=\"rotate(-90, {:.2}, {:.2})\">{}</text>",
+                cx, cy,
+                normalize_font_family(&theme.font_family), font,
+                theme.primary_text_color,
+                cx, cy,
+                escape_xml(&text)
+            ));
+        }
     }
-
-    // X-axis label
     if let Some(ref x_label) = layout.x_axis_label {
-        svg.push_str(&format!(
-            "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\" font-family=\"{}\" font-size=\"{:.1}\" fill=\"{}\">{}</text>",
-            layout.plot_x + layout.plot_width / 2.0, layout.x_axis_label_y,
-            normalize_font_family(&theme.font_family), theme.font_size,
-            theme.primary_text_color,
-            escape_xml(&x_label.lines.join(" "))
-        ));
+        let text = x_label.lines.join(" ");
+        if layout.horizontal {
+            let cx = layout.y_axis_label_x;
+            let cy = layout.plot_y + layout.plot_height / 2.0;
+            svg.push_str(&format!(
+                "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\" font-family=\"{}\" font-size=\"{:.1}\" fill=\"{}\" transform=\"rotate(-90, {:.2}, {:.2})\">{}</text>",
+                cx, cy,
+                normalize_font_family(&theme.font_family), font,
+                theme.primary_text_color,
+                cx, cy,
+                escape_xml(&text)
+            ));
+        } else {
+            svg.push_str(&text_line_svg_with_font_size(
+                layout.plot_x + layout.plot_width / 2.0,
+                layout.x_axis_label_y,
+                &text,
+                theme,
+                font,
+                theme.primary_text_color.as_str(),
+                "middle",
+            ));
+        }
     }
 
-    // Clip series marks to the plot area so out-of-range values do not
-    // escape the chart (matches upstream mermaid behavior).
     svg.push_str(&format!(
         "<defs><clipPath id=\"xychart-plot-clip\"><rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\"/></clipPath></defs>",
         layout.plot_x, layout.plot_y, layout.plot_width, layout.plot_height
     ));
     svg.push_str("<g clip-path=\"url(#xychart-plot-clip)\">");
 
-    // Bars
     for bar in &layout.bars {
         svg.push_str(&format!(
             "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\" stroke=\"none\"/>",
@@ -4118,7 +4392,6 @@ fn render_xychart(
         ));
     }
 
-    // Lines
     for line in &layout.lines {
         if line.points.len() >= 2 {
             let path: String = line
@@ -4138,7 +4411,6 @@ fn render_xychart(
                 path, escape_xml(&line.color)
             ));
         }
-        // Draw vertex points even for single-point series.
         for (x, y) in &line.points {
             svg.push_str(&format!(
                 "<circle cx=\"{:.2}\" cy=\"{:.2}\" r=\"4\" fill=\"{}\" stroke=\"white\" stroke-width=\"1\"/>",
@@ -4146,8 +4418,21 @@ fn render_xychart(
             ));
         }
     }
-
     svg.push_str("</g>");
+
+    for plabel in &layout.point_labels {
+        svg.push_str(&text_block_svg_with_font_size(
+            plabel.x,
+            plabel.y,
+            &plabel.label,
+            theme,
+            config,
+            font * 0.8,
+            "middle",
+            Some(plabel.color.as_str()),
+            false,
+        ));
+    }
 
     svg
 }
@@ -4443,6 +4728,167 @@ fn render_journey(layout: &JourneyLayout, theme: &Theme, config: &LayoutConfig) 
         ));
     }
 
+    svg
+}
+
+fn render_treeview(
+    layout: &crate::layout::TreeViewLayout,
+    theme: &Theme,
+    config: &LayoutConfig,
+) -> String {
+    let mut svg = String::new();
+    let font = theme.font_size.max(16.0);
+    let icon_size = 12.0_f32;
+    let icon_gap = 8.0_f32;
+
+    if let Some(title) = &layout.title {
+        svg.push_str(&text_block_svg_with_font_size(
+            layout.width / 2.0,
+            title.height / 2.0 + 12.0,
+            title,
+            theme,
+            config,
+            font * 1.1,
+            "middle",
+            Some(theme.primary_text_color.as_str()),
+            false,
+        ));
+    }
+
+    for row in &layout.rows {
+        if row.highlight {
+            svg.push_str(&format!(
+                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"4\" fill=\"#fff3c4\" stroke=\"none\"/>",
+                row.row_x,
+                row.y - font * 0.9,
+                row.row_width,
+                font * 1.8
+            ));
+        }
+        // Connector stub for nested rows.
+        if row.depth > 0 {
+            let icon_x = row.x - icon_gap - icon_size;
+            let line_x = row.row_x + row.depth as f32 * 22.0 - 4.0;
+            svg.push_str(&format!(
+                "<path d=\"M {:.2},{:.2} L {:.2},{:.2} L {:.2},{:.2}\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"1\"/>",
+                line_x,
+                row.y - font * 0.55,
+                line_x,
+                row.y,
+                icon_x - 3.0,
+                row.y
+            ));
+        }
+        let icon_x = row.x - icon_gap - icon_size;
+        let icon_y = row.y - icon_size / 2.0;
+        if row.is_dir {
+            svg.push_str(&format!(
+                "<path d=\"M {:.2},{:.2} h {:.2} l 2,2 h {:.2} v {:.2} h -{:.2} z\" fill=\"#f59e0b\" stroke=\"#b45309\" stroke-width=\"0.8\"/>",
+                icon_x,
+                icon_y + 1.0,
+                icon_size * 0.42,
+                icon_size * 0.58 - 2.0,
+                icon_size - 1.0,
+                icon_size
+            ));
+        } else {
+            svg.push_str(&format!(
+                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"1\" fill=\"#e2e8f0\" stroke=\"#64748b\" stroke-width=\"0.9\"/>",
+                icon_x + 1.5,
+                icon_y,
+                icon_size - 3.0,
+                icon_size
+            ));
+        }
+        if row.icon.is_some() {
+            svg.push_str(&format!(
+                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"2\" fill=\"#8b5cf6\" opacity=\"0.85\"/>",
+                icon_x + icon_size - 5.0,
+                icon_y - 2.0,
+                6.0,
+                6.0
+            ));
+        }
+        svg.push_str(&text_block_svg_with_font_size(
+            row.x,
+            row.y,
+            &row.label,
+            theme,
+            config,
+            font,
+            "start",
+            Some(theme.primary_text_color.as_str()),
+            false,
+        ));
+        if let Some(desc) = &row.description {
+            svg.push_str(&text_block_svg_with_font_size(
+                row.x + row.label.width + 18.0,
+                row.y,
+                desc,
+                theme,
+                config,
+                (font * 0.85).max(11.0),
+                "start",
+                Some("#64748b"),
+                false,
+            ));
+        }
+    }
+    svg
+}
+
+fn render_venn(
+    layout: &crate::layout::VennLayout,
+    theme: &Theme,
+    config: &LayoutConfig,
+) -> String {
+    let mut svg = String::new();
+    if let Some(title) = &layout.title {
+        svg.push_str(&text_block_svg_with_font_size(
+            layout.width / 2.0,
+            title.height / 2.0 + 12.0,
+            title,
+            theme,
+            config,
+            theme.font_size.max(14.0) * 1.35,
+            "middle",
+            Some(theme.primary_text_color.as_str()),
+            false,
+        ));
+    }
+    for circle in &layout.circles {
+        svg.push_str(&format!(
+            "<circle cx=\"{:.2}\" cy=\"{:.2}\" r=\"{:.2}\" fill=\"{}\" fill-opacity=\"0.34\" stroke=\"{}\" stroke-width=\"{:.2}\"/>",
+            circle.x,
+            circle.y,
+            circle.radius,
+            escape_xml(&circle.fill),
+            escape_xml(&circle.stroke),
+            circle.stroke_width
+        ));
+    }
+    for label in &layout.labels {
+        let w = label.label.width + 8.0;
+        let h = label.label.height + 4.0;
+        svg.push_str(&format!(
+            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"3\" fill=\"#ffffff\" fill-opacity=\"0.72\" stroke=\"none\"/>",
+            label.x - w / 2.0,
+            label.y - h / 2.0,
+            w,
+            h
+        ));
+        svg.push_str(&text_block_svg_with_font_size(
+            label.x,
+            label.y,
+            &label.label,
+            theme,
+            config,
+            theme.font_size.max(14.0) * 0.95,
+            "middle",
+            Some(label.color.as_str()),
+            false,
+        ));
+    }
     svg
 }
 

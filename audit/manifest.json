@@ -1,0 +1,658 @@
+{
+  "flowchart/01_shapes_edges": {
+    "kind": "Flowchart",
+    "expected": [
+      "Stadium / Start",
+      "Decision?",
+      "Input / Output",
+      "Manual operation",
+      "Subroutine",
+      "Database",
+      "Circle",
+      "Double circle",
+      "Hexagon",
+      "Trapezoid",
+      "Quoted label, with punctuation: #1 & more",
+      "End"
+    ]
+  },
+  "flowchart/02_subgraphs_nested": {
+    "kind": "Flowchart",
+    "expected": [
+      "Cloud region",
+      "Data tier",
+      "Client apps",
+      "Load balancer",
+      "API node 1",
+      "API node 2",
+      "Primary DB",
+      "Replica",
+      "Cache",
+      "Web client",
+      "Mobile client"
+    ]
+  },
+  "flowchart/03_edges_labels_cycles": {
+    "kind": "Flowchart",
+    "expected": [
+      "Validate request",
+      "Authorize",
+      "Charge card",
+      "Ship order",
+      "Retry payment",
+      "Close order",
+      "Return 400",
+      "health ping",
+      "self check",
+      "retry path"
+    ]
+  },
+  "flowchart/04_dense_branching": {
+    "kind": "Flowchart",
+    "expected": [
+      "Ingest",
+      "Webhook",
+      "Batch file",
+      "Partner API",
+      "Router",
+      "Parse A",
+      "Parse B",
+      "Parse C",
+      "Parse D",
+      "Validate",
+      "Enrich",
+      "Dead letter queue",
+      "EU store",
+      "US store",
+      "APAC store",
+      "Reporting",
+      "failure feedback"
+    ]
+  },
+  "sequence/01_participants_messages": {
+    "kind": "Sequence",
+    "expected": [
+      "User Agent",
+      "API Gateway",
+      "Auth Service",
+      "Database",
+      "Backend",
+      "Open checkout",
+      "POST /checkout",
+      "Validate token",
+      "Order is persisted",
+      "Payment accepted"
+    ]
+  },
+  "sequence/02_frames_sections": {
+    "kind": "Sequence",
+    "expected": [
+      "Client",
+      "Server",
+      "Queue",
+      "Worker",
+      "valid request",
+      "invalid request",
+      "async fanout",
+      "audit",
+      "retry up to 3 times",
+      "still failing",
+      "payment",
+      "success",
+      "failure",
+      "cancelled",
+      "Observability window",
+      "emit metrics"
+    ]
+  },
+  "sequence/03_long_labels_many_participants": {
+    "kind": "Sequence",
+    "expected": [
+      "Browser (Chrome / Safari)",
+      "Edge CDN",
+      "API Gateway",
+      "Identity Provider",
+      "Order Service",
+      "Inventory Service",
+      "Payment Provider",
+      "Event Bus",
+      "GET /app/checkout (cache miss)",
+      "forward request with trace headers",
+      "Long end-to-end checkout trace spanning many services"
+    ]
+  },
+  "gantt/01_sections_statuses": {
+    "kind": "Gantt",
+    "expected": [
+      "Product Launch Plan",
+      "Discovery",
+      "Interview customers",
+      "Define scope",
+      "Scope sign-off",
+      "Build",
+      "Backend API",
+      "Web UI",
+      "Database migration",
+      "Integration",
+      "Launch",
+      "Security review",
+      "Staging deploy",
+      "Production go-live"
+    ]
+  },
+  "gantt/02_compact_dependencies": {
+    "kind": "Gantt",
+    "expected": [
+      "Dependency Graph (compact)",
+      "Platform",
+      "A long-running infrastructure task with a long descriptive label",
+      "B depends on A",
+      "C can start in parallel",
+      "Milestone D",
+      "Enablement",
+      "F after C and E",
+      "G release"
+    ]
+  },
+  "gantt/03_dense_long_labels": {
+    "kind": "Gantt",
+    "expected": [
+      "Team Alpha \u2014 Core Platform",
+      "Refactor authentication token validation and refresh logic",
+      "Team Beta \u2014 Data Pipeline",
+      "Backfill historical order records from warehouse snapshots",
+      "Team Gamma \u2014 Mobile",
+      "Ship offline sync conflict resolution",
+      "End-to-end load test",
+      "Launch window"
+    ]
+  },
+  "gitgraph/01_branching_merges": {
+    "kind": "GitGraph",
+    "expected": [
+      "main",
+      "feature/auth",
+      "hotfix",
+      "init",
+      "core",
+      "auth-1",
+      "auth-2",
+      "fix-1",
+      "hotfix-1",
+      "release"
+    ]
+  },
+  "gitgraph/02_parallel_releases": {
+    "kind": "GitGraph",
+    "expected": [
+      "main",
+      "develop",
+      "feature/search",
+      "feature/billing",
+      "release/1.0",
+      "root",
+      "dev-1",
+      "search-1",
+      "search-2",
+      "bill-1",
+      "bill-2",
+      "rc-fix"
+    ]
+  },
+  "gitgraph/03_long_messages": {
+    "kind": "GitGraph",
+    "expected": [
+      "main",
+      "feature/very-long-branch-name-for-checkout-testing",
+      "base-commit-with-long-id",
+      "1111111",
+      "2222222",
+      "3333333",
+      "4444444",
+      "release-candidate-2026-03-01"
+    ]
+  },
+  "mindmap/01_shapes_depth": {
+    "kind": "Mindmap",
+    "expected": [
+      "Platform Roadmap",
+      "Product",
+      "Onboarding",
+      "Guided setup",
+      "Import from CSV",
+      "Checkout",
+      "Legacy migration",
+      "Payments",
+      "Engineering",
+      "Reliability",
+      "Go-to-market",
+      "Customer stories"
+    ]
+  },
+  "mindmap/02_wide_long_labels": {
+    "kind": "Mindmap",
+    "expected": [
+      "Customer Support Knowledge Base",
+      "Getting Started",
+      "Account creation and identity verification",
+      "Troubleshooting",
+      "Webhook delivery diagnostics",
+      "Integrations",
+      "Issue trackers and project boards",
+      "Security & Compliance",
+      "Accessibility conformance"
+    ]
+  },
+  "mindmap/03_classes_icons_markdown": {
+    "kind": "Mindmap",
+    "expected": [
+      "Design System",
+      "Foundations",
+      "Colors",
+      "Typography",
+      "Components",
+      "Buttons",
+      "Dialogs",
+      "Patterns",
+      "Empty states",
+      "Data visualization"
+    ]
+  },
+  "pie/01_basic_showdata": {
+    "kind": "Pie",
+    "expected": [
+      "Browser Market Share",
+      "Chrome",
+      "Safari",
+      "Edge",
+      "Firefox",
+      "Samsung Internet",
+      "Other"
+    ]
+  },
+  "pie/02_many_small_slices": {
+    "kind": "Pie",
+    "expected": [
+      "Quarterly Revenue by Product Line",
+      "Enterprise subscriptions",
+      "Mid-market subscriptions",
+      "Small business subscriptions",
+      "Professional services",
+      "Training and certification",
+      "Marketplace fees",
+      "Partner reseller margins",
+      "Hardware appliances",
+      "Legacy maintenance",
+      "Support add-ons",
+      "Other long-tail revenue streams"
+    ]
+  },
+  "pie/03_single_and_unicode": {
+    "kind": "Pie",
+    "expected": [
+      "\u5feb\u9012\u914d\u9001 / Delivery Mix",
+      "\u6807\u51c6\u914d\u9001 Standard",
+      "\u6b21\u65e5\u8fbe Next day",
+      "\u5f53\u65e5\u8fbe Same day",
+      "\u81ea\u63d0\u70b9 Pickup"
+    ]
+  },
+  "quadrant/01_strategy": {
+    "kind": "Quadrant",
+    "expected": [
+      "Product Strategy Matrix",
+      "Low Reach",
+      "High Reach",
+      "Low Engagement",
+      "High Engagement",
+      "Expand",
+      "Promote",
+      "Watch",
+      "Prune",
+      "Feature A",
+      "Feature B",
+      "Feature C",
+      "Feature D",
+      "Feature E",
+      "Feature F",
+      "Feature G"
+    ]
+  },
+  "quadrant/02_dense_labels": {
+    "kind": "Quadrant",
+    "expected": [
+      "Dense Candidate Assessment with Long Point Labels",
+      "Build now",
+      "Validate demand first",
+      "Park for later",
+      "Re-evaluate or drop",
+      "Idea: unified customer profile",
+      "Idea: AI support summarizer",
+      "Idea: custom report builder",
+      "Idea: voice search",
+      "Idea: loyalty point transfer"
+    ]
+  },
+  "quadrant/03_unicode_labels": {
+    "kind": "Quadrant",
+    "expected": [
+      "\u4ea7\u54c1\u4f18\u5148\u7ea7 / Product Priority",
+      "\u4f4e\u6295\u5165",
+      "\u9ad8\u6295\u5165",
+      "\u4f4e\u5f71\u54cd",
+      "\u9ad8\u5f71\u54cd",
+      "\u7acb\u5373\u505a",
+      "\u8ba1\u5212\u505a",
+      "\u6682\u7f13",
+      "\u653e\u5f03",
+      "\u641c\u7d22\u4f18\u5316 Search UX",
+      "\u8d26\u6237\u5b89\u5168 Security",
+      "\u65e7\u7248\u6e05\u7406 Cleanup",
+      "\u5bfc\u51fa\u529f\u80fd Export"
+    ]
+  },
+  "treemap/01_portfolio": {
+    "kind": "Treemap",
+    "expected": [
+      "Revenue",
+      "Product Sales",
+      "450",
+      "Hardware",
+      "200",
+      "Software",
+      "250",
+      "Services",
+      "300",
+      "Consulting",
+      "180",
+      "Support",
+      "120",
+      "Licensing",
+      "150",
+      "Enterprise",
+      "100",
+      "SMB",
+      "50"
+    ]
+  },
+  "treemap/02_many_sections": {
+    "kind": "Treemap",
+    "expected": [
+      "Cloud Spend",
+      "Compute",
+      "Web tier",
+      "ML inference",
+      "Storage",
+      "Archive",
+      "Network",
+      "Egress",
+      "VPN",
+      "Observability",
+      "Metrics",
+      "Traces"
+    ]
+  },
+  "treemap/03_long_labels_unicode": {
+    "kind": "Treemap",
+    "expected": [
+      "Regional Operations 2026",
+      "North America \u2014 Enterprise Customers and Strategic Accounts",
+      "Global enterprise renewals and expansion discussions",
+      "Mid-market new logo acquisition",
+      "Europe, Middle East & Africa",
+      "Data residency and compliance programmes",
+      "Asia Pacific \u4e9a\u592a\u533a",
+      "Marketplace integrations",
+      "Direct sales enablement"
+    ]
+  },
+  "treeview/01_box_drawing": {
+    "kind": "TreeView",
+    "supported": false,
+    "expected": [
+      "my-project/",
+      "src/",
+      "index.ts",
+      "utils.ts",
+      "components/",
+      "Header.tsx",
+      "Footer.tsx",
+      "tests/",
+      "README.md"
+    ]
+  },
+  "treeview/02_indented_annotations": {
+    "kind": "TreeView",
+    "supported": false,
+    "expected": [
+      "src/",
+      "index.ts",
+      "utils.ts",
+      "components/",
+      "Header.tsx",
+      "Footer.tsx",
+      "README.md"
+    ]
+  },
+  "treeview/03_stress": {
+    "kind": "TreeView",
+    "supported": false,
+    "expected": [
+      "workspace/",
+      "packages/",
+      "core/",
+      "parser/",
+      "layout/",
+      "render/",
+      "theme/",
+      "cli/",
+      "docs/",
+      "scripts/",
+      "package.json"
+    ]
+  },
+  "xychart/01_bar_line": {
+    "kind": "XYChart",
+    "expected": [
+      "Sales vs Target",
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4",
+      "Units"
+    ]
+  },
+  "xychart/02_multi_series_labels": {
+    "kind": "XYChart",
+    "expected": [
+      "Regional Revenue (quarterly)",
+      "Quarter",
+      "Revenue ($k)",
+      "North",
+      "South",
+      "Target",
+      "Actual trend"
+    ]
+  },
+  "xychart/03_negative_long_labels": {
+    "kind": "XYChart",
+    "expected": [
+      "Customer Satisfaction and Net Change by Channel",
+      "Sales channel",
+      "Direct online store",
+      "Retail partners",
+      "Marketplace",
+      "Field sales",
+      "Support renewals",
+      "Net change"
+    ]
+  },
+  "venn/01_sets_unions": {
+    "kind": "Venn",
+    "supported": false,
+    "expected": [
+      "Team skills",
+      "Frontend",
+      "Backend",
+      "Data",
+      "Full-stack",
+      "Platform",
+      "React",
+      "Go",
+      "APIs",
+      "Shared",
+      "React + CSS"
+    ]
+  },
+  "venn/02_multiple_overlaps": {
+    "kind": "Venn",
+    "supported": false,
+    "expected": [
+      "Product capabilities",
+      "Product",
+      "Design",
+      "Engineering",
+      "Data",
+      "Product design",
+      "Product engineering",
+      "Core team",
+      "Roadmap",
+      "Research",
+      "Implementation",
+      "Metrics"
+    ]
+  },
+  "venn/03_style_label_variants": {
+    "kind": "Venn",
+    "supported": false,
+    "expected": [
+      "Long labels & styles",
+      "Enterprise customers with annual contracts",
+      "Self-serve customers on monthly plans",
+      "All paying customers",
+      "Conversion motion"
+    ]
+  },
+  "flowchart/05_advanced_syntax": {
+    "kind": "Flowchart",
+    "expected": [
+      "Advanced flowchart syntax",
+      "One line and a second line",
+      "Deploy",
+      "Release gate",
+      "Production",
+      "quoted edge label",
+      "Done"
+    ]
+  },
+  "sequence/04_advanced_features": {
+    "kind": "Sequence",
+    "expected": [
+      "Client",
+      "Worker",
+      "start job",
+      "queued locally",
+      "accepted",
+      "async nudge",
+      "pipelined work",
+      "compute",
+      "heartbeats",
+      "finish"
+    ]
+  },
+  "gantt/04_metadata_links_axis": {
+    "kind": "Gantt",
+    "expected": [
+      "Release Readiness",
+      "Preparation",
+      "Freeze scope",
+      "Draft runbook",
+      "Review runbook",
+      "Rollout",
+      "Canary deploy",
+      "Monitor canary",
+      "Full rollout"
+    ]
+  },
+  "gitgraph/04_directions_cherry_pick": {
+    "kind": "GitGraph",
+    "expected": [
+      "main",
+      "develop",
+      "topic",
+      "A",
+      "B",
+      "C",
+      "M",
+      "picked",
+      "D"
+    ]
+  },
+  "mindmap/04_icons_and_decorators": {
+    "kind": "Mindmap",
+    "expected": [
+      "Knowledge Base",
+      "Origins",
+      "Long history",
+      "Research",
+      "On effectiveness",
+      "Cloud",
+      "Bang",
+      "Hexagon",
+      "a string"
+    ]
+  },
+  "pie/04_micro_slices_and_metadata": {
+    "kind": "Pie",
+    "expected": [
+      "API Request Outcomes: Last 24 Hours",
+      "2xx success",
+      "3xx redirect",
+      "4xx client error, validation",
+      "5xx server error",
+      "timeout / aborted"
+    ]
+  },
+  "treemap/04_titles_classes_deep": {
+    "kind": "Treemap",
+    "expected": [
+      "Budget Allocation 2026",
+      "Engineering",
+      "Platform",
+      "Runtime",
+      "Scheduler",
+      "42",
+      "Developer tools",
+      "CLI",
+      "Security",
+      "Audit",
+      "Data",
+      "Pipelines",
+      "Warehouse",
+      "Unweighted experiments",
+      "Experiment A",
+      "Operations",
+      "Support",
+      "1,200",
+      "Hosting",
+      "800"
+    ]
+  },
+  "xychart/04_horizontal_labels_autorange": {
+    "kind": "XYChart",
+    "expected": [
+      "Satisfaction Survey (horizontal)",
+      "Respondents",
+      "Product",
+      "Support",
+      "Billing",
+      "Onboarding",
+      "Score",
+      "2025",
+      "2026",
+      "Target",
+      "goal",
+      "min"
+    ]
+  }
+}

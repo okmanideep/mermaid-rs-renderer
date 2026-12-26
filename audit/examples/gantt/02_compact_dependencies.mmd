@@ -1,0 +1,15 @@
+---
+displayMode: compact
+---
+gantt
+  title Dependency Graph (compact)
+  dateFormat YYYY-MM-DD
+  section Platform
+    A long-running infrastructure task with a long descriptive label :a, 2026-02-01, 12d
+    B depends on A                                                 :b, after a, 6d
+    C can start in parallel                                       :c, 2026-02-03, 15d
+    Milestone D                                                    :milestone, d, after b, 0d
+  section Enablement
+    E after B                                                      :e, after b, 4d
+    F after C and E                                                :after e, 5d
+    G release                                                      :crit, g, after f, 2d

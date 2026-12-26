@@ -1,0 +1,16 @@
+gitGraph
+  commit id:"init" tag:"v0.1.0" msg:"Initial import"
+  commit id:"core"
+  branch feature/auth order:1
+  checkout feature/auth
+  commit id:"auth-1" msg:"Add login flow"
+  commit id:"auth-2" tag:"auth-preview" type: HIGHLIGHT msg:"Refresh token"
+  checkout main
+  commit id:"fix-1"
+  merge feature/auth tag:"v0.2.0" msg:"Merge auth"
+  branch hotfix order:0
+  checkout hotfix
+  commit id:"hotfix-1" type: REVERSE msg:"Revert bad config"
+  checkout main
+  merge hotfix
+  commit id:"release" tag:"v0.3.0"

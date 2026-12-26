@@ -67,6 +67,8 @@ pub fn parse_mermaid(input: &str) -> Result<ParseOutput> {
         DiagramKind::Er => parse_er_diagram(input),
         DiagramKind::Pie => parse_pie_diagram(input),
         DiagramKind::Mindmap => parse_mindmap_diagram(input),
+        DiagramKind::TreeView => parse_treeview_diagram(input),
+        DiagramKind::Venn => parse_venn_diagram(input),
         DiagramKind::Journey => parse_journey_diagram(input),
         DiagramKind::Timeline => parse_timeline_diagram(input),
         DiagramKind::Gantt => parse_gantt_diagram(input),
@@ -148,6 +150,20 @@ fn detect_diagram_kind(input: &str) -> Option<DiagramKind> {
         }
         if starts_with_diagram_header(&lower, "mindmap") {
             return Some(DiagramKind::Mindmap);
+        }
+        if lower == "treeview"
+            || lower == "treeview-beta"
+            || lower.starts_with("treeview ")
+            || lower.starts_with("treeview-beta ")
+        {
+            return Some(DiagramKind::TreeView);
+        }
+        if lower == "venn"
+            || lower == "venn-beta"
+            || lower.starts_with("venn ")
+            || lower.starts_with("venn-beta ")
+        {
+            return Some(DiagramKind::Venn);
         }
         if starts_with_diagram_header(&lower, "journey") {
             return Some(DiagramKind::Journey);
@@ -254,7 +270,15 @@ fn parse_init_directive(trimmed_line: &str) -> Result<Option<serde_json::Value>>
 }
 
 fn looks_like_flowchart_edge_syntax(line: &str) -> bool {
-    ARROW_TOKEN_RE.is_match(&mask_bracket_content(line))
+    let masked = mask_bracket_content(line);
+    ARROW_TOKEN_RE.find_iter(&masked).any(|m| {
+        let token = m.as_str();
+        token.contains('>')
+            || token.contains('<')
+            || token.contains('=')
+            || token.contains('.')
+            || token.matches('-').count() >= 2
+    })
 }
 
 fn has_missing_flowchart_edge_endpoint(line: &str) -> bool {
@@ -336,13 +360,35 @@ fn preprocess_input_keep_indent(input: &str) -> Result<(Vec<String>, Option<serd
 fn parse_flowchart(input: &str) -> Result<ParseOutput> {
     let mut graph = Graph::new();
     graph.kind = DiagramKind::Flowchart;
+    graph.title = extract_frontmatter_value(input, "title");
     let mut subgraph_stack: Vec<usize> = Vec::new();
 
-    let (lines, init_config) = preprocess_input(input)?;
+    let (raw_lines, init_config) = preprocess_input(input)?;
+    let lines = merge_multiline_quoted_lines(raw_lines);
+    let mut in_acc_descr_block = false;
 
     for raw_line in lines {
+        if in_acc_descr_block {
+            if raw_line.contains('}') {
+                in_acc_descr_block = false;
+            }
+            continue;
+        }
+        let trimmed_acc = raw_line.trim();
+        let lower_acc = trimmed_acc.to_ascii_lowercase();
+        if lower_acc.starts_with("accdescr") && !trimmed_acc.contains(':') {
+            if trimmed_acc.contains('{') && !trimmed_acc.contains('}') {
+                in_acc_descr_block = true;
+            }
+            continue;
+        }
         for line in split_statements(&raw_line) {
             if line.is_empty() {
+                continue;
+            }
+            if line.to_ascii_lowercase().starts_with("accdescr")
+                || line.to_ascii_lowercase().starts_with("acctitle")
+            {
                 continue;
             }
 
@@ -445,6 +491,17 @@ fn parse_flowchart(input: &str) -> Result<ParseOutput> {
             }
 
             if let Some((node_id, node_label, node_shape, node_classes)) = parse_node_only(&line) {
+                let mut node_label = node_label;
+                if line.contains("@{")
+                    && let (Some(existing), Some(new_label)) = (
+                        graph.nodes.get(&node_id).map(|n| n.label.clone()),
+                        node_label.clone(),
+                    )
+                    && !existing.trim().is_empty()
+                    && existing != new_label
+                {
+                    node_label = Some(format!("{}\n{}", existing, new_label));
+                }
                 graph.ensure_node(&node_id, node_label, node_shape);
                 apply_node_classes(&mut graph, &node_id, &node_classes);
                 add_node_to_subgraphs(&mut graph, &subgraph_stack, &node_id);
@@ -453,6 +510,45 @@ fn parse_flowchart(input: &str) -> Result<ParseOutput> {
     }
 
     Ok(ParseOutput { graph, init_config })
+}
+
+fn merge_multiline_quoted_lines(lines: Vec<String>) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut current = String::new();
+    let mut quote_open = false;
+    for line in lines {
+        let mut unescaped = 0usize;
+        let mut escaped = false;
+        for ch in line.chars() {
+            if escaped {
+                escaped = false;
+                continue;
+            }
+            if ch == '\\' {
+                escaped = true;
+                continue;
+            }
+            if ch == '"' {
+                unescaped += 1;
+            }
+        }
+        if quote_open {
+            current.push('\n');
+            current.push_str(&line);
+        } else {
+            current = line;
+        }
+        if unescaped % 2 == 1 {
+            quote_open = !quote_open;
+        }
+        if !quote_open {
+            out.push(std::mem::take(&mut current));
+        }
+    }
+    if !current.is_empty() {
+        out.push(current);
+    }
+    out
 }
 
 fn add_flowchart_edge(line: &str, graph: &mut Graph, subgraph_stack: &[usize]) -> bool {
@@ -1207,7 +1303,7 @@ fn parse_sequence_message(
 )> {
     let tokens = [
         "-->>+", "->>+", "-->+", "->+", "-->>-", "->>-", "-->-", "->-", "<--+", "<-+", "<--", "<-",
-        "-->>", "->>", "-->", "->",
+        "-->>", "->>", "--)", "->)", "--)", "-)", "-->", "->",
     ];
     for token in tokens {
         if let Some(pos) = line.find(token) {
@@ -1787,14 +1883,288 @@ fn parse_pie_slice_line(line: &str) -> Option<(String, f32)> {
     Some((label, value))
 }
 
+fn parse_treeview_diagram(input: &str) -> Result<ParseOutput> {
+    let mut graph = Graph::new();
+    graph.kind = DiagramKind::TreeView;
+    graph.title = extract_frontmatter_value(input, "title");
+    let (lines, init_config) = preprocess_input_keep_indent(input)?;
+    let mut base_indent: Option<usize> = None;
+    let mut in_acc = false;
+    for raw in lines {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let lower = trimmed.to_ascii_lowercase();
+        if lower.starts_with("treeview") {
+            continue;
+        }
+        if in_acc {
+            if trimmed.contains('}') {
+                in_acc = false;
+            }
+            continue;
+        }
+        if lower.starts_with("accdescr") {
+            if trimmed.contains('{') && !trimmed.contains('}') {
+                in_acc = true;
+            }
+            continue;
+        }
+        if lower.starts_with("acctitle") {
+            continue;
+        }
+        if lower.starts_with("title ") {
+            let title = trimmed[6..].trim();
+            if !title.is_empty() {
+                graph.title = Some(strip_quotes(title));
+            }
+            continue;
+        }
+
+        let raw_no_comment = raw.trim_end();
+        let leading_ws = count_indent(raw_no_comment);
+        let content_trim = raw_no_comment.trim_start();
+        let depth;
+        let mut rest;
+        let first_ch = content_trim.chars().next().unwrap_or(' ');
+        if matches!(first_ch, '├' | '└' | '┣' | '┗' | '│') {
+            let chars: Vec<char> = content_trim.chars().collect();
+            let mut pos = 0usize;
+            let mut groups = 0usize;
+            while pos + 4 <= chars.len() {
+                let head = chars[pos];
+                if matches!(head, '├' | '└' | '┣' | '┗') {
+                    pos += 4;
+                    groups += 1;
+                    break;
+                }
+                if head == '│' || head == ' ' || head == '┃' || head == '─' || head == '━' {
+                    pos += 4;
+                    groups += 1;
+                    continue;
+                }
+                break;
+            }
+            depth = groups.max(1);
+            rest = chars[pos..].iter().collect::<String>();
+            rest = rest.trim().to_string();
+        } else {
+            let base = *base_indent.get_or_insert(leading_ws);
+            depth = leading_ws.saturating_sub(base) / 2;
+            rest = content_trim.to_string();
+        }
+        if rest.is_empty() {
+            continue;
+        }
+
+        let mut description = None;
+        if let Some(idx) = rest.find(" ## ") {
+            description = Some(rest[idx + 4..].trim().to_string());
+            rest = rest[..idx].trim().to_string();
+        } else if let Some(stripped) = rest.strip_prefix("## ") {
+            description = Some(stripped.trim().to_string());
+            rest = String::new();
+        }
+        if rest.is_empty() {
+            continue;
+        }
+
+        let mut icon = None;
+        if let Some(idx) = rest.find("icon(") {
+            if let Some(end_rel) = rest[idx + 5..].find(')') {
+                let end = idx + 5 + end_rel;
+                icon = Some(rest[idx + 5..end].trim().to_string());
+                rest = format!("{} {}", rest[..idx].trim(), rest[end + 1..].trim())
+                    .trim()
+                    .to_string();
+            }
+        }
+        let mut classes = Vec::new();
+        if let Some(idx) = rest.find(":::") {
+            let class_part = rest[idx + 3..].trim();
+            classes = class_part
+                .split_whitespace()
+                .map(|c| c.trim_matches(',').to_string())
+                .filter(|c| !c.is_empty())
+                .collect();
+            rest = rest[..idx].trim().to_string();
+        }
+
+        let label = if rest.starts_with('"') {
+            if let Some(end) = rest[1..].find('"') {
+                rest[1..1 + end].to_string()
+            } else {
+                strip_quotes(&rest)
+            }
+        } else if rest.starts_with('\'') {
+            if let Some(end) = rest[1..].find('\'') {
+                rest[1..1 + end].to_string()
+            } else {
+                strip_quotes(&rest)
+            }
+        } else {
+            strip_quotes(rest.trim())
+        };
+        if label.is_empty() {
+            continue;
+        }
+        let is_dir = label.ends_with('/');
+        let highlight = classes.iter().any(|c| c.eq_ignore_ascii_case("highlight"));
+        let id = format!("treeview_{}", graph.treeview.nodes.len());
+        graph.treeview.nodes.push(crate::ir::TreeViewNode {
+            id,
+            label,
+            description,
+            icon,
+            classes,
+            depth,
+            is_dir,
+            highlight,
+        });
+        if depth == 0 && graph.treeview.title.is_none() {
+            // no-op: title belongs to diagram header only
+        }
+    }
+    Ok(ParseOutput { graph, init_config })
+}
+
+fn parse_venn_diagram(input: &str) -> Result<ParseOutput> {
+    let mut graph = Graph::new();
+    graph.kind = DiagramKind::Venn;
+    graph.title = extract_frontmatter_value(input, "title");
+    let (lines, init_config) = preprocess_input(input)?;
+    let mut last_sets: Vec<String> = Vec::new();
+    let mut in_acc = false;
+    for raw in lines {
+        let line = raw.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let lower = line.to_ascii_lowercase();
+        if in_acc {
+            if line.contains('}') {
+                in_acc = false;
+            }
+            continue;
+        }
+        if lower.starts_with("venn") {
+            continue;
+        }
+        if lower.starts_with("accdescr") {
+            if line.contains('{') && !line.contains('}') {
+                in_acc = true;
+            }
+            continue;
+        }
+        if lower.starts_with("acctitle") {
+            continue;
+        }
+        if lower.starts_with("title ") || lower == "title" {
+            let t = line.get(5..).unwrap_or("").trim();
+            if !t.is_empty() {
+                graph.title = Some(strip_quotes(t));
+            }
+            continue;
+        }
+        if lower.starts_with("style ") {
+            let rest = line[6..].trim();
+            let mut parts = rest.splitn(2, char::is_whitespace);
+            if let (Some(id), Some(style_str)) = (parts.next(), parts.next()) {
+                let style = parse_node_style(style_str.trim());
+                graph.node_styles.insert(id.to_string(), style);
+            }
+            continue;
+        }
+        if lower.starts_with("set ") {
+            let rest = line[4..].trim();
+            let Some((head, size_str)) = rest.rsplit_once(':') else { continue; };
+            let size: f32 = size_str.trim().trim_end_matches("px").parse().unwrap_or(1.0);
+            let head = head.trim();
+            let (id_part, label_part) = split_venn_label(head);
+            let id = id_part.trim().to_string();
+            if id.is_empty() { continue; }
+            let label = label_part.unwrap_or_else(|| id.clone());
+            graph.venn.sets.push(crate::ir::VennSet { id: id.clone(), label, size: size.max(0.001) });
+            last_sets = vec![id];
+            continue;
+        }
+        if lower.starts_with("union ") {
+            let rest = line[6..].trim();
+            let Some((head, size_str)) = rest.rsplit_once(':') else { continue; };
+            let size: f32 = size_str.trim().trim_end_matches("px").parse().unwrap_or(1.0);
+            let head = head.trim();
+            let (sets_part, label_part) = split_venn_label(head);
+            let sets: Vec<String> = sets_part
+                .split(',')
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+            if sets.is_empty() { continue; }
+            let id = format!("union_{}", graph.venn.unions.len());
+            let label = label_part.unwrap_or_else(|| sets.join(" ∩ "));
+            graph.venn.unions.push(crate::ir::VennUnion { id, label, sets: sets.clone(), size: size.max(0.001) });
+            last_sets = sets;
+            continue;
+        }
+        if lower.starts_with("text ") {
+            let rest = line[5..].trim();
+            if let Some(bracket) = rest.find('[') {
+                let before = rest[..bracket].trim();
+                let label_raw = if let Some(end) = rest[bracket + 1..].find(']') {
+                    &rest[bracket + 1..bracket + 1 + end]
+                } else {
+                    rest[bracket + 1..].trim_matches('"')
+                };
+                let label = strip_quotes(label_raw.trim());
+                let tokens: Vec<&str> = before.split_whitespace().collect();
+                let (sets, id) = if tokens.len() >= 2 {
+                    let id = tokens.last().unwrap().to_string();
+                    let sets_str = tokens[..tokens.len() - 1].join(" ");
+                    let sets: Vec<String> = sets_str.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+                    (sets, Some(id))
+                } else if tokens.len() == 1 {
+                    let sets = tokens[0].split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+                    (sets, None)
+                } else {
+                    (last_sets.clone(), None)
+                };
+                graph.venn.texts.push(crate::ir::VennText { id, label, sets });
+            } else {
+                let label = strip_quotes(rest);
+                if !label.is_empty() {
+                    graph.venn.texts.push(crate::ir::VennText { id: None, label, sets: last_sets.clone() });
+                }
+            }
+            continue;
+        }
+    }
+    Ok(ParseOutput { graph, init_config })
+}
+
+fn split_venn_label(head: &str) -> (String, Option<String>) {
+    let trimmed = head.trim();
+    if let Some(open) = trimmed.find('[') {
+        if let Some(close_rel) = trimmed[open + 1..].find(']') {
+            let close = open + 1 + close_rel;
+            let before = trimmed[..open].trim().to_string();
+            let label = strip_quotes(trimmed[open + 1..close].trim());
+            return (before, Some(label));
+        }
+    }
+    (trimmed.to_string(), None)
+}
+
 fn parse_mindmap_diagram(input: &str) -> Result<ParseOutput> {
     let mut graph = Graph::new();
     graph.kind = DiagramKind::Mindmap;
     graph.direction = Direction::LeftRight;
+    graph.title = extract_frontmatter_value(input, "title");
     let (lines, init_config) = preprocess_input_keep_indent(input)?;
     let mut stack: Vec<String> = Vec::new();
     let mut base_indent: Option<usize> = None;
     let mut node_index: HashMap<String, usize> = HashMap::new();
+    let mut last_node_id: Option<String> = None;
 
     for raw_line in lines {
         let trimmed = raw_line.trim();
@@ -1803,6 +2173,41 @@ fn parse_mindmap_diagram(input: &str) -> Result<ParseOutput> {
         }
         let lower = trimmed.to_ascii_lowercase();
         if lower.starts_with("mindmap") {
+            continue;
+        }
+        if lower.starts_with("classdef") {
+            parse_class_def(trimmed, &mut graph);
+            continue;
+        }
+        if lower.starts_with("class ") {
+            parse_class_line(trimmed, &mut graph);
+            continue;
+        }
+        if lower.starts_with("acctitle") || lower.starts_with("accdescr") {
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix("::icon(") {
+            if let Some(end) = rest.rfind(')') {
+                let icon = rest[..end].trim().to_string();
+                if let Some(last) = last_node_id.as_ref() {
+                    if let Some(node) = graph.nodes.get_mut(last) {
+                        node.icon = Some(icon.clone());
+                    }
+                    if let Some(idx) = node_index.get(last).copied() {
+                        graph.mindmap.nodes[idx].icon = Some(icon);
+                    }
+                }
+            }
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix(":::") {
+            let classes: Vec<String> = rest.split_whitespace().map(|c| c.to_string()).collect();
+            if let Some(last) = last_node_id.as_ref() {
+                apply_node_classes(&mut graph, last, &classes);
+                if let Some(idx) = node_index.get(last).copied() {
+                    graph.mindmap.nodes[idx].class = Some(classes.join(" "));
+                }
+            }
             continue;
         }
 
@@ -1815,6 +2220,9 @@ fn parse_mindmap_diagram(input: &str) -> Result<ParseOutput> {
         }
 
         let (raw_id, label, node_type, classes) = parse_mindmap_node_token(trimmed);
+        if label.trim().is_empty() {
+            continue;
+        }
         let mut id = raw_id;
         if id.is_empty() {
             id = sanitize_id(&label);
@@ -1881,7 +2289,7 @@ fn parse_mindmap_diagram(input: &str) -> Result<ParseOutput> {
             section,
             node_type,
             icon: None,
-            class: None,
+            class: if classes.is_empty() { None } else { Some(classes.join(" ")) },
             children: Vec::new(),
         };
 
@@ -1912,7 +2320,8 @@ fn parse_mindmap_diagram(input: &str) -> Result<ParseOutput> {
             stack.clear();
         }
 
-        stack.push(id);
+        stack.push(id.clone());
+        last_node_id = Some(id);
     }
 
     Ok(ParseOutput { graph, init_config })
@@ -1936,7 +2345,11 @@ fn parse_mindmap_node_token(
     let mut label = trimmed.to_string();
     let mut node_type = crate::ir::MindmapNodeType::Default;
 
-    let shape_start = trimmed.find(['[', '(', '{']).unwrap_or(0);
+    let shape_start = trimmed
+        .char_indices()
+        .find(|(_, ch)| matches!(ch, '[' | '(' | '{' | ')'))
+        .map(|(idx, _)| idx)
+        .unwrap_or(0);
     if shape_start > 0 && !trimmed[..shape_start].contains(' ') {
         id = trimmed[..shape_start].trim().to_string();
         let raw = trimmed[shape_start..].trim();
@@ -1947,6 +2360,8 @@ fn parse_mindmap_node_token(
     } else if let Some((shape_label, shape_type)) = parse_mindmap_shape(trimmed) {
         label = shape_label;
         node_type = shape_type;
+    } else {
+        label = strip_quotes(trimmed);
     }
 
     if id.is_empty() {
@@ -1958,6 +2373,24 @@ fn parse_mindmap_node_token(
 
 fn parse_mindmap_shape(raw: &str) -> Option<(String, crate::ir::MindmapNodeType)> {
     let trimmed = raw.trim();
+    if trimmed.starts_with("))") && trimmed.ends_with("((") && trimmed.len() >= 4 {
+        return Some((
+            strip_quotes(&trimmed[2..trimmed.len() - 2]),
+            crate::ir::MindmapNodeType::Bang,
+        ));
+    }
+    if trimmed.starts_with(')') && trimmed.ends_with('(') && trimmed.len() >= 2 {
+        return Some((
+            strip_quotes(&trimmed[1..trimmed.len() - 1]),
+            crate::ir::MindmapNodeType::Cloud,
+        ));
+    }
+    if trimmed.starts_with("(((") && trimmed.ends_with(")))") {
+        return Some((
+            strip_quotes(&trimmed[3..trimmed.len() - 3]),
+            crate::ir::MindmapNodeType::Circle,
+        ));
+    }
     if trimmed.starts_with("((") && trimmed.ends_with("))") {
         return Some((
             strip_quotes(&trimmed[2..trimmed.len() - 2]),
@@ -2244,10 +2677,17 @@ fn parse_gantt_diagram(input: &str) -> Result<ParseOutput> {
     let mut current_section: Option<usize> = None;
     let mut current_section_name: Option<String> = None;
     let mut last_task: Option<String> = None;
+    let mut in_acc_descr = false;
 
     for raw_line in lines {
         let line = raw_line.trim();
         if line.is_empty() {
+            continue;
+        }
+        if in_acc_descr {
+            if line.contains('}') {
+                in_acc_descr = false;
+            }
             continue;
         }
         let lower = line.to_ascii_lowercase();
@@ -2261,7 +2701,19 @@ fn parse_gantt_diagram(input: &str) -> Result<ParseOutput> {
             }
             continue;
         }
-        if lower.starts_with("dateformat")
+        if lower.starts_with("accdescr") {
+            if line.contains('{') && !line.contains('}') {
+                in_acc_descr = true;
+            }
+            continue;
+        }
+        if lower.starts_with("acctitle")
+            || lower.starts_with("click ")
+            || lower.starts_with("inclusiveenddates")
+            || lower.starts_with("topaxis")
+            || lower.starts_with("weekend")
+            || lower.starts_with("weekday")
+            || lower.starts_with("dateformat")
             || lower.starts_with("axisformat")
             || lower.starts_with("tickinterval")
             || lower.starts_with("todaymarker")
@@ -2293,8 +2745,14 @@ fn parse_gantt_diagram(input: &str) -> Result<ParseOutput> {
                 continue;
             }
             let (id, details, after, status) = parse_gantt_task_meta(meta);
+            let derived_id = label
+                .split_whitespace()
+                .next()
+                .map(|w| w.trim_matches(|c: char| !c.is_ascii_alphanumeric()).to_ascii_lowercase())
+                .filter(|w| !w.is_empty());
             let node_id = id
                 .clone()
+                .or(derived_id)
                 .unwrap_or_else(|| format!("gantt_{}", graph.nodes.len()));
             let mut node_label = label.to_string();
             if !details.is_empty() {
@@ -2745,6 +3203,12 @@ fn parse_gitgraph_diagram(input: &str) -> Result<ParseOutput> {
         }
         let lower = line.to_ascii_lowercase();
         if lower.starts_with("gitgraph") {
+            let rest = line.get(8..).unwrap_or("").trim().trim_matches(':').trim();
+            if !rest.is_empty()
+                && let Some(direction) = parse_gitgraph_direction(rest)
+            {
+                graph.direction = direction;
+            }
             continue;
         }
         if let Some(direction) = parse_gitgraph_direction(line) {
@@ -2752,38 +3216,40 @@ fn parse_gitgraph_diagram(input: &str) -> Result<ParseOutput> {
             continue;
         }
         if lower.starts_with("branch ") {
-            let name = line.get(7..).unwrap_or("").trim();
+            let raw_name = line.get(7..).unwrap_or("").trim();
+            let name = clean_gitgraph_branch_name(raw_name);
             if !name.is_empty() {
                 let order = extract_gitgraph_order(line);
                 let head = branch_heads.get(&current_branch).cloned().unwrap_or(None);
-                branch_heads.insert(name.to_string(), head);
-                if !branch_insertion.contains_key(name) {
+                branch_heads.insert(name.clone(), head);
+                if !branch_insertion.contains_key(&name) {
                     let idx = graph.gitgraph.branches.len();
-                    branch_insertion.insert(name.to_string(), idx);
+                    branch_insertion.insert(name.clone(), idx);
                     graph.gitgraph.branches.push(crate::ir::GitGraphBranch {
-                        name: name.to_string(),
+                        name: name.clone(),
                         order,
                         insertion_index: idx,
                     });
                 }
-                current_branch = name.to_string();
+                current_branch = name;
             }
             continue;
         }
         if lower.starts_with("checkout ") || lower.starts_with("switch ") {
-            let name = if lower.starts_with("checkout ") {
+            let raw_name = if lower.starts_with("checkout ") {
                 line.get(9..).unwrap_or("").trim()
             } else {
                 line.get(7..).unwrap_or("").trim()
             };
+            let name = clean_gitgraph_branch_name(raw_name);
             if !name.is_empty() {
-                current_branch = name.to_string();
+                current_branch = name.clone();
                 branch_heads.entry(current_branch.clone()).or_insert(None);
-                if !branch_insertion.contains_key(name) {
+                if !branch_insertion.contains_key(&name) {
                     let idx = graph.gitgraph.branches.len();
-                    branch_insertion.insert(name.to_string(), idx);
+                    branch_insertion.insert(name.clone(), idx);
                     graph.gitgraph.branches.push(crate::ir::GitGraphBranch {
-                        name: name.to_string(),
+                        name: name.clone(),
                         order: None,
                         insertion_index: idx,
                     });
@@ -2836,6 +3302,33 @@ fn parse_gitgraph_diagram(input: &str) -> Result<ParseOutput> {
             branch_heads.insert(current_branch.clone(), Some(id));
             continue;
         }
+        if lower.starts_with("cherry-pick") {
+            let picked_id = extract_gitgraph_id(line);
+            let parent_id = extract_gitgraph_attr(line, "parent");
+            let tags = extract_gitgraph_tags(line);
+            let unique_id = format!("cherry-pick-{}", commit_seq);
+            let mut parents = Vec::new();
+            if let Some(parent) = parent_id {
+                parents.push(parent);
+            } else if let Some(head) = branch_heads.get(&current_branch).cloned().unwrap_or(None) {
+                parents.push(head);
+            }
+            let commit = crate::ir::GitGraphCommit {
+                id: unique_id.clone(),
+                message: picked_id.clone().map(|id| format!("cherry-pick {id}")),
+                seq: commit_seq,
+                commit_type: crate::ir::GitGraphCommitType::CherryPick,
+                custom_type: None,
+                tags,
+                parents,
+                branch: current_branch.clone(),
+                custom_id: false,
+            };
+            commit_seq += 1;
+            graph.gitgraph.commits.push(commit);
+            branch_heads.insert(current_branch.clone(), Some(unique_id));
+            continue;
+        }
         if lower.starts_with("commit") {
             let (id, custom_id) = extract_gitgraph_id(line)
                 .map(|value| (value, true))
@@ -2872,6 +3365,24 @@ fn parse_gitgraph_diagram(input: &str) -> Result<ParseOutput> {
     }
 
     Ok(ParseOutput { graph, init_config })
+}
+
+fn clean_gitgraph_branch_name(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.starts_with('"') {
+        if let Some(end) = trimmed[1..].find('"') {
+            return trimmed[1..1 + end].to_string();
+        }
+    }
+    let mut name_parts = Vec::new();
+    for token in trimmed.split_whitespace() {
+        let lower = token.to_ascii_lowercase();
+        if lower.starts_with("order:") || lower == "order" {
+            break;
+        }
+        name_parts.push(token);
+    }
+    name_parts.join(" ").trim().to_string()
 }
 
 fn parse_gitgraph_direction(line: &str) -> Option<Direction> {
@@ -3638,7 +4149,7 @@ fn parse_quadrant_diagram(input: &str) -> Result<ParseOutput> {
         if lower.starts_with("title") {
             let title = line.get(5..).unwrap_or("").trim();
             if !title.is_empty() {
-                graph.quadrant.title = Some(title.to_string());
+                graph.quadrant.title = Some(strip_quotes(title));
             }
             continue;
         }
@@ -3646,8 +4157,8 @@ fn parse_quadrant_diagram(input: &str) -> Result<ParseOutput> {
             // Format: x-axis Low Reach --> High Reach
             let rest = line.get(6..).unwrap_or("").trim();
             if let Some((left, right)) = rest.split_once("-->") {
-                graph.quadrant.x_axis_left = Some(left.trim().to_string());
-                graph.quadrant.x_axis_right = Some(right.trim().to_string());
+                graph.quadrant.x_axis_left = Some(strip_quotes(left.trim()));
+                graph.quadrant.x_axis_right = Some(strip_quotes(right.trim()));
             }
             continue;
         }
@@ -3655,15 +4166,15 @@ fn parse_quadrant_diagram(input: &str) -> Result<ParseOutput> {
             // Format: y-axis Low Engagement --> High Engagement
             let rest = line.get(6..).unwrap_or("").trim();
             if let Some((bottom, top)) = rest.split_once("-->") {
-                graph.quadrant.y_axis_bottom = Some(bottom.trim().to_string());
-                graph.quadrant.y_axis_top = Some(top.trim().to_string());
+                graph.quadrant.y_axis_bottom = Some(strip_quotes(bottom.trim()));
+                graph.quadrant.y_axis_top = Some(strip_quotes(top.trim()));
             }
             continue;
         }
         if lower.starts_with("quadrant-") {
             // Format: quadrant-1 We should expand
             if let Some(rest) = line.get(10..) {
-                let label = rest.trim().to_string();
+                let label = strip_quotes(rest.trim());
                 if lower.starts_with("quadrant-1") {
                     graph.quadrant.quadrant_labels[0] = Some(label);
                 } else if lower.starts_with("quadrant-2") {
@@ -3695,14 +4206,17 @@ fn parse_quadrant_diagram(input: &str) -> Result<ParseOutput> {
 }
 
 fn parse_quadrant_point_coords(line: &str) -> Option<(String, f32, f32)> {
-    let (left, right) = line.split_once(':')?;
-    let label = left.trim().to_string();
+    let open = line.rfind('[').or_else(|| line.rfind('('))?;
+    let close = line.rfind(']').or_else(|| line.rfind(')'))?;
+    if close <= open {
+        return None;
+    }
+    let before = line[..open].trim().trim_end_matches(':').trim();
+    let label = strip_quotes(before);
     if label.is_empty() {
         return None;
     }
-    let coords = right
-        .trim()
-        .trim_matches(|ch| ch == '[' || ch == ']' || ch == '(' || ch == ')');
+    let coords = &line[open + 1..close];
     let mut parts = coords.split(',').map(|p| p.trim());
     let x: f32 = parts.next()?.parse().ok()?;
     let y: f32 = parts.next()?.parse().ok()?;
@@ -4456,17 +4970,54 @@ fn parse_treemap_diagram(input: &str) -> Result<ParseOutput> {
     let mut graph = Graph::new();
     graph.kind = DiagramKind::Treemap;
     graph.direction = Direction::LeftRight;
+    graph.title = extract_frontmatter_value(input, "title");
     let (lines, init_config) = preprocess_input_keep_indent(input)?;
     let mut stack: Vec<String> = Vec::new();
     let mut base_indent: Option<usize> = None;
+    let mut in_acc_descr = false;
 
     for raw_line in lines {
         let trimmed = raw_line.trim();
         if trimmed.is_empty() {
             continue;
         }
+        if in_acc_descr {
+            if trimmed.contains('}') {
+                in_acc_descr = false;
+            }
+            continue;
+        }
         let lower = trimmed.to_ascii_lowercase();
         if lower.starts_with("treemap") {
+            continue;
+        }
+        if lower.starts_with("accdescr") {
+            if trimmed.contains('{') && !trimmed.contains('}') {
+                in_acc_descr = true;
+            }
+            continue;
+        }
+        if lower.starts_with("acctitle") {
+            continue;
+        }
+        if lower.starts_with("title ") || lower == "title" {
+            let t = trimmed.get(5..).unwrap_or("").trim();
+            if !t.is_empty() {
+                graph.title = Some(strip_quotes(t));
+            }
+            continue;
+        }
+        if lower.starts_with("classdef") {
+            parse_class_def(trimmed, &mut graph);
+            continue;
+        }
+        if lower.starts_with("class ") {
+            parse_class_line(trimmed, &mut graph);
+            continue;
+        }
+        let (base_item, item_classes) = split_inline_classes(trimmed);
+        let base_item = base_item.trim();
+        if base_item.is_empty() {
             continue;
         }
         let indent = count_indent(&raw_line);
@@ -4477,10 +5028,13 @@ fn parse_treemap_diagram(input: &str) -> Result<ParseOutput> {
             level = stack.len();
         }
 
-        let (label, value) = parse_treemap_item(trimmed);
-        let numeric_value = value
-            .as_ref()
-            .and_then(|raw| raw.trim().parse::<f32>().ok());
+        let (label, value) = parse_treemap_item(base_item);
+        let numeric_value = value.as_ref().and_then(|raw| {
+            raw.trim()
+                .replace(',', "")
+                .parse::<f32>()
+                .ok()
+        });
         let node_id = format!("treemap_{}", graph.nodes.len());
         let node_label = if let Some(value) = value {
             format!("{}\n{}", label, value)
@@ -4492,6 +5046,9 @@ fn parse_treemap_diagram(input: &str) -> Result<ParseOutput> {
             Some(node_label),
             Some(crate::ir::NodeShape::Rectangle),
         );
+        if !item_classes.is_empty() {
+            apply_node_classes(&mut graph, &node_id, &item_classes);
+        }
         if let Some(parsed) = numeric_value
             && let Some(node) = graph.nodes.get_mut(&node_id)
         {
@@ -4562,6 +5119,12 @@ fn parse_xy_chart_diagram(input: &str) -> Result<ParseOutput> {
         }
         let lower = line.to_ascii_lowercase();
         if lower.starts_with("xychart") {
+            if lower.split_whitespace().any(|tok| tok == "horizontal") {
+                graph.xychart.horizontal = true;
+            }
+            continue;
+        }
+        if lower.starts_with("acctitle") || lower.starts_with("accdescr") {
             continue;
         }
         if lower.starts_with("title") {
@@ -4616,12 +5179,16 @@ fn parse_xy_chart_diagram(input: &str) -> Result<ParseOutput> {
             }
             continue;
         }
-        if let Some((series_kind, label, values)) = parse_xy_series_line_v2(line) {
+        if let Some((series_kind, label, values, labels)) = parse_xy_series_line_v2(line) {
+            let series_idx = graph.xychart.series.len();
             graph.xychart.series.push(crate::ir::XYSeries {
                 kind: series_kind,
                 label,
                 values,
             });
+            if !labels.is_empty() {
+                graph.xychart.point_labels.insert(series_idx, labels);
+            }
         }
     }
 
@@ -4630,7 +5197,12 @@ fn parse_xy_chart_diagram(input: &str) -> Result<ParseOutput> {
 
 fn parse_xy_series_line_v2(
     line: &str,
-) -> Option<(crate::ir::XYSeriesKind, Option<String>, Vec<f32>)> {
+) -> Option<(
+    crate::ir::XYSeriesKind,
+    Option<String>,
+    Vec<f32>,
+    Vec<(usize, String)>,
+)> {
     let lower = line.to_ascii_lowercase();
     let (kind, rest) = if lower.starts_with("bar") {
         (
@@ -4646,7 +5218,6 @@ fn parse_xy_series_line_v2(
         return None;
     };
 
-    // Parse optional label and values: [1, 2, 3] or "Label" [1, 2, 3]
     let (label, values_str) = if let Some(bracket_idx) = rest.find('[') {
         let label_part = rest[..bracket_idx].trim();
         let label = if label_part.is_empty() {
@@ -4659,16 +5230,57 @@ fn parse_xy_series_line_v2(
         (None, rest)
     };
 
-    let values: Vec<f32> = values_str
-        .trim_matches(|ch| ch == '[' || ch == ']')
-        .split(',')
-        .filter_map(|s| s.trim().parse::<f32>().ok())
-        .collect();
+    let inner = values_str
+        .trim()
+        .trim_start_matches('[')
+        .trim_end_matches(']');
+    let mut values = Vec::new();
+    let mut labels = Vec::new();
+    let mut quote: Option<char> = None;
+    let mut current = String::new();
+    let mut tokens: Vec<String> = Vec::new();
+    for ch in inner.chars() {
+        if let Some(q) = quote {
+            current.push(ch);
+            if ch == q {
+                quote = None;
+            }
+            continue;
+        }
+        if ch == '"' || ch == '\'' {
+            quote = Some(ch);
+            current.push(ch);
+            continue;
+        }
+        if ch == ',' {
+            tokens.push(std::mem::take(&mut current));
+        } else {
+            current.push(ch);
+        }
+    }
+    if !current.trim().is_empty() {
+        tokens.push(current);
+    }
+    for token in tokens {
+        let token = token.trim();
+        if token.is_empty() {
+            continue;
+        }
+        let mut parts = token.split_whitespace();
+        let Some(first) = parts.next() else { continue; };
+        let Ok(value) = first.trim_matches('"').parse::<f32>() else { continue; };
+        let idx = values.len();
+        values.push(value);
+        let rest_label = parts.collect::<Vec<_>>().join(" ");
+        if !rest_label.is_empty() {
+            labels.push((idx, strip_quotes(rest_label.trim())));
+        }
+    }
 
     if values.is_empty() {
         None
     } else {
-        Some((kind, label, values))
+        Some((kind, label, values, labels))
     }
 }
 
@@ -5205,6 +5817,7 @@ fn parse_sequence_diagram(input: &str) -> Result<ParseOutput> {
             || lower.starts_with("loop ")
             || lower == "par"
             || lower.starts_with("par ")
+            || lower.starts_with("par_over")
             || lower == "rect"
             || lower.starts_with("rect ")
             || lower == "critical"
@@ -5216,6 +5829,8 @@ fn parse_sequence_diagram(input: &str) -> Result<ParseOutput> {
                 (crate::ir::SequenceFrameKind::Opt, 3)
             } else if lower.starts_with("loop") {
                 (crate::ir::SequenceFrameKind::Loop, 4)
+            } else if lower.starts_with("par_over") {
+                (crate::ir::SequenceFrameKind::Par, 9)
             } else if lower.starts_with("par") {
                 (crate::ir::SequenceFrameKind::Par, 3)
             } else if lower.starts_with("rect") {
@@ -5227,15 +5842,31 @@ fn parse_sequence_diagram(input: &str) -> Result<ParseOutput> {
             } else {
                 (crate::ir::SequenceFrameKind::Alt, 3)
             };
-            let label = line.get(offset..).map(str::trim).unwrap_or_default();
-            let label = if label.is_empty() {
+            let raw_label = line.get(offset..).map(str::trim).unwrap_or_default();
+            let mut color = None;
+            let mut label = if raw_label.is_empty() {
                 None
             } else {
-                Some(strip_quotes(label))
+                Some(strip_quotes(raw_label))
             };
+            if kind == crate::ir::SequenceFrameKind::Rect
+                && let Some(ref l) = label
+            {
+                let low = l.to_ascii_lowercase();
+                if low.starts_with("rgb(")
+                    || low.starts_with("rgba(")
+                    || low.starts_with("hsl(")
+                    || low.starts_with('#')
+                    || low == "transparent"
+                {
+                    color = Some(l.clone());
+                    label = None;
+                }
+            }
             let start_idx = graph.edges.len();
             open_frames.push(crate::ir::SequenceFrame {
                 kind,
+                color,
                 sections: vec![crate::ir::SequenceFrameSection {
                     label,
                     start_idx,
@@ -5328,6 +5959,35 @@ fn parse_sequence_diagram(input: &str) -> Result<ParseOutput> {
             continue;
         }
 
+        if lower.starts_with("link ") {
+            let rest = line[5..].trim();
+            if let Some((id_part, target_part)) = rest.split_once(':') {
+                let id = strip_quotes(id_part.trim());
+                let target_part = target_part.trim();
+                if !id.is_empty() {
+                    if let Some((title_part, url_part)) = target_part.split_once('@') {
+                        graph.node_links.insert(
+                            id.clone(),
+                            crate::ir::NodeLink {
+                                url: strip_quotes(url_part.trim()),
+                                title: Some(strip_quotes(title_part.trim())),
+                                target: None,
+                            },
+                        );
+                    } else if !target_part.is_empty() {
+                        graph.node_links.insert(
+                            id.clone(),
+                            crate::ir::NodeLink {
+                                url: strip_quotes(target_part),
+                                title: None,
+                                target: None,
+                            },
+                        );
+                    }
+                }
+            }
+            continue;
+        }
         if let Some((position, participants, label)) = parse_sequence_note(line) {
             for id in &participants {
                 if !order.contains(id) {
@@ -5344,6 +6004,32 @@ fn parse_sequence_diagram(input: &str) -> Result<ParseOutput> {
             continue;
         }
 
+        if lower.starts_with("create ") {
+            let rest = line[7..].trim();
+            if let Some((id, label, shape)) = parse_sequence_participant(rest) {
+                if !order.contains(&id) {
+                    order.push(id.clone());
+                }
+                if let Some(label) = label.clone() {
+                    labels.insert(id.clone(), label);
+                }
+                ensure_sequence_node(&mut graph, &labels, &id, Some(shape));
+                if let Some(box_ctx) = open_boxes.last_mut()
+                    && !box_ctx.participants.contains(&id)
+                {
+                    box_ctx.participants.push(id.clone());
+                }
+            }
+            continue;
+        }
+        if lower.starts_with("destroy ") {
+            let id = strip_quotes(line[8..].trim());
+            if !id.is_empty() && !order.contains(&id) {
+                order.push(id.clone());
+                ensure_sequence_node(&mut graph, &labels, &id, None);
+            }
+            continue;
+        }
         if lower.starts_with("activate ") {
             let id = line[9..].trim();
             if !id.is_empty() {
@@ -5388,11 +6074,18 @@ fn parse_sequence_diagram(input: &str) -> Result<ParseOutput> {
                     graph.sequence_autonumber = None;
                 } else if let Ok(start) = parts[1].parse::<usize>() {
                     graph.sequence_autonumber = Some(start);
+                    graph.sequence_autonumber_step = parts
+                        .get(2)
+                        .and_then(|p| p.parse::<usize>().ok())
+                        .filter(|s| *s > 0)
+                        .unwrap_or(1);
                 } else {
                     graph.sequence_autonumber = Some(1);
+                    graph.sequence_autonumber_step = 1;
                 }
             } else {
                 graph.sequence_autonumber = Some(1);
+                graph.sequence_autonumber_step = 1;
             }
             continue;
         }
@@ -5768,7 +6461,17 @@ fn split_edge_chain(line: &str) -> Option<Vec<String>> {
         return None;
     }
 
-    let matches: Vec<regex::Match> = ARROW_TOKEN_RE.find_iter(&masked).collect();
+    let matches: Vec<regex::Match> = ARROW_TOKEN_RE
+        .find_iter(&masked)
+        .filter(|m| {
+            let token = m.as_str();
+            token.contains('>')
+                || token.contains('<')
+                || token.contains('=')
+                || token.contains('.')
+                || token.matches('-').count() >= 2
+        })
+        .collect();
     if matches.len() < 2 {
         return None;
     }
@@ -5827,7 +6530,7 @@ fn parse_edge_line(line: &str) -> Option<(String, Option<String>, String, EdgeMe
         let arrow_match = caps.name("arrow")?;
         let left = extract(left_match).trim();
         let right = extract(right_match).trim();
-        let label_clean = extract(label_match).trim();
+        let label_clean = strip_quotes(extract(label_match).trim());
         if !label_clean.is_empty() && !left.is_empty() && !right.is_empty() {
             let arrow = extract(arrow_match).trim();
             let edge_meta = parse_edge_meta(arrow);
@@ -6291,6 +6994,35 @@ fn parse_node_token(
 ) {
     let (base, classes) = split_inline_classes(token);
     let trimmed = base.trim();
+    if let Some(pos) = trimmed.find("@{")
+        && trimmed.ends_with('}')
+    {
+        let id = trimmed[..pos].trim();
+        if !id.is_empty() {
+            let inner = &trimmed[pos + 2..trimmed.len() - 1];
+            let mut shape = crate::ir::NodeShape::Rectangle;
+            let mut label: Option<String> = None;
+            for part in split_top_level_commas(inner) {
+                let part = part.trim();
+                if let Some((k, v)) = part.split_once(':') {
+                    let key = k.trim().to_ascii_lowercase();
+                    let value = strip_quotes(v.trim());
+                    match key.as_str() {
+                        "shape" => {
+                            shape = node_shape_from_new_syntax(&value.to_ascii_lowercase());
+                        }
+                        "label" | "text" => {
+                            if !value.is_empty() {
+                                label = Some(value);
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            return (id.to_string(), label, Some(shape), classes);
+        }
+    }
     if let Some((id, label, shape)) = split_asymmetric_label(trimmed) {
         return (id, Some(label), Some(shape), classes);
     }
@@ -6300,6 +7032,65 @@ fn parse_node_token(
 
     let id = trimmed.split_whitespace().next().unwrap_or("").to_string();
     (id, None, None, classes)
+}
+
+fn split_top_level_commas(input: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+    let mut quote: Option<char> = None;
+    let mut depth = 0i32;
+    for ch in input.chars() {
+        if let Some(q) = quote {
+            current.push(ch);
+            if ch == q {
+                quote = None;
+            }
+            continue;
+        }
+        match ch {
+            '"' | '\'' => {
+                quote = Some(ch);
+                current.push(ch);
+            }
+            '[' | '(' | '{' => {
+                depth += 1;
+                current.push(ch);
+            }
+            ']' | ')' | '}' => {
+                depth -= 1;
+                current.push(ch);
+            }
+            ',' if depth == 0 => {
+                parts.push(current.trim().to_string());
+                current.clear();
+            }
+            _ => current.push(ch),
+        }
+    }
+    if !current.trim().is_empty() {
+        parts.push(current.trim().to_string());
+    }
+    parts
+}
+
+fn node_shape_from_new_syntax(name: &str) -> crate::ir::NodeShape {
+    match name.trim() {
+        "stadium" | "pill" | "terminal" => crate::ir::NodeShape::Stadium,
+        "subroutine" | "subprocess" | "framed-rectangle" => crate::ir::NodeShape::Subroutine,
+        "cylinder" | "database" | "db" | "cyl" => crate::ir::NodeShape::Cylinder,
+        "circle" | "start" | "circ" => crate::ir::NodeShape::Circle,
+        "double-circle" | "doublecircle" | "double_circle" | "end" => crate::ir::NodeShape::DoubleCircle,
+        "diamond" | "decision" | "question" => crate::ir::NodeShape::Diamond,
+        "hexagon" | "hex" | "prepare" => crate::ir::NodeShape::Hexagon,
+        "parallelogram" | "parallelogram-left" | "lean-r" => crate::ir::NodeShape::Parallelogram,
+        "parallelogram-right" | "lean-l" | "parallelogram-alt" => crate::ir::NodeShape::ParallelogramAlt,
+        "trapezoid" | "trap-b" => crate::ir::NodeShape::Trapezoid,
+        "trapezoid-alt" | "trap-t" | "inv-trapezoid" => crate::ir::NodeShape::TrapezoidAlt,
+        "asymmetric" | "flag" | "odd" => crate::ir::NodeShape::Asymmetric,
+        "round" | "rounded" | "rounded-rect" | "rounded-rectangle" => crate::ir::NodeShape::RoundRect,
+        "text" | "text-block" => crate::ir::NodeShape::Text,
+        _ => crate::ir::NodeShape::Rectangle,
+    }
 }
 
 fn split_asymmetric_label(token: &str) -> Option<(String, String, crate::ir::NodeShape)> {

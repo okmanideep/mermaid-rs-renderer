@@ -1,0 +1,24 @@
+flowchart TD
+  classDef hot fill:#fff3c4,stroke:#c99700,color:#5c4400
+  classDef cool fill:#d7f5dd,stroke:#2e9e4f,color:#14532d
+  subgraph Cloud["Cloud region"]
+    direction LR
+    LB[Load balancer] --> API1[API node 1]
+    LB --> API2[API node 2]
+    subgraph Data["Data tier"]
+      direction TB
+      DB[(Primary DB)] --> REPL[(Replica)]
+      API1 --> DB
+      API2 --> DB
+    end
+    API1 --> CACHE[(Cache)]:::cool
+  end
+  subgraph Client["Client apps"]
+    WEB[Web client]:::hot
+    MOB[Mobile client]
+  end
+  WEB --> LB
+  MOB --> LB
+  CACHE --> API1
+  style Cloud fill:#f7f9fc,stroke:#7a8aa0,stroke-dasharray: 5 5
+  linkStyle 6 stroke:#c99700,stroke-width:3px

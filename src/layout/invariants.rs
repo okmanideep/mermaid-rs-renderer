@@ -751,6 +751,52 @@ pub fn validate_layout_invariants(layout: &Layout) -> Result<(), Vec<LayoutInvar
         DiagramData::Radar(radar) => {
             let _ = radar;
         }
+        DiagramData::TreeView(tv) => {
+            for row in &tv.rows {
+                check_finite(&mut errors, "treeview.row.x", row.x);
+                check_finite(&mut errors, "treeview.row.y", row.y);
+                check_text_block(&mut errors, &format!("treeview.{}", row.id), &row.label);
+            }
+            check_finite(&mut errors, "treeview.width", tv.width);
+            check_finite(&mut errors, "treeview.height", tv.height);
+        }
+        DiagramData::Venn(venn) => {
+            for circle in &venn.circles {
+                check_finite(&mut errors, "venn.circle.x", circle.x);
+                check_finite(&mut errors, "venn.circle.y", circle.y);
+                check_finite(&mut errors, "venn.circle.radius", circle.radius);
+            }
+            for label in &venn.labels {
+                check_finite(&mut errors, "venn.label.x", label.x);
+                check_finite(&mut errors, "venn.label.y", label.y);
+                check_text_block(&mut errors, "venn.label", &label.label);
+            }
+            check_finite(&mut errors, "venn.width", venn.width);
+            check_finite(&mut errors, "venn.height", venn.height);
+        }
+        DiagramData::Treemap(treemap) => {
+            for (idx, box_layout) in treemap.boxes.iter().enumerate() {
+                let path = format!("treemap.boxes[{idx}]");
+                check_rect(
+                    &mut errors,
+                    &path,
+                    box_layout.x,
+                    box_layout.y,
+                    box_layout.width,
+                    box_layout.height,
+                );
+            }
+            for (idx, text) in treemap.texts.iter().enumerate() {
+                let path = format!("treemap.texts[{idx}]");
+                check_point(&mut errors, &path, (text.x, text.y));
+                check_finite(
+                    &mut errors,
+                    &format!("{path}.font_size"),
+                    text.font_size,
+                );
+                check_text_block(&mut errors, &format!("{path}.label"), &text.label);
+            }
+        }
         DiagramData::Error(error) => {
             for (path, value) in [
                 ("error.viewbox_width", error.viewbox_width),

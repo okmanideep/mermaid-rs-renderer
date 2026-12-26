@@ -1,0 +1,17 @@
+flowchart TD
+%% Every common node shape and connector style
+A([Stadium / Start]) --> B{Decision?}
+B -->|yes| C[/Input / Output/]
+B -->|no| D[\Manual operation\]
+C --> E[[Subroutine]]
+D --> E
+E --> F[(Database)]
+F --> G((Circle))
+G --> H(((Double circle)))
+H --> I>Flag-ish]
+I --> J{{Hexagon}}
+J --> K[/Trapezoid\]
+K --> L[\Trapezoid alt/]
+L -.->|dotted| M(("Quoted label, with punctuation: #1 & more"))
+M ==>|thick| N[End]
+N --> A

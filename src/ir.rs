@@ -32,7 +32,9 @@ pub enum DiagramKind {
     Architecture,
     Radar,
     Treemap,
+    TreeView,
     XYChart,
+    Venn,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -304,6 +306,7 @@ pub struct SequenceFrameSection {
 #[derive(Debug, Clone)]
 pub struct SequenceFrame {
     pub kind: SequenceFrameKind,
+    pub color: Option<String>,
     pub sections: Vec<SequenceFrameSection>,
     pub start_idx: usize,
     pub end_idx: usize,
@@ -424,9 +427,58 @@ pub struct Subgraph {
     pub icon: Option<String>,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct TreeViewData {
+    pub title: Option<String>,
+    pub nodes: Vec<TreeViewNode>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TreeViewNode {
+    pub id: String,
+    pub label: String,
+    pub description: Option<String>,
+    pub icon: Option<String>,
+    pub classes: Vec<String>,
+    pub depth: usize,
+    pub is_dir: bool,
+    pub highlight: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct VennData {
+    pub title: Option<String>,
+    pub sets: Vec<VennSet>,
+    pub unions: Vec<VennUnion>,
+    pub texts: Vec<VennText>,
+}
+
+#[derive(Debug, Clone)]
+pub struct VennSet {
+    pub id: String,
+    pub label: String,
+    pub size: f32,
+}
+
+#[derive(Debug, Clone)]
+pub struct VennUnion {
+    pub id: String,
+    pub label: String,
+    pub sets: Vec<String>,
+    pub size: f32,
+}
+
+#[derive(Debug, Clone)]
+pub struct VennText {
+    pub id: Option<String>,
+    pub label: String,
+    pub sets: Vec<String>,
+}
+
 #[derive(Debug, Clone)]
 pub struct Graph {
     pub kind: DiagramKind,
+    pub title: Option<String>,
     pub direction: Direction,
     pub nodes: BTreeMap<String, Node>,
     pub node_order: HashMap<String, usize>,
@@ -437,6 +489,7 @@ pub struct Graph {
     pub sequence_notes: Vec<SequenceNote>,
     pub sequence_activations: Vec<SequenceActivation>,
     pub sequence_autonumber: Option<usize>,
+    pub sequence_autonumber_step: usize,
     pub sequence_boxes: Vec<SequenceBox>,
     pub state_notes: Vec<StateNote>,
     pub pie_slices: Vec<PieSlice>,
@@ -460,6 +513,8 @@ pub struct Graph {
     pub edge_style_default: Option<EdgeStyleOverride>,
     pub c4: C4Data,
     pub mindmap: MindmapData,
+    pub treeview: TreeViewData,
+    pub venn: VennData,
     pub xychart: XYChartData,
     pub timeline: TimelineData,
     pub block: Option<BlockDiagram>,
@@ -541,6 +596,8 @@ pub struct XYChartData {
     pub y_axis_min: Option<f32>,
     pub y_axis_max: Option<f32>,
     pub series: Vec<XYSeries>,
+    pub horizontal: bool,
+    pub point_labels: HashMap<usize, Vec<(usize, String)>>,
 }
 
 /// Graticule (grid ring) style for radar charts.
@@ -619,6 +676,7 @@ impl Graph {
     pub fn new() -> Self {
         Self {
             kind: DiagramKind::Flowchart,
+            title: None,
             direction: Direction::TopDown,
             nodes: BTreeMap::new(),
             node_order: HashMap::new(),
@@ -629,6 +687,7 @@ impl Graph {
             sequence_notes: Vec::new(),
             sequence_activations: Vec::new(),
             sequence_autonumber: None,
+            sequence_autonumber_step: 1,
             sequence_boxes: Vec::new(),
             state_notes: Vec::new(),
             pie_slices: Vec::new(),
@@ -652,6 +711,8 @@ impl Graph {
             edge_style_default: None,
             c4: C4Data::default(),
             mindmap: MindmapData::default(),
+            treeview: TreeViewData::default(),
+            venn: VennData::default(),
             xychart: XYChartData::default(),
             timeline: TimelineData::default(),
             block: None,

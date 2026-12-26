@@ -2,8 +2,8 @@ use super::*;
 
 type Rect = (f32, f32, f32, f32);
 
-const SEQUENCE_LABEL_PAD_X: f32 = 3.0;
-const SEQUENCE_LABEL_PAD_Y: f32 = 2.0;
+const SEQUENCE_LABEL_PAD_X: f32 = 5.0;
+const SEQUENCE_LABEL_PAD_Y: f32 = 3.5;
 const SEQUENCE_ENDPOINT_LABEL_PAD_X: f32 = 2.5;
 const SEQUENCE_ENDPOINT_LABEL_PAD_Y: f32 = 1.5;
 const SEQUENCE_LABEL_TOUCH_EPS: f32 = 0.5;
@@ -62,12 +62,10 @@ impl SequenceGeometry {
 }
 
 fn measure_sequence_text(text: &str, theme: &Theme, config: &LayoutConfig) -> TextBlock {
-    let mut sequence_config = config.clone();
-    sequence_config.max_label_width_chars = sequence_config.max_label_width_chars.min(14);
     measure_label_with_font_size(
         text,
         theme.font_size.max(16.0),
-        &sequence_config,
+        config,
         true,
         theme.font_family.as_str(),
     )
@@ -119,26 +117,28 @@ fn compute_sequence_lane_centers(
         ) else {
             continue;
         };
-
-        let left_idx = from_idx.min(to_idx);
-        let right_idx = from_idx.max(to_idx);
-        if right_idx != left_idx + 1 {
+        if from_idx == to_idx {
             continue;
         }
-
+        let left_idx = from_idx.min(to_idx);
+        let right_idx = from_idx.max(to_idx);
+        if right_idx <= left_idx || right_idx > pitches.len() {
+            continue;
+        }
         if let Some(label) = edge.label.as_ref() {
             let block = measure_sequence_text(label, theme, config);
-            let base_center = if left_idx == 0 {
-                geometry.actor_min_width * 0.5
-            } else {
-                geometry.actor_min_width * 0.5 + pitches.iter().take(left_idx).sum::<f32>()
-            };
-            let default_mid_x = base_center + geometry.lane_pitch * 0.5;
-            let max_label_x = default_mid_x + block.width * 0.5;
-            let right_min_center = max_label_x + geometry.note_gap_x;
-            let current_right_center = base_center + pitches[left_idx];
-            pitches[left_idx] = pitches[left_idx].max(right_min_center - base_center);
-            pitches[left_idx] = pitches[left_idx].max(current_right_center - base_center);
+            let needed = block.width + 2.0 * SEQUENCE_LABEL_PAD_X + 24.0;
+            let gap_slice = &mut pitches[left_idx..right_idx];
+            let max_gap = gap_slice.iter().copied().fold(0.0_f32, f32::max);
+            if max_gap < needed {
+                if let Some((max_i, _)) = gap_slice
+                    .iter()
+                    .enumerate()
+                    .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+                {
+                    gap_slice[max_i] += needed - max_gap;
+                }
+            }
         }
     }
 
@@ -525,6 +525,7 @@ pub(super) fn compute_sequence_layout(
 
             sequence_frames.push(SequenceFrameLayout {
                 kind: frame.kind,
+                color: frame.color.clone(),
                 x: frame_x,
                 y: frame_y,
                 width: frame_width,
@@ -546,7 +547,7 @@ pub(super) fn compute_sequence_layout(
         last_message_y = last_message_y.max(note.y + note.height);
     }
     let lifeline_end = last_message_y + geometry.footbox_gap;
-    let lifelines = participants
+    let mut lifelines = participants
         .iter()
         .filter_map(|id| nodes.get(id))
         .map(|node| Lifeline {
@@ -557,7 +558,7 @@ pub(super) fn compute_sequence_layout(
         })
         .collect::<Vec<_>>();
 
-    let sequence_footboxes = participants
+    let mut sequence_footboxes = participants
         .iter()
         .filter_map(|id| nodes.get(id))
         .map(|node| {
@@ -707,7 +708,58 @@ pub(super) fn compute_sequence_layout(
                     y: number_y,
                     value,
                 });
-                value += 1;
+                value = value.saturating_add(graph.sequence_autonumber_step.max(1));
+            }
+        }
+    }
+
+    if !sequence_boxes.is_empty() {
+        let pad_y = theme.font_size * 0.6;
+        let header_h = sequence_boxes
+            .iter()
+            .filter_map(|b| b.label.as_ref())
+            .map(|l| l.height + pad_y * 2.0 + 2.0)
+            .fold(0.0_f32, f32::max)
+            .max(theme.font_size * 1.5);
+        if header_h > 0.0 {
+            for node in nodes.values_mut() {
+                node.y += header_h;
+            }
+            for edge in &mut edges {
+                for point in &mut edge.points {
+                    point.1 += header_h;
+                }
+            }
+            for foot in &mut sequence_footboxes {
+                foot.y += header_h;
+            }
+            for note in &mut sequence_notes {
+                note.y += header_h;
+            }
+            for frame in &mut sequence_frames {
+                frame.y += header_h;
+                frame.label_box.1 += header_h;
+                frame.label.y += header_h;
+                for label in &mut frame.section_labels {
+                    label.y += header_h;
+                }
+                for divider in &mut frame.dividers {
+                    *divider += header_h;
+                }
+            }
+            for activation in &mut sequence_activations {
+                activation.y += header_h;
+            }
+            for number in &mut sequence_numbers {
+                number.y += header_h;
+            }
+            for lifeline in &mut lifelines {
+                lifeline.y1 += header_h;
+                lifeline.y2 += header_h;
+            }
+
+            for box_layout in &mut sequence_boxes {
+                box_layout.height += header_h;
             }
         }
     }
@@ -926,10 +978,13 @@ fn choose_sequence_center_label_anchor(
     let tangent_step = (label.width + theme.font_size * 0.35).max(10.0) * 0.24;
     // Path-first search: keep center labels on their own message path and slide
     // along the path before moving off-path.
-    let tangent_offsets_primary = [
-        0.0, -0.25, 0.25, -0.55, 0.55, -0.95, 0.95, -1.45, 1.45, -2.1, 2.1, -2.9, 2.9, -3.8, 3.8,
-        -4.9, 4.9, -6.2, 6.2,
-    ];
+    let tangent_offsets_primary: Vec<f32> = {
+        let mut v = Vec::with_capacity(61);
+        for i in -30..=30 {
+            v.push(i as f32 * 0.2);
+        }
+        v
+    };
     let tangent_offsets_wide = [
         0.0, -0.35, 0.35, -0.75, 0.75, -1.3, 1.3, -2.0, 2.0, -2.9, 2.9, -4.0, 4.0, -5.3, 5.3, -6.8,
         6.8, -8.4, 8.4,

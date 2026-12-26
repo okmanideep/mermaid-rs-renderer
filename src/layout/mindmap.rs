@@ -967,6 +967,55 @@ fn place_mindmap_children(
     }
 }
 
+fn measure_mindmap_label(
+    text: &str,
+    theme: &Theme,
+    config: &LayoutConfig,
+    max_width: f32,
+    font_size: f32,
+) -> TextBlock {
+    let raw_lines = split_lines(text);
+    let family = theme.font_family.as_str();
+    let fast = config.fast_text_metrics;
+    let mut lines: Vec<String> = Vec::new();
+    for line in raw_lines {
+        if text_width(&line, font_size, family, fast) <= max_width {
+            lines.push(line);
+            continue;
+        }
+        let mut current = String::new();
+        for word in line.split_whitespace() {
+            let candidate = if current.is_empty() {
+                word.to_string()
+            } else {
+                format!("{} {}", current, word)
+            };
+            if !current.is_empty() && text_width(&candidate, font_size, family, fast) > max_width {
+                lines.push(std::mem::take(&mut current));
+                current = word.to_string();
+            } else {
+                current = candidate;
+            }
+        }
+        if !current.is_empty() {
+            lines.push(current);
+        }
+    }
+    if lines.is_empty() {
+        lines.push(String::new());
+    }
+    let measured_width = lines
+        .iter()
+        .map(|line| text_width(line, font_size, family, fast))
+        .fold(0.0_f32, f32::max);
+    let height = lines.len() as f32 * font_size * config.label_line_height;
+    TextBlock {
+        lines,
+        width: measured_width,
+        height,
+    }
+}
+
 pub(super) fn compute_mindmap_layout(
     graph: &Graph,
     theme: &Theme,
@@ -982,7 +1031,18 @@ pub(super) fn compute_mindmap_layout(
             .get(&node.id)
             .map(|n| n.label.clone())
             .unwrap_or_else(|| node.label.clone());
-        let mut label = measure_label(&label_text, theme, config);
+        let max_w = if config.mindmap.use_max_width {
+            config.mindmap.max_node_width.max(1.0)
+        } else {
+            100_000.0
+        };
+        let mut label = measure_mindmap_label(
+            &label_text,
+            theme,
+            config,
+            max_w,
+            theme.font_size.max(16.0),
+        );
         label.width *= config.mindmap.text_width_scale;
         if config.mindmap.use_max_width {
             label.width = label.width.min(config.mindmap.max_node_width);

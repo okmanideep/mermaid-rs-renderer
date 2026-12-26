@@ -1,0 +1,19 @@
+gantt
+  title Dense Multi-Team Release with Long Labels
+  dateFormat YYYY-MM-DD
+  section Team Alpha — Core Platform
+    Refactor authentication token validation and refresh logic :t1, 2026-03-01, 14d
+    Migrate session storage to new clustered datastore :t2, after t1, 10d
+    Remove legacy endpoints and update API documentation :t3, after t2, 7d
+  section Team Beta — Data Pipeline
+    Backfill historical order records from warehouse snapshots :d1, 2026-03-02, 21d
+    Rebuild incremental ingestion and late-arrival handling :d2, after d1, 12d
+    Validate reconciliation reports with finance :d3, after d2, 5d
+  section Team Gamma — Mobile
+    Ship offline sync conflict resolution :m1, 2026-03-04, 18d
+    Instrument crash reporting and performance traces :m2, after m1, 6d
+    Store release candidate review :milestone, m3, after m2, 0d
+  section Cross-team
+    End-to-end load test :x1, after d2, 8d
+    Production readiness review :x2, after m2, 4d
+    Launch window :milestone, x3, after x1, 0d

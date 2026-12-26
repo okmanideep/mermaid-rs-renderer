@@ -1,0 +1,16 @@
+flowchart LR
+  START --> A[Validate request]
+  A -->|valid| B[Authorize]
+  A -->|invalid| ERR[Return 400]
+  B -->|allowed| C[Charge card]
+  B -->|denied| ERR
+  C -->|success| D[Ship order]
+  C -->|declined| E[Retry payment]
+  E -->|retry| C
+  E -->|give up| ERR
+  D -->|delivered| F[Close order]
+  F -->|reopen| A
+  A <-->|health ping| START
+  C -->|self check| C
+  C --> D
+  C -->|retry path| D

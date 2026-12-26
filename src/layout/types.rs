@@ -80,6 +80,7 @@ pub struct SequenceLabel {
 #[derive(Debug, Clone)]
 pub struct SequenceFrameLayout {
     pub kind: crate::ir::SequenceFrameKind,
+    pub color: Option<String>,
     pub x: f32,
     pub y: f32,
     pub width: f32,
@@ -322,6 +323,23 @@ pub struct XYChartLineLayout {
 }
 
 #[derive(Debug, Clone)]
+pub struct XYChartLegendItem {
+    pub x: f32,
+    pub y: f32,
+    pub label: TextBlock,
+    pub color: String,
+    pub kind: crate::ir::XYSeriesKind,
+}
+
+#[derive(Debug, Clone)]
+pub struct XYChartPointLabel {
+    pub x: f32,
+    pub y: f32,
+    pub label: TextBlock,
+    pub color: String,
+}
+
+#[derive(Debug, Clone)]
 pub struct XYChartLayout {
     pub title: Option<TextBlock>,
     pub title_y: f32,
@@ -333,6 +351,9 @@ pub struct XYChartLayout {
     pub y_axis_ticks: Vec<(String, f32)>,
     pub bars: Vec<XYChartBarLayout>,
     pub lines: Vec<XYChartLineLayout>,
+    pub legend: Vec<XYChartLegendItem>,
+    pub point_labels: Vec<XYChartPointLabel>,
+    pub horizontal: bool,
     pub plot_x: f32,
     pub plot_y: f32,
     pub plot_width: f32,
@@ -494,7 +515,40 @@ pub enum DiagramData {
     Timeline(TimelineLayout),
     Journey(JourneyLayout),
     Radar(RadarLayout),
+    TreeView(TreeViewLayout),
+    Venn(VennLayout),
+    Treemap(TreemapData),
     Error(ErrorLayout),
+}
+
+#[derive(Debug, Clone)]
+pub struct TreemapBoxLayout {
+    pub id: String,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub rx: f32,
+    pub style: crate::ir::NodeStyle,
+    pub link: Option<crate::ir::NodeLink>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TreemapTextLayout {
+    /// Vertical centre of the text block.
+    pub x: f32,
+    pub y: f32,
+    pub label: TextBlock,
+    pub font_size: f32,
+    pub anchor: String,
+    pub color: Option<String>,
+    pub font_weight: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TreemapData {
+    pub boxes: Vec<TreemapBoxLayout>,
+    pub texts: Vec<TreemapTextLayout>,
 }
 
 #[derive(Debug, Clone)]
@@ -506,6 +560,60 @@ pub struct Layout {
     pub width: f32,
     pub height: f32,
     pub diagram: DiagramData,
+}
+
+#[derive(Debug, Clone)]
+pub struct TreeViewNodeLayout {
+    pub id: String,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub row_x: f32,
+    pub row_width: f32,
+    pub depth: usize,
+    pub label: TextBlock,
+    pub description: Option<TextBlock>,
+    pub icon: Option<String>,
+    pub is_dir: bool,
+    pub highlight: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct TreeViewLayout {
+    pub title: Option<TextBlock>,
+    pub rows: Vec<TreeViewNodeLayout>,
+    pub width: f32,
+    pub height: f32,
+}
+
+#[derive(Debug, Clone)]
+pub struct VennCircleLayout {
+    pub id: String,
+    pub label: String,
+    pub x: f32,
+    pub y: f32,
+    pub radius: f32,
+    pub fill: String,
+    pub stroke: String,
+    pub stroke_width: f32,
+}
+
+#[derive(Debug, Clone)]
+pub struct VennLabelLayout {
+    pub x: f32,
+    pub y: f32,
+    pub label: TextBlock,
+    pub color: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct VennLayout {
+    pub title: Option<TextBlock>,
+    pub circles: Vec<VennCircleLayout>,
+    pub labels: Vec<VennLabelLayout>,
+    pub width: f32,
+    pub height: f32,
 }
 
 #[derive(Debug, Clone)]

@@ -1,0 +1,39 @@
+sequenceDiagram
+  participant C as Client
+  participant S as Server
+  participant Q as Queue
+  participant W as Worker
+  C->>S: Submit job
+  alt valid request
+    S->>Q: enqueue(job)
+    par async fanout
+      Q-->>W: deliver job
+      W->>W: process payload
+    and audit
+      Q--)S: audit event
+    end
+    S-->>C: 202 Accepted
+  else invalid request
+    S-->>C: 400 Bad Request
+  end
+  loop retry up to 3 times
+    W->>Q: ack
+    opt still failing
+      W->>Q: requeue with delay
+    end
+  end
+  critical payment
+    C->>S: Capture payment
+    option success
+      S-->>C: Receipt
+    option failure
+      S-->>C: Error
+    end
+  end
+  break cancelled
+    C->>S: Cancel job
+  end
+  rect rgb(255, 245, 230)
+    Note over C,S: Observability window
+    S->>S: emit metrics
+  end

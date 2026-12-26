@@ -84,23 +84,18 @@ pub(super) fn compute_quadrant_layout(
         .map(|t| t.width)
         .unwrap_or(0.0)
         .max(y_top.as_ref().map(|t| t.width).unwrap_or(0.0));
-    let y_axis_width = if y_axis_label_width > 0.0 {
-        y_axis_label_width + padding
-    } else {
-        padding
-    };
     let x_axis_height = x_left
         .as_ref()
         .map(|t| t.height + padding)
         .unwrap_or(padding);
 
-    let base_grid_x = y_axis_width + padding;
+    let axis_gap = theme.font_size * 2.2;
+    let base_grid_x = (y_axis_label_width + axis_gap + padding).max(padding * 2.0);
     let grid_y = title_height + padding;
 
     // Measure points before fixing the canvas bounds. QuadrantPointLayout has a
-    // single anchor shared by the marker and its label, so reserve any label
-    // overflow by translating/expanding the canvas rather than clamping that
-    // anchor and changing the point's data mapping.
+    // single anchor shared by the marker and its label, so reserve only the
+    // actual label overflow instead of a fixed blank margin on every side.
     let palette = quadrant_palette(theme);
     let measured_points: Vec<(f32, f32, TextBlock, String)> = graph
         .quadrant
@@ -115,18 +110,56 @@ pub(super) fn compute_quadrant_layout(
         })
         .collect();
 
-    let base_width = base_grid_x + grid_size + padding * 2.0;
-    let left_overflow = measured_points
+    let min_point_left = measured_points
         .iter()
-        .map(|(x, _, label, _)| (label.width / 2.0 - (base_grid_x + x * grid_size)).max(0.0))
-        .fold(0.0, f32::max);
+        .map(|(x, _, label, _)| base_grid_x + x * grid_size - label.width / 2.0)
+        .fold(f32::INFINITY, f32::min);
+    let left_overflow = if min_point_left.is_finite() {
+        (padding - min_point_left).max(0.0)
+    } else {
+        0.0
+    };
     let grid_x = base_grid_x + left_overflow;
-    let right_overflow = measured_points
+
+    let mut content_right = grid_x + grid_size;
+    for (x, _, label, _) in &measured_points {
+        content_right = content_right.max(grid_x + x * grid_size + label.width / 2.0);
+    }
+    if let Some(title) = &title {
+        content_right = content_right.max(grid_x + grid_size / 2.0 + title.width / 2.0);
+    }
+    if let Some(label) = &x_right {
+        content_right = content_right.max(grid_x + grid_size * 0.75 + label.width / 2.0);
+    }
+    // Dense point clouds need extra room for the collision-free label placement
+    // to fan labels out around the plot. Sparse charts stay compact.
+    let label_area: f32 = measured_points
         .iter()
-        .map(|(x, _, label, _)| {
-            (base_grid_x + x * grid_size + label.width / 2.0 - base_width).max(0.0)
-        })
-        .fold(0.0, f32::max);
+        .map(|(_, _, label, _)| label.width * label.height)
+        .sum();
+    let dense_margin = if label_area > grid_size * grid_size * 0.2 {
+        160.0
+    } else {
+        0.0
+    };
+    let width = content_right + padding + dense_margin;
+
+    let mut content_top = 0.0_f32;
+    let mut content_bottom = grid_y + grid_size + x_axis_height;
+    for (_, y, label, _) in &measured_points {
+        let py = grid_y + (1.0 - y) * grid_size;
+        content_top = content_top.min(py - label.height / 2.0);
+        content_bottom = content_bottom.max(py + label.height / 2.0);
+    }
+    if let Some(label) = &x_left {
+        content_bottom = content_bottom.max(grid_y + grid_size + 20.0 + label.height / 2.0);
+    }
+    if let Some(label) = &x_right {
+        content_bottom = content_bottom.max(grid_y + grid_size + 20.0 + label.height / 2.0);
+    }
+    let top_shift = (-content_top + padding * 0.5).max(0.0);
+    let grid_y = grid_y + top_shift;
+    let height = content_bottom + top_shift + padding + dense_margin;
 
     let points: Vec<QuadrantPointLayout> = measured_points
         .into_iter()
@@ -138,9 +171,6 @@ pub(super) fn compute_quadrant_layout(
         })
         .collect();
 
-    let width = base_width + left_overflow + right_overflow;
-    let height = grid_y + grid_size + x_axis_height + padding;
-
     Layout {
         kind: graph.kind,
         nodes: BTreeMap::new(),
@@ -150,7 +180,7 @@ pub(super) fn compute_quadrant_layout(
         height,
         diagram: DiagramData::Quadrant(QuadrantLayout {
             title,
-            title_y: title_height / 2.0,
+            title_y: title_height / 2.0 + top_shift,
             x_axis_left: x_left,
             x_axis_right: x_right,
             y_axis_bottom: y_bottom,

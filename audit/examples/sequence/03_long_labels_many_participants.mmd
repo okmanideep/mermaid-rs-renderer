@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber 10
+  participant Browser as Browser (Chrome / Safari)
+  participant CDN as Edge CDN
+  participant Gateway as API Gateway
+  participant Auth as Identity Provider
+  participant Orders as Order Service
+  participant Inventory as Inventory Service
+  participant Payments as Payment Provider
+  participant Events as Event Bus
+  Browser->>CDN: GET /app/checkout (cache miss)
+  CDN->>Gateway: forward request with trace headers
+  Gateway->>Auth: introspect access token and scopes
+  Auth-->>Gateway: subject=user-123, scopes=orders:write
+  Gateway->>Orders: Create order with very long idempotency key
+  Orders->>Inventory: Reserve all line items atomically
+  Inventory-->>Orders: Reservation confirmed
+  Orders->>Payments: Authorize payment using saved card
+  Payments-->>Orders: Authorization approved
+  Orders->>Events: Publish OrderCreated event
+  Orders-->>Gateway: Order accepted
+  Gateway-->>Browser: 201 Created with Location header
+  Note over Browser,Payments: Long end-to-end checkout trace spanning many services

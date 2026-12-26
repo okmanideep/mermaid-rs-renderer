@@ -1,0 +1,20 @@
+---
+title: Advanced flowchart syntax
+config:
+  flowchart:
+    curve: basis
+---
+flowchart LR
+  accTitle: Deployment pipeline
+  accDescr {
+    Covers multiline labels, new shape syntax,
+    class statements and click links.
+  }
+  A["One line
+     and a second line"] --> B[Deploy]
+  B@{ shape: rounded, label: "Release gate" }
+  B --> C@{ shape: hexagon, label: "Production" }
+  classDef release fill:#d7f5dd,stroke:#2e9e4f,color:#14532d
+  class B,C release
+  click B "https://example.com/deploy" "Run deployment"
+  C -->|"quoted edge label"| D([Done])
