@@ -1,0 +1,10 @@
+gitGraph
+  commit id:"base-commit-with-long-id" msg:"Prepare repository structure and baseline tooling"
+  branch feature/very-long-branch-name-for-checkout-testing order:2
+  checkout feature/very-long-branch-name-for-checkout-testing
+  commit id:"1111111" msg:"Implement a deliberately long commit message to test label width and lane spacing"
+  commit id:"2222222" msg:"Add integration coverage for the new workflow"
+  checkout main
+  commit id:"3333333" msg:"Update deployment configuration"
+  merge feature/very-long-branch-name-for-checkout-testing tag:"release-candidate-2026-03-01"
+  commit id:"4444444" msg:"Finalize release notes"

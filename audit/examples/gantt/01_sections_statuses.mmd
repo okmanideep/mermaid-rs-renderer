@@ -1,0 +1,19 @@
+gantt
+  title Product Launch Plan
+  dateFormat YYYY-MM-DD
+  axisFormat %m/%d
+  excludes weekends
+  todayMarker on
+  section Discovery
+    Interview customers            :done, disc1, 2026-01-05, 10d
+    Define scope                  :done, disc2, after disc1, 5d
+    Scope sign-off               :milestone, m1, after disc2, 0d
+  section Build
+    Backend API                   :active, api, after disc2, 20d
+    Web UI                        :active, ui, after disc2, 24d
+    Database migration            :crit, db, after disc2, 8d
+    Integration                   :int, after api, 10d
+  section Launch
+    Security review               :after int, 6d
+    Staging deploy                :stage, after int, 3d
+    Production go-live            :milestone, m2, after stage, 0d

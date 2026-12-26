@@ -1,0 +1,25 @@
+gitGraph
+  commit id:"root"
+  branch develop
+  checkout develop
+  commit id:"dev-1"
+  branch feature/search
+  checkout feature/search
+  commit id:"search-1"
+  commit id:"search-2" type: HIGHLIGHT
+  checkout develop
+  merge feature/search
+  branch feature/billing
+  checkout feature/billing
+  commit id:"bill-1"
+  commit id:"bill-2"
+  checkout develop
+  merge feature/billing tag:"billing-beta"
+  checkout main
+  commit id:"main-1"
+  merge develop tag:"rc-1"
+  branch release/1.0 order:1
+  checkout release/1.0
+  commit id:"rc-fix" type: REVERSE
+  checkout main
+  merge release/1.0 tag:"v1.0.0"

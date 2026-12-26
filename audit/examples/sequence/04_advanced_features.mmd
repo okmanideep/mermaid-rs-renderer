@@ -1,0 +1,16 @@
+sequenceDiagram
+  autonumber 100 5
+  participant Client
+  create participant Worker
+  Client->>Worker: start job
+  link Worker: Dashboard @ https://example.com/worker
+  note right of Client: queued locally
+  Worker-->>Client: accepted
+  Client-)Worker: async nudge
+  par_over pipelined work
+    Worker->>Worker: compute
+  and input
+    Client-->>Worker: heartbeats
+  end
+  destroy Worker
+  Client->>Client: finish

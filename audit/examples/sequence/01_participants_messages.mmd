@@ -1,0 +1,26 @@
+sequenceDiagram
+  autonumber
+  actor User
+  participant U as User Agent
+  participant API as API Gateway
+  participant Auth as Auth Service
+  participant DB as Database
+  box rgb(230,240,255) Backend
+    participant API
+    participant Auth
+    participant DB
+  end
+  User->>U: Open checkout
+  U->>API: POST /checkout
+  API-)Auth: Validate token
+  Auth-->>API: Token valid
+  API->>DB: Create order
+  DB-->>API: Order id
+  API-->>U: 201 Created
+  Note over API,DB: Order is persisted before response
+  User->>API: Pay order
+  API->>Auth: Check permission
+  activate Auth
+  Auth-->>API: Allowed
+  deactivate Auth
+  API-->>User: Payment accepted

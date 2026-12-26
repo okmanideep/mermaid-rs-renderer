@@ -1,0 +1,23 @@
+flowchart TD
+  subgraph Ingest
+    SRC1[Webhook] --> ROUTER{Router}
+    SRC2[Batch file] --> ROUTER
+    SRC3[Partner API] --> ROUTER
+  end
+  ROUTER -->|a| P1[Parse A]
+  ROUTER -->|b| P2[Parse B]
+  ROUTER -->|c| P3[Parse C]
+  ROUTER -->|d| P4[Parse D]
+  P1 --> V[Validate]
+  P2 --> V
+  P3 --> V
+  P4 --> V
+  V -->|ok| ENRICH[Enrich]
+  V -->|bad| DLQ[Dead letter queue]
+  ENRICH -->|region EU| STORE1[(EU store)]
+  ENRICH -->|region US| STORE2[(US store)]
+  ENRICH -->|region APAC| STORE3[(APAC store)]
+  STORE1 --> REPORT[Reporting]
+  STORE2 --> REPORT
+  STORE3 --> REPORT
+  REPORT -->|failure feedback| ROUTER

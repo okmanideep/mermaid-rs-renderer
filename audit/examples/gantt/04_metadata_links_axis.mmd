@@ -1,0 +1,24 @@
+gantt
+  accTitle: Release readiness
+  accDescr {
+    Exercises axis/tick configuration, click links,
+    inclusive end dates and weekend exclusion.
+  }
+  title Release Readiness
+  dateFormat YYYY-MM-DD
+  axisFormat %b %d
+  tickInterval 1week
+  excludes weekends
+  includes 2026-05-01
+  topAxis
+  inclusiveEndDates
+  todayMarker stroke-width:3px,stroke:#c99700
+  click a1 href "https://example.com/plan"
+  section Preparation
+    Freeze scope                :done, a1, 2026-04-20, 3d
+    Draft runbook               :active, a2, after a1, 4d
+    Review runbook              :crit, a3, after a2, 2d
+  section Rollout
+    Canary deploy               :a4, 2026-05-04, 2d
+    Monitor canary              :a5, after a4, 3d
+    Full rollout                :milestone, a6, after a5, 0d

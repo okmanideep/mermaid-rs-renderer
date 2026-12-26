@@ -140,6 +140,12 @@ fn format_gantt_date(days: i32) -> String {
     format!("{:04}-{:02}-{:02}", year, month, day)
 }
 
+fn measure_gantt_label(text: &str, theme: &Theme, config: &LayoutConfig) -> TextBlock {
+    let mut wide = config.clone();
+    wide.max_label_width_chars = 10000;
+    measure_label(text, theme, &wide)
+}
+
 pub(super) fn compute_gantt_layout(graph: &Graph, theme: &Theme, config: &LayoutConfig) -> Layout {
     let padding = theme.font_size * 1.25;
     let row_height = (theme.font_size * 1.5).max(theme.font_size + 8.0);
@@ -149,16 +155,16 @@ pub(super) fn compute_gantt_layout(graph: &Graph, theme: &Theme, config: &Layout
     let title = graph
         .gantt_title
         .as_ref()
-        .map(|t| measure_label(t, theme, config));
+        .map(|t| measure_gantt_label(t, theme, config));
     let title_height = title.as_ref().map(|t| t.height + padding).unwrap_or(0.0);
 
     let mut task_label_width = 0.0_f32;
     let mut section_label_width = 0.0_f32;
     for task in &graph.gantt_tasks {
-        let label = measure_label(&task.label, theme, config);
+        let label = measure_gantt_label(&task.label, theme, config);
         task_label_width = task_label_width.max(label.width);
         if let Some(section) = task.section.as_ref() {
-            let section_label = measure_label(section, theme, config);
+            let section_label = measure_gantt_label(section, theme, config);
             section_label_width = section_label_width.max(section_label.width);
         }
     }
@@ -189,7 +195,7 @@ pub(super) fn compute_gantt_layout(graph: &Graph, theme: &Theme, config: &Layout
     let has_dates = origin.is_some();
 
     let mut timing: HashMap<String, (f32, f32)> = HashMap::new();
-    let mut cursor = 0.0_f32;
+    let mut cursor = origin.unwrap_or(0.0);
     let mut time_start = f32::MAX;
     let mut time_end = f32::MIN;
 
@@ -210,12 +216,21 @@ pub(super) fn compute_gantt_layout(graph: &Graph, theme: &Theme, config: &Layout
         let mut start = parsed_starts.get(&task.id).copied();
         if start.is_none()
             && let Some(after_id) = task.after.as_deref()
-            && let Some((_, end)) = timing.get(after_id)
         {
-            start = Some(*end);
+            if let Some((_, end)) = timing.get(after_id) {
+                start = Some(*end);
+            } else {
+                let lower = after_id.to_ascii_lowercase();
+                if let Some((_, end)) = timing
+                    .iter()
+                    .find(|(id, _)| id.eq_ignore_ascii_case(&lower))
+                    .map(|(_, v)| v)
+                {
+                    start = Some(*end);
+                }
+            }
         }
-        let fallback_base = origin.unwrap_or(0.0);
-        let start = start.unwrap_or(fallback_base + cursor);
+        let start = start.unwrap_or(cursor);
         let end = start + duration;
         timing.insert(task.id.clone(), (start, end));
         cursor = cursor.max(end + 0.5);
@@ -266,8 +281,8 @@ pub(super) fn compute_gantt_layout(graph: &Graph, theme: &Theme, config: &Layout
     let mut tasks: Vec<GanttTaskLayout> = Vec::new();
     let mut y = chart_y;
 
-    // Compact mode: pack non-overlapping tasks into the same row.
-    // Each lane is y_position, end_time
+    // Compact mode: pack non-overlapping (bar + label) tasks into the same row.
+    // Each lane is (y_position, occupied_right_x).
     let mut lanes: Vec<(f32, f32)> = Vec::new();
 
     for (idx, (label, start, duration, status, section)) in computed.iter().enumerate() {
@@ -284,7 +299,7 @@ pub(super) fn compute_gantt_layout(graph: &Graph, theme: &Theme, config: &Layout
                     .unwrap_or_else(|| palette[idx % palette.len()].clone());
                 let band_color = shift_color(&base_color, 20.0, 92.0, 0.7);
                 sections.push(GanttSectionLayout {
-                    label: measure_label(sec, theme, config),
+                    label: measure_gantt_label(sec, theme, config),
                     y,
                     height: 0.0,
                     color: base_color,
@@ -316,15 +331,29 @@ pub(super) fn compute_gantt_layout(graph: &Graph, theme: &Theme, config: &Layout
         };
         let color = gantt_task_color(*status, &base_color, &palette[0]);
 
-        let task_end = start + duration;
+        let label_block = measure_gantt_label(label, theme, config);
+        let label_w = label_block.width;
+        let label_gap = theme.font_size * 0.4;
+        let occupied_right = if compact {
+            if matches!(status, Some(crate::ir::GanttStatus::Milestone)) {
+                bar_x + row_height * 0.6 + label_gap + label_w
+            } else {
+                (bar_x + bar_width).max(bar_x + label_gap + label_w)
+            }
+        } else {
+            bar_x + bar_width
+        };
         let task_y = if compact {
-            if let Some(lane) = lanes.iter_mut().find(|(_, end)| *start >= *end) {
+            if let Some(lane) = lanes
+                .iter_mut()
+                .find(|(_, end)| bar_x >= *end + label_gap)
+            {
                 let ly = lane.0;
-                lane.1 = task_end;
+                lane.1 = lane.1.max(occupied_right);
                 ly
             } else {
                 let ly = y;
-                lanes.push((ly, task_end));
+                lanes.push((ly, occupied_right));
                 y += row_height;
                 ly
             }
@@ -335,7 +364,7 @@ pub(super) fn compute_gantt_layout(graph: &Graph, theme: &Theme, config: &Layout
         };
 
         tasks.push(GanttTaskLayout {
-            label: measure_label(label, theme, config),
+            label: label_block,
             x: bar_x,
             y: task_y,
             width: bar_width,

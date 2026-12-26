@@ -22,6 +22,8 @@ mod subgraphs;
 mod text;
 mod timeline;
 mod treemap;
+mod treeview;
+mod venn;
 pub(crate) mod types;
 mod xychart;
 use architecture::*;
@@ -52,6 +54,8 @@ use subgraphs::*;
 use text::*;
 use timeline::*;
 use treemap::*;
+use treeview::*;
+use venn::*;
 pub use types::*;
 use xychart::*;
 
@@ -204,6 +208,8 @@ pub fn compute_layout_with_metrics(
         crate::ir::DiagramKind::GitGraph => compute_gitgraph_layout(graph, theme, config),
         crate::ir::DiagramKind::C4 => compute_c4_layout(graph, config),
         crate::ir::DiagramKind::Mindmap => compute_mindmap_layout(graph, theme, config),
+        crate::ir::DiagramKind::TreeView => compute_treeview_layout(graph, theme, config),
+        crate::ir::DiagramKind::Venn => compute_venn_layout(graph, theme, config),
         crate::ir::DiagramKind::XYChart => compute_xychart_layout(graph, theme, config),
         crate::ir::DiagramKind::Timeline => compute_timeline_layout(graph, theme, config),
         crate::ir::DiagramKind::Journey => compute_journey_layout(graph, theme, config),
@@ -216,6 +222,13 @@ pub fn compute_layout_with_metrics(
             compute_flowchart_layout(graph, theme, config, Some(&mut stage_metrics))
         }
     };
+
+    if matches!(
+        layout.kind,
+        crate::ir::DiagramKind::Flowchart | crate::ir::DiagramKind::Treemap
+    ) {
+        prepend_graph_title(&mut layout, graph.title.as_deref(), theme, config);
+    }
 
     apply_preferred_aspect_ratio_layout(&mut layout, config);
 
@@ -238,6 +251,80 @@ pub fn compute_layout_with_metrics(
     }
 
     (layout, stage_metrics)
+}
+
+fn prepend_graph_title(
+    layout: &mut Layout,
+    title: Option<&str>,
+    theme: &Theme,
+    config: &LayoutConfig,
+) {
+    let Some(text) = title.map(str::trim).filter(|t| !t.is_empty()) else {
+        return;
+    };
+    let block = measure_label(text, theme, config);
+    let pad = 10.0_f32;
+    let band_h = block.height + pad * 2.0;
+    let width = layout.width.max(block.width + pad * 2.0);
+    for node in layout.nodes.values_mut() {
+        node.y += band_h;
+    }
+    for edge in &mut layout.edges {
+        for point in &mut edge.points {
+            point.1 += band_h;
+        }
+        if let Some((_, y)) = edge.label_anchor {
+            edge.label_anchor = Some((edge.label_anchor.unwrap().0, y + band_h));
+        }
+        if let Some((_, y)) = edge.start_label_anchor {
+            edge.start_label_anchor = Some((edge.start_label_anchor.unwrap().0, y + band_h));
+        }
+        if let Some((_, y)) = edge.end_label_anchor {
+            edge.end_label_anchor = Some((edge.end_label_anchor.unwrap().0, y + band_h));
+        }
+    }
+    for subgraph in &mut layout.subgraphs {
+        subgraph.y += band_h;
+    }
+    if let DiagramData::Graph { state_notes } = &mut layout.diagram {
+        for note in state_notes {
+            note.y += band_h;
+        }
+    }
+    if let DiagramData::Treemap(treemap) = &mut layout.diagram {
+        for box_layout in &mut treemap.boxes {
+            box_layout.y += band_h;
+        }
+        for text in &mut treemap.texts {
+            text.y += band_h;
+        }
+    }
+    let style = crate::ir::NodeStyle {
+        fill: Some("none".to_string()),
+        stroke: Some("none".to_string()),
+        stroke_width: Some(0.0),
+        text_color: Some(theme.primary_text_color.clone()),
+        ..Default::default()
+    };
+    layout.nodes.insert(
+        "__diagram_title__".to_string(),
+        NodeLayout {
+            id: "__diagram_title__".to_string(),
+            x: (width - block.width) / 2.0,
+            y: pad,
+            width: block.width.max(1.0),
+            height: block.height.max(1.0),
+            label: block,
+            shape: crate::ir::NodeShape::Rectangle,
+            style,
+            link: None,
+            anchor_subgraph: None,
+            hidden: false,
+            icon: None,
+        },
+    );
+    layout.width = width;
+    layout.height += band_h;
 }
 
 fn normalize_graph_for_layout(graph: &Graph) -> Cow<'_, Graph> {

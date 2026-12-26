@@ -143,7 +143,7 @@ impl Default for MindmapConfig {
         Self {
             use_max_width: true,
             padding: 9.853,
-            max_node_width: 200.0,
+            max_node_width: 120.0,
             layout_algorithm: "cose-bilkent".to_string(),
             node_spacing: 50.0,
             rank_spacing: 50.0,
@@ -2088,7 +2088,7 @@ pub fn load_config_with_theme(
             config.layout.mindmap.padding = v;
         }
         if let Some(v) = mm.max_node_width {
-            config.layout.mindmap.max_node_width = v;
+            config.layout.mindmap.max_node_width = v.clamp(120.0, 1200.0);
         }
         if let Some(v) = mm.layout_algorithm {
             config.layout.mindmap.layout_algorithm = v;

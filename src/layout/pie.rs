@@ -1,4 +1,3 @@
-use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 
 use crate::config::LayoutConfig;
@@ -91,13 +90,12 @@ pub(super) fn compute_pie_layout(graph: &Graph, theme: &Theme, config: &LayoutCo
 
     #[derive(Clone)]
     struct PieDatum {
-        index: usize,
         label: String,
         value: f32,
     }
 
     let mut filtered: Vec<PieDatum> = Vec::new();
-    for (idx, slice) in graph.pie_slices.iter().enumerate() {
+    for slice in graph.pie_slices.iter() {
         let value = if use_equal_fallback {
             1.0
         } else {
@@ -110,18 +108,12 @@ pub(super) fn compute_pie_layout(graph: &Graph, theme: &Theme, config: &LayoutCo
         };
         if percent >= pie_cfg.min_percent {
             filtered.push(PieDatum {
-                index: idx,
                 label: slice.label.clone(),
                 value,
             });
         }
     }
-    filtered.sort_by(|a, b| {
-        b.value
-            .partial_cmp(&a.value)
-            .unwrap_or(Ordering::Equal)
-            .then_with(|| a.index.cmp(&b.index))
-    });
+    // Preserve source declaration order (and therefore palette order).
 
     let mut color_map: HashMap<String, String> = HashMap::new();
     let mut color_index: usize = 0;

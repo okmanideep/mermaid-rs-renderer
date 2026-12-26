@@ -1,0 +1,1706 @@
+sha,date,subject,confidence
+810e2f8e0,2024-06-27,init venn diagram,0.68
+216e4e9a6,2025-12-17,Add EBNF/Railroad diagram support to Mermaid,0.62
+caaf9fa6b,2025-12-17,Add support railroad diagrams,0.8
+3ee294a47,2025-12-21,Fix overflow issue on live editor,0.16
+7d8d4949d,2025-12-21,Bump venn.js,0.2
+b140d4d72,2025-12-21,add text nodes,0.78
+b150b68e4,2025-12-21,add text nodes,0.8
+474227c11,2025-12-22,Use default color in intersection to support both light theme and dark theme,1
+019aae7df,2025-12-27,Fix styling of text without label,1
+834b0be12,2025-12-27,Differentiate single set and union,0.88
+8eae61f17,2025-12-27,fix color,1
+f852e9c56,2025-12-27,Auto-wrapping text,1
+62ef5b832,2025-12-28,Add vertical timeline,0.9
+91a7e1694,2025-12-28,feat(sankey): add Apple-style interactive Sankey demo,0.26
+ac21486e8,2025-12-28,feat(sankey): add interactive collapse/expand with auto-zoom animation,0.88
+acce4db7a,2025-12-28,feat: Add Ishikawa diagram,0.96
+f15f74017,2025-12-28,More offset when two text nodes,1
+c1f116d36,2025-12-31,fix: Render gantt vertical markers without affecting row layout or chart height on-behalf-of: @Mermaid-Chart <hello@mermaidchart.com>,1
+aac86f7de,2026-01-06,fix: edge label rendering for ER and requirement diagrams when flowchart: { htmlLabels: false } on-behalf-of: @Mermaid-Chart <hello@mermaidchart.com>,1
+d31993fe2,2026-01-06,"fix: pie: Don't sort, keep order.  Keep color order constant.",1
+e0c21923b,2026-01-06,fix(dagre-wrapper): align createLabel with rendering-elements implementation on-behalf-of: @Mermaid-Chart <hello@mermaidchart.com>,0.92
+3afe80d55,2026-01-09,refactor(createLabel): simplify row handling and class assignment logic on-behalf-of: @Mermaid-Chart <hello@mermaidchart.com>,0.16
+f160d0f9a,2026-01-13,fix: improve anchor node handling for clusters with external connections on-behalf-of: @Mermaid-Chart <hello@mermaidchart.com>,0.96
+3d3868a2b,2026-01-14,fix: enhance architecture value converter to preserve quotes and apostrophes in titles on-behalf-of: @Mermaid-Chart <hello@mermaidchart.com>,0.42
+4eece2a54,2026-01-15,fix: correct config path for HTML labels in labelHelper function on-behalf-of: @Mermaid-Chart <hello@mermaidchart.com>,0.94
+7eed6a1c3,2026-01-15,fix: change `createLabel` to call `createText`,0.64
+7d9824aa7,2026-01-16,refactor: allow passing width: ∞ to createText,0.56
+c97afdaa3,2026-01-16,fix: revert the changes in erBox on-behalf-of: @Mermaid-Chart <hello@mermaidchart.com>,0.86
+4f12cb930,2026-01-19,refactor: update class selection for title and row in createText; trim whitespace in nonMarkdownToLines; simplify title assignment in rectWithTitle on-behalf-of: @Mermaid-Chart <hello@mermaidchart.com>,0.9
+1c08ca607,2026-02-06,sample of what I want to see change,0.08
+0237f555e,2026-02-14,reverse the rendering order of upper bones so it matches to the order in text (WYSIWYG),1
+232466dd5,2026-02-14,fix: prevent long pie chart titles from being clipped,1
+9bd3a452a,2026-02-14,fix: align branch label background with text for multi-line labels in LR GitGraph,1
+e73db0f9b,2026-02-14,fix: make treemap title and labels theme-aware for dark background readability,1
+90324df76,2026-02-15,fix: preserve original arrow types when splitting labeled edges,0.98
+017076cd9,2026-02-18,Follow the Flowchart-like label and style syntax,0.04
+3d24c5648,2026-02-18,Make viewbox size configurable,0.94
+4e1cdf686,2026-02-18,add handDrawn look support,1
+82b7b34d7,2026-02-18,add theme support,0.98
+aefc970a7,2026-02-18,Fix padding support,0.96
+d022a495c,2026-02-18,handDrawn support,0.98
+e7d1fa438,2026-02-18,Demo forest theme,0.88
+9090cb460,2026-02-21,fix: use diagramId instead of undefined id in insertEdge edge markers,0.28
+00d60b0ef,2026-02-23,fix architecture rendering,0.96
+7e02bbcfb,2026-02-27,fix(gitGraph): narrow BT fix to only the actual bug,0.98
+981a62e4e,2026-02-27,fix(gitGraph): correct BT orientation arc sweep flags in drawArrow(),1
+38bee0570,2026-02-28,fix(flowchart): use rounded right-angle edges instead of smooth curves (#7213),1
+eab131cb0,2026-02-28,fix(edges): resolve curve type from config for all diagram types,1
+84d37438d,2026-03-01,fix(edges): restore fixCorners for non-rounded curve types,1
+9518d7b80,2026-03-01,fix: use per-row heights in block diagram y-positioning,1
+08ef1ba47,2026-03-02,fix: support classDef styling inside composite states,0.96
+11081847b,2026-03-02,refactor: `decodeEntities` if `htmlLabels: false`,0.76
+4cd3fffca,2026-03-02,fix(gantt): decouple pie text colors from taskTextDarkColor in dark theme,1
+57b70b3ac,2026-03-02,fix: prevent escaping `<` and `&` when `htmlLabels: false`,0.94
+976706692,2026-03-02,refactor: handle `node.padding==undefined`,0.88
+b0f9d5b3a,2026-03-02,fix(gantt): derive taskTextDarkColor from doneTaskBkgColor in dark theme,1
+f1e3b1216,2026-03-02,fix(architecture): scope cytoscape label mapping to edges with labels,0.96
+2a6f80af0,2026-03-03,fix: use `<<` for requirement edge labels,0.42
+344963791,2026-03-04,handle string fontSize correctly,0.96
+88cdd3dc0,2026-03-04,fix(sankey): address PR review feedback,0.14
+0d5e35aed,2026-03-05,fix(elk): scope rounded edge curve to ELK layout only (#7454),1
+64d453097,2026-03-05,issue 1331 - draw children under same g,0.62
+981fbb8bd,2026-03-06,fix(gantt): restore readable outside-text for done tasks in dark mode (#7456),1
+a60e615bc,2026-03-06,Fix: ER diagram edge label positioning (#7453),1
+ec5036f5f,2026-03-06,feat(architecture): add `randomize` option for architecture diagrams layout,0.98
+e7aca8c8a,2026-03-07,"support customising text colour and line colour separately - still need to check docs and e2e for this, but not theming",1
+f09c217d6,2026-03-08,add theme support for data label colour in xy chart,1
+b69ea491a,2026-03-10,rework: use viewBox expansion for wide titles instead of group shifting,1
+e7bfa799d,2026-03-12,fix(ishikawa): preserve cause hierarchy when effect is indented more than causes,0.64
+e9b0f34d8,2026-03-12,fix: prevent unbalanced CSS styles in classDefs,0.64
+32d36a744,2026-03-16,"fix(wardley): pipeline link resolution, theme integration, and type safety",0.94
+3638f5f83,2026-03-19,fix(eventmodeling): call populateCommonDb to enable accessibility and titles,0.08
+8e6c0b560,2026-03-19,fix(eventmodeling): expose colors as theme variables and fix arrow marker ID,1
+9ad8dde6d,2026-03-19,feat: add Event Modeling diagram,0.76
+cf0c4f506,2026-03-19,fix(eventmodeling): use proper config values for setupGraphViewbox,0.98
+039abbf76,2026-03-20,adjust spacing,0.48
+077957d2c,2026-03-20,feat(sankey): add Apple-style rendering with smart labels and custom node colors,1
+37ff937f1,2026-03-20,fix: create CSS styles using the CSSOM,0.06
+c947c27e1,2026-03-20,fix(sankey): handle undefined node.value in findCentralNodeLayer,0.48
+e63ec40c7,2026-03-21,flowchart: add datastore shape,1
+04234d9f4,2026-03-25,fix: ensure block arrow spans multiple columns when width in columns is set,1
+b4d0442dd,2026-03-25,"feat(treeView): add file tree enhancements  icons, bare labels, annotations, highlights",1
+1c6ba873c,2026-03-26,fix(cynefin): fix item badge colors and arrow rendering,1
+7463c3c6d,2026-03-26,feat(cynefin): add Cynefin framework diagram type,0.9
+bd732f103,2026-03-26,feat(treeView): add icon(none) suppression and showIcons config option,0.98
+e9d4c110f,2026-03-26,Merge pull request #7501 from mermaid-js/feature/neo-look-base,0.96
+b707bb320,2026-03-27,"fix: replace LLM-generated icons with MDI paths, fix viewBox and lockfile",0.98
+b804f7e51,2026-03-27,fix: correct extension marker dimensions for mobile/iOS rendering,0.98
+13b98a47c,2026-03-28,fix handDrawn look,1
+b9074fca0,2026-03-28,feat(xychart): add per-point text labels for line charts,1
+9dde184de,2026-03-31,"fix(eventmodeling): address PR retest feedback - themes, wrapLabel, relation stroke",1
+a8c1f581f,2026-04-02,fix: use xlink:href for SVG icon references in treeView renderer,0.94
+fedf70cc3,2026-04-04,fix(class): Self-referential class multiplicity labels rendered multiple times,1
+167178e4c,2026-04-05,fix(class): Keep relationship title on self-referential edges,1
+1f98db8e3,2026-04-07,fix(class): avoid duplicate labels on self-referential edges,1
+1ab880dba,2026-04-08,fix(sequence): let CSS class control sectionTitle font-weight,1
+1bb10bf15,2026-04-08,fix(sequence): use labelText class for alt/else section titles,1
+2343e3849,2026-04-08,fix(sequence): add label box background for alt/else section titles,1
+2b0f82b54,2026-04-08,fix: try using `replaceSync` to parse `themeCSS`,0.08
+a6da3ff63,2026-04-08,fix(block-beta): normalize width before comparison in getMaxChildSize,0.98
+ce743ee4c,2026-04-08,revert: remove font-weight bold from sectionTitle,1
+f448d7f91,2026-04-08,fix(sequence): add font-weight bold to sectionTitle class,1
+f731df853,2026-04-08,fix(sequence): add sectionTitle CSS class for alt/else section labels,1
+633542178,2026-04-10,feat: add nested namespace support for class diagrams,0.68
+a44462db2,2026-04-10,Improve railroad theme config and sanitization,0.96
+ba3daef40,2026-04-10,fix: skip namespacing CSSKeyframeRule,0.1
+ea1c48f53,2026-04-10,fix(cynefin): address review feedback (#7535),0.64
+ac9f2fce8,2026-04-11,fix: use short name as label for nested namespaces,1
+e002c7af6,2026-04-11,feat: support custom labels on namespaces,0.96
+706df0032,2026-04-12,"fix(xychart): sanitize point labels, document bar label scope",0.26
+c671c968e,2026-04-13,Fix hardcoded 800px width estimate in renderDiagram,1
+011270fff,2026-04-15,fix: architecture-diagram-should-render-a-deterministic-layout-for-a-complex-deeply-nested-diagram.png,0.06
+92da5d94b,2026-04-15,fix: architecture-diagram-should-render-a-deterministic-layout-for-a-complex-deeply-nested-diagram.png,0.02
+f2a43fc7a,2026-04-15,fix: architecture-diagram-should-render-a-deterministic-layout-for-a-complex-deeply-nested-diagram.png,0.06
+32c257e42,2026-04-16,fix(eventmodeling): avoid shipping pre-release screen terminology,0.28
+8a5dc9570,2026-04-16,fix(cynefin): address round 2 review feedback,0.64
+f599ef478,2026-04-16,"address review: theme highlight colors, cssClass match, indent type, sanitizeText, docs",0.98
+700a6925c,2026-04-17,feat: add hierarchicalNamespaces config option for compact rendering,0.98
+9a1be687c,2026-04-18,fix(sequence): handle negative message width on right-to-left arrows when using messageAlign,1
+c49c1c6ba,2026-04-18,fix(block): render dynamic edge styles instead of hardcoded classes,1
+5ab469382,2026-04-20,fix(tidy-tree): keep mindmap edges connected to a non-circular root,0.94
+45a949817,2026-04-22,"fix: improve zenuml print rendering, sizing, and syntax resilience",0.98
+2fc929bc0,2026-04-23,fix: Popup colors,0.98
+4b8c9d15e,2026-04-25,fix missing label,0.92
+88dfb9bc6,2026-04-25,fix(venn): auto-inject pairwise subsets for set unions in renderer,0.98
+415af354c,2026-04-26,fix(flowchart): respect direction for subgraphs with external connections by creating virtual subgraph (fixes #4648),0.98
+cdeedd12a,2026-04-26,fix(flowchart): normalize TD to TB for subgraph direction (fixes #4648),0.98
+cc750896b,2026-04-27,fix(block): use current config for label sanitization,0.84
+e4c206c00,2026-05-01,fix(flowchart): add dagre-d3-es patch and fix mermaid-graphlib predicates,0.76
+a114d47b7,2026-05-02,fix(state): only propagate dir to nodeData when explicitly set by user,0.86
+a3130c785,2026-05-02,fix(flowchart): rebind cross-boundary edges in copy() to prevent orphan nodes,0.74
+a819c8bf7,2026-05-02,"fix(flowchart,state): use explicitDir flag instead of dir to gate Branch 1",0.76
+ae4e5a609,2026-05-05,feat(architecture): expose fcose layout knobs via config,0.84
+cdb6910b4,2026-05-05,feat(architecture): add `align row|column` directive for declarative layout,0.98
+30bf5f261,2026-05-06,fix(dagre): merge self-loop layout segments before rendering,1
+87d236116,2026-05-06,Extract swimlane endpoint clipping,0.22
+889fe1c54,2026-05-06,#2028 Add swimlanes layout algorithm (draft),0.98
+d54425d08,2026-05-06,fix(dagre): scope self-loop path merging to flowcharts,0.98
+e2e518a8a,2026-05-06,fix(elk): propagate mergeEdges config to subgraphs,0.92
+fc6ce97dd,2026-05-06,fix(flowchart): address PR review round-2 blockers and important issues,0.16
+1c8bcb40d,2026-05-07,Add legends to XY charts,1
+86f7f44b5,2026-05-07,fix(swimlanes): harden post-processing geometry,0.98
+ba28ed747,2026-05-07,fix(dagre): apply self-loop path merging to state diagrams,1
+c21234b4f,2026-05-07,fix(dagre): render flowchart self-loops as single paths,1
+c9ce128d3,2026-05-07,fix: remove dead dagre patch and fix explicitDir false-positive with inheritDir,0.5
+e0d7e325f,2026-05-07,"fix: preserve raw dir value on subGraph, normalize TD→TB only at dagre-consumption point",0.68
+e7da5a018,2026-05-07,Improve LR swimlane branch placement,1
+1502f32f3,2026-05-08,fix(wardley): fix unnecessary sanitization of text,0.82
+18f8b4c5b,2026-05-08,fix: revert endEdgeLabelLeft/endEdgeLabelRight change,0.84
+1d3f52150,2026-05-08,fix: stabilize railroad choice exits,0.98
+3e354925e,2026-05-08,fix: set viewBox for railroad diagrams,1
+53254c7ae,2026-05-08,fix: align railroad rule markers,1
+91e9d5457,2026-05-08,Remove legacy swimlane orthogonal router,0.5
+9c846dd83,2026-05-08,fix: connect centered railroad choices,1
+d489080b8,2026-05-08,Improve swimlane direction handling,0.96
+dc8817d7e,2026-05-08,fix: orient railroad corner arcs,1
+a13baa9c9,2026-05-10,fix: read block padding and sanitize config at call time instead of module load,0.86
+3d0011b62,2026-05-11,fix: replace remaining 'rect' type literals with 'square' in layout spec,0.14
+633c261da,2026-05-12,fix(architecture): make fcose layout deterministic via architecture.seed,0.94
+d2194c842,2026-05-12,fix(cynefin): make boundary waviness deterministic via cynefin.seed,0.98
+7962375d7,2026-05-13,feat: pie chart - config for inner hole and legend,1
+0d40953d6,2026-05-14,feat: pie chart - config to set legend position,1
+2c17b7102,2026-05-14,fix(architecture): address PR feedback on align directive,0.58
+06a32b74f,2026-05-15,fix(sequence): address review feedback for rect backgrounds,0.98
+94899a0f4,2026-05-15,fix(sequence): add theme-aware fallback for rect backgrounds,1
+ffbe99193,2026-05-15,feat: pie chart - enable highlight slice on hover,0.98
+3064af8d0,2026-05-16,fix test and bug in legend position,0.98
+3d2a3f862,2026-05-18,fix(class): support styling and callbacks for generic classes (#1),0.66
+e53640e6d,2026-05-18,fix(sequence): add rect background theme support across themes,1
+37f2e36fa,2026-05-22,feat(gantt): support multiple excludes and includes lines (#6270),0.6
+8a9520a23,2026-05-22,Address XY chart legend review feedback,0.92
+f443c924a,2026-05-22,feature: enable rotate label on x axis,1
+6b1402236,2026-05-26,fix(radar): align axis labels based on angular position to prevent clipping,1
+8dcdce40e,2026-05-26,fix(xychart): truncate plot data to match x-axis category count,0.9
+ea55b31bc,2026-05-27,"feat(erDiagram): add subgraph support Adds subgraph support to ER diagrams, allowing grouping of entities into logical domains.",0.92
+2175437ae,2026-05-28,Remove fake swimlane cycle heuristics,0.9
+41c085b25,2026-05-28,Share LR title band size,0.2
+436ed3d37,2026-05-28,Always straighten swimlane dummy chains,0.98
+4ef41b98f,2026-05-28,Remove stale raykov label cap special case,0.88
+4f29b6304,2026-05-28,Fix swimlane ordering recipe,0.96
+532a83379,2026-05-28,Share swimlane router crossing conflict handling,0.14
+5e18a5808,2026-05-28,Add swimlanes as standalone diagram type,0.9
+648c61f5f,2026-05-28,Return swimlane edge label layout directly,0.5
+96b5a4401,2026-05-28,Reduce shared-track nudging surface,0.3
+f3e98fe2f,2026-05-28,Skip redundant swimlane layer gap zeros,0.7
+3b13de931,2026-05-29,fix(swimlanes): bimodal in/out de-collision for diamond ports,1
+9e4dde734,2026-05-29,Port alana validateLayout; add edge-shared-projected-port,0.7
+c35c541cd,2026-05-29,Default swimlane layering options to true,0.94
+c45cde958,2026-05-29,feat(flowchart): support collapsible subgraphs via @{ view: collapsed },0.96
+8b455febc,2026-05-30,fix(edges): scope the swimlanes edge-port clipping to the swimlanes layout,1
+b7f64d46a,2026-05-30,refactor(swimlanes): give swimlanes its own styles function,0.06
+38df567a7,2026-06-02,style(swimlanes): use clusterBorder for the lane border and add neo-look cluster styling,1
+6cf3144cd,2026-06-02,refactor elk onto common renderer,0.18
+dbeaaadf5,2026-06-02,refactor swimlanes onto common layout renderer,0.22
+220cb81ad,2026-06-03,fix elk end marker clearance,1
+74e44ebf8,2026-06-03,feat elk node placement alignment config,0.98
+c55457740,2026-06-03,fix elk brandes-koepf alignment,1
+d3c86e1c1,2026-06-03,fix requirement edge ids for elk layout,0.66
+d548cb485,2026-06-03,fix elk edge styling preservation,1
+463fa486f,2026-06-04,Address ELK review follow-ups,0.42
+5c88f9d60,2026-06-04,Set ELK node placement alignment default to NONE,0.98
+69d031491,2026-06-04,Fix block diagram styles and bounds,1
+72fcf5985,2026-06-04,Fix swimlane issue 7802 routing,1
+c72d6f14a,2026-06-04,Fix ELK rendering edge cases,0.98
+d977500d7,2026-06-04,Preserve swimlane edge label clearance in contested straight routing,1
+f80606a89,2026-06-04,Fix swimlane renderer endpoint clipping,1
+fcf228582,2026-06-04,Expand ELK renderer changeset,0.8
+358810b61,2026-06-05,Use shared paint for Dagre layout,0.82
+3f7252d63,2026-06-05,feat(erDiagram): add subgraph support Addresses feedback from the review: - add Cypress snapshot tests for subgraphs. - add unit tests for getData() cluster output. - clarify documentation for quoted identifiers in relationships. - address minor nits and code cleanup.,0.72
+a91084f8e,2026-06-05,fix: improve swimlane issue 7802 routing,1
+c6319a436,2026-06-05,Normalize Dagre layout results onto LayoutData,0.24
+033c431cf,2026-06-08,fix: validate messy swimlane layout,0.54
+0e68a9542,2026-06-08,fix: shortcut redundant swimlane jogs,1
+20fb1ddf5,2026-06-08,feat: add automatic swimlane lane ordering,1
+24b36547c,2026-06-08,fix: reassign crossing swimlane rail channels,1
+29b6f8e89,2026-06-08,fix: move swimlane title bands above rails,1
+377e134f3,2026-06-08,fix: separate crowded swimlane exit rails,1
+5ccc1d56c,2026-06-08,fix: move LR swimlane titles beside rails,1
+628290222,2026-06-08,fix: keep swimlane rails out of title sections,1
+6533db563,2026-06-08,fix: clear swimlane labels and corner ports,1
+a31d7bfda,2026-06-08,fix: lift swimlane rails off border obstacles,1
+d56976b1f,2026-06-08,fix: flag crowded parallel edge sections,0.96
+e1f3a5bb8,2026-06-08,fix: swap crowded exit ports in swimlanes,1
+f0b780fb7,2026-06-08,fix: align border-hugging swimlane routing,1
+20f034c33,2026-06-09,Fix dagre shared paint graph-backed rendering,0.96
+2ef8ca9bc,2026-06-09,Fix class diagram dagre self-loop routing,1
+5c3a7b432,2026-06-09,Restore class diagram node padding defaults,1
+693d18b9f,2026-06-09,Fix dagre ER and class self-loop rendering,1
+71ebede7d,2026-06-09,fix: optimize swimlane crossing cleanup,0.94
+83bf655b4,2026-06-09,fix: address swimlane review feedback,0.74
+83fadb5c3,2026-06-09,Fix Dagre shared paint cluster handling,0.94
+8eb3afc08,2026-06-09,feat(elk): add keepEntryNodeOnTop option to keep a recursive flow's entry node on top,0.98
+c7308a330,2026-06-09,Fix class renderer default for docs runtime,0.34
+c81fcd44c,2026-06-10,feat(erDiagram): add subgraph support,0.82
+cdfc0ea65,2026-06-10,"Address review feedback: changeset for class default renderer, paint cleanups",0.44
+1bfd3d0cf,2026-06-11,refactor(treeView): drop the bundled file-type icon mapping,0.62
+2cf0e9409,2026-06-11,feat(treeView): hide default icons unless showIcons is enabled,0.98
+66dc7c439,2026-06-11,feat(treeView): allow overriding icon detection maps via config,0.92
+76b047652,2026-06-11,feat(treeView): auto-detect file-type icons via defaultIconPack,0.98
+770c44e20,2026-06-11,refactor(treeView): replace bundled icons with iconify-based icon support,0.96
+e7212f4ab,2026-06-11,refactor(treeView): align icon detection map with the vscode-icons pack,0.96
+fc2f70d70,2026-06-11,fix(treeView): preserve consecutive spaces and unicode in labels,0.98
+a34cbf02d,2026-06-13,fix(block): allow classdefs to update text color,1
+89a68e845,2026-06-14,fix(c4): keep named attributes that land in earlier positional slots,0.4
+c875f71df,2026-06-15,fix(flowchart): guard generateDashArray against short/degenerate edges,0.96
+9cbef5d94,2026-06-29,fix(treeView): preserve icons in strict security mode,0.96
+f9cbe1ef3,2026-07-02,fix(layout): let a diagram's own spacing win over flowchart defaults,1
+36473b51c,2026-07-27,fix: treat `node.width` as lower-bound in cylinder,1
+c08169427,2026-07-28,"Revert ""Merge pull request #7672 from sjackson0109/fix/4648-directions""",0.9
+3670b4e2d,2026-07-30,feat(c4): render C4 elements through the unified shapes,1
+5edc5f30c,2026-07-30,fix(c4): place relationship endpoints via each shape's intersection,1
+8bb0b7cde,2026-07-30,fix(shapes): size cylinder width and height independently,1
+ae3e1157c,2026-07-30,feat(shapes): add a person shape,1
+cba289054,2026-07-30,feat(rendering): render stacked multi-section labels for stereotyped nodes,1
+e786744a1,2026-07-30,style(c4): style the unified C4 element labels,1
+4bbea459d,2026-08-01,feat(shapes): add bucket shape,1
+690605d04,2026-08-01,feat(shapes): add console shape,1
+756e058c3,2026-08-01,feat(shapes): add folder shape,1
+a2c0fb6cd,2026-08-01,"feat(shapes): register the folder, bucket, console and browser shapes",1
+af05de3e8,2026-08-01,feat(shapes): add browser shape,1
+1b960ee28,2026-08-10,fix: align use case HTML labels,1
+35a176b7f,2026-08-10,fix: refine use case diagram rendering,1
+7c4a105d9,2026-08-10,fix: correct hollow use case actor shape,1
+902451cdb,2026-08-10,fix: refine business diagram markers,0.98
+cb6a3757b,2026-08-10,fix: render actor stereotypes once,1
+510c6f6e4,2026-08-14,fix(usecase): stop clipping the trailing glyph of node labels,1
+9ac5864ac,2026-08-14,fix(usecase): derive boundary colors from theme variables,1
+a6ec7ffd8,2026-08-14,fix: treat </br> as a line break in labels,0.98
+b3d1f6316,2026-08-18,Fixed block rendering due to failing SS in applitools,0.98
+0a07bf6b0,2026-08-19,Bump layout-elk version (#8078),0.56
+17b454d8f,2026-08-19,feat(themes): add agentflow container theme variables,1
+281cd7b07,2026-08-19,fix: class diagram markers no longer scale with edge stroke-width,1
+5a3d47728,2026-08-19,feat(rendering-util): add container cluster shapes and hierarchy marker,1
+5d4c5b3f6,2026-08-19,"feat(layout-elk): per-container algorithms, without changing plain subgraphs",1
+7b36ec4d8,2026-08-19,fix(rendering-util): measure ELK cluster labels unwrapped,1
+9787b1f5a,2026-08-19,feat(rendering-util): per-container styling for collapsed groups,1
+d48e82887,2026-08-19,refactor(agentflow): reduce the drift between agentflow and flowchart styles,0.98
+f5ea03d2c,2026-08-19,fix(layout-elk): validate a container's requested layout algorithm,0.06
+1bce3aef3,2026-08-20,feat(themes): define flowContainerStroke in every registered theme,1
+31ce60a59,2026-08-20,fix(c4): wrap element labels to c4.width again,1
+732beeb20,2026-08-20,fix(layout-elk): position the label of an unrouted edge,1
+7bce9b4e8,2026-08-20,fix(layout-elk): clip the straight-line edge fallback to the node borders,1
+876e5dd74,2026-08-20,fix(c4): wrap element labels to c4.width again,1
+aea422e4b,2026-08-20,"fix(layout-elk): guard the edge fallback on sections length, not presence",0.98
+c66200bc2,2026-08-20,fix(elk): build markers with the host instance's config,0.96
+cd48a648e,2026-08-20,"fix(rendering-util): use the generated DOM id for container clusters, and let layouts ask how to measure cluster labels",0.98
+d7448687d,2026-08-20,"fix(layout-elk): lay out edges the chosen algorithm does not route, and make the cross-boundary fallback complete",1
+0e3ce32a9,2026-08-21,fix(c4): stop a later slot's default from clobbering a named attribute,0.24
+30325d498,2026-08-21,fix(c4): stop wrapping non-text named attributes that land in a text slot,0.92
+655211a06,2026-08-24,Reverted change of wrap-options,0.98
+178d7c79f,2026-08-25,fix: restore edgePaths class on the edge group (#8125),0.74
+b82c00c24,2026-08-25,fix(agentflow): point the edge stroke rule at .edgePaths,1
+1246a55fd,2026-08-27,feat(elk): draw line hops where edges cross,1
+1befa9174,2026-08-27,"fix(elk): attach non-rect endpoints on the outline, and straighten terminal jogs",1
+3b09225e0,2026-08-27,fix(elk): buy subgraph edge spacing separately from the base value,1
+43d9fbcea,2026-08-27,feat(themes): colour class boxes and flowchart subgraphs in the redux colour themes,1
+5099cbe72,2026-08-27,fix(elk): put the edge-approach spacing back to 30,1
+5e8f82242,2026-08-27,fix(elk): address review on #8152,0.86
+68a7015bf,2026-08-27,fix(elk): keep a subgraph frame around lanes that belong to it,1
+6f9e8241a,2026-08-27,"fix(elk): halve the edge-approach spacing, which was charged twice",1
+785ca77ea,2026-08-27,fix(elk): draw subgraph frames an even distance from their contents,1
+7ee4c3fb0,2026-08-27,fix(rendering): drop the half-pixel bias in intersectLine,0.98
+8603bdd4e,2026-08-27,feat(themes)!: make redux-color the default theme,1
+aa72e1c35,2026-08-27,fix(elk): address CodeRabbit review on #8152,0.66
+def4c812e,2026-08-27,fix(themes): make the redux colour themes supersets of their base themes,1
+fef9e3e51,2026-08-27,"fix(elk): paint the clamped frame width, not the wider title",1
+128230989,2026-08-28,fix(themes): address the CodeRabbit review on #8148,0.7
+1348b4fe4,2026-08-28,"fix(elk): keep subgraph ports off the frame's corners, and default to depth-first",1
+2f1f69eda,2026-08-28,fix(themes): address review on class and flowchart palette,0.98
+334688832,2026-08-28,"fix(flowchart): give subgraph colour slots real source order, and close two seams",1
+3f0501550,2026-08-28,"fix(er, requirement): stop emitting invalid CSS for the colour-theme palettes",0.98
+55226311a,2026-08-28,fix(mindmap): restore cose-bilkent as the mindmap default,0.98
+5de5292c6,2026-08-28,fix(themes): address review on making redux-color the default,0.9
+6b6d4370d,2026-08-28,fix(elk): repair config sync and state notes broken by ELK becoming default,0.94
+810893c66,2026-08-28,feat(layout)!: bundle ELK and make it the default layout,0.98
+a3a92bac6,2026-08-28,fix(sequence): index each actor colour palette by its own length,0.98
+a66a5dd4d,2026-08-28,fix(themes): validate look in the ER and requirement stylesheets,0.96
+aa1f54301,2026-08-28,fix(timeline): guard and wrap the palette index,0.94
+bb6d4cfc3,2026-08-28,fix(sequence): make the call-site guard pairing-aware,0.56
+bceca3c3e,2026-08-28,feat(look)!: make neo the default look,1
+c3ee3c72a,2026-08-28,fix(themes): clear four pre-existing defects the default flip makes visible,1
+c7a9ad2ad,2026-08-28,fix(themes): keep colorSlotCount's result usable as a loop bound,0.8
+da796a86b,2026-08-28,fix(themes): let base honour an explicit nodeBorder under the neo look,1
+e48442d60,2026-08-28,"fix(themes): derive the slot count from the palette, not from a bound",0.94
+e89cc6f2e,2026-08-28,"fix(er): guard an empty border palette, and tighten the palette CSS spec",0.96
+f7f21409a,2026-08-28,fix(themes): address review on the redux colour-theme superset,0.64
+fe5fec18f,2026-08-28,fix(themes): emit a palette rule for every slot that can be stamped,1
+0ad302c14,2026-08-31,fix(sequence): remove the legacy translate nudges the band model missed,1
+0e2a50747,2026-08-31,Changed layout from elk to dagre,0.86
+16b9a7db8,2026-08-31,feat(themes): colour swimlane lanes in the redux colour themes,1
+25b2b03af,2026-08-31,"fix(sequence): inset the actor only on neo, leaving classic alone",1
+31e626036,2026-08-31,fix(sequence): give every participant one lifeline rule on neo,1
+352cec9c1,2026-08-31,Replaced elk layout to dagre layout,0.98
+38024722b,2026-08-31,fix(themes): colour venn circles in the redux colour themes,1
+431141f7b,2026-08-31,"fix(themes): fill handDrawn lane bodies, and pin tsc-check's floating deps",1
+524b7c652,2026-08-31,fix(sequence): inset the stick figure inside its box at 0.8,1
+550394ad2,2026-08-31,fix(usecase): stamp a rect colour slot only where one was assigned,0.98
+5f501cb3f,2026-08-31,fix(sequence): replace per-shape vertical guesswork with a band model,1
+634409589,2026-08-31,fix(sequence): address the review on #8185,0.6
+75e6c30cb,2026-08-31,feat(usecase): colour use case diagrams by role,1
+9bd2ebc8e,2026-08-31,fix(sequence): stop the theme forcing bold note text,1
+adc631501,2026-08-31,"fix(block): colour composites only, matching the flowchart",1
+b02f19847,2026-08-31,fix(sequence): put the label-below shapes on one baseline on neo,1
+cb9e00959,2026-08-31,fix(sequence): centre the round icons alike on neo,1
+ce0302de4,2026-08-31,fix(block): apply the redux colour palette to block diagrams,1
+db17c48b6,2026-08-31,fix(themes): stop the rect section band drawing white on white,1
+f5af41318,2026-08-31,fix(sequence): draw the stick-figure actor full size on the neo look,1
+fa4ba8af4,2026-08-31,changed elk-layout to dagre-layout for flowcharts,0.98
+012e1f78d,2026-09-01,fix(elk): center edges attached to small nodes,1
+0ec29e96e,2026-09-01,fix(state): draw the note edge dashed under the neo look,1
+24ddc8686,2026-09-01,"feat(config): take the swimlane layout from the schema, and always fall back",0.9
+2878cf339,2026-09-01,feat(themes): give state composites and concurrency regions a palette colour,1
+3d25846c7,2026-09-01,fix(state): let handDrawn concurrency regions take the palette,1
+813c7665a,2026-09-01,"feat(config): default theme, look and layout per diagram type",0.98
+82deff787,2026-09-01,fix(themes): address the CodeRabbit and sisyphus-bot review on #8191,0.62
+846fd650b,2026-09-01,feat(agentflow): take the redux colour palette,1
+b9939159a,2026-09-01,fix(elk): move small nodes onto the routed line instead of bending the edge,1
+ea8195889,2026-09-01,feat(agentflow): take redux-color and neo as its own defaults,1
+fef702614,2026-09-01,"fix(agentflow): container slots follow declaration order, and match the stylesheet",0.98
+a378839a0,2026-09-02,fix(er): stop lowering the edge group under ELK so edges paint above cluster backgrounds,1
+a7831c5bb,2026-09-02,fix(elk): keep group frames out to edge anchors on the frame border,1
+cf8d21e4c,2026-09-02,fix: orient fork/join bars by flow direction under ELK layout,1
+d6a4fcc98,2026-09-02,Set  default layout to dagre for state diagrams,0.98
+032040629,2026-09-03,"fix(elk): resolve cycle breaking for containers, not just the root graph",0.98
+1488b8528,2026-09-03,fix: keep SVG labels centred when widened to minNodeWidth,1
+93edd728a,2026-09-03,fix(usecase): keep association markers apart on use-case ovals under ELK,1
+a31ecb7d8,2026-09-03,"feat: add wrappingWidth and minNodeWidth config for state, usecase, and agentflow diagrams",1
+ee33b4b67,2026-09-03,Set default layout to elk for state diagrams,1
+9d6185547,2026-09-04,fix: inline wrappingWidth and minNodeWidth on state and agentflow config,0.66
+0d7792650,2026-09-07,fix(swimlane): seed cycle removal DFS from source nodes,0.86
+1ee934ddb,2026-09-07,"fix(elk): stop warning `Unknown arrow type: arrow_open`, and publish all three preview packages",0.12
+503b5e422,2026-09-07,feat: name the unified renderer `dagre` and make it the default defaultRenderer,0.86
+b979eb400,2026-09-07,"fix(handdrawn): tighten the hachure fill so shapes read as filled, not striped",1
+e36b8837b,2026-09-07,fix(elk): reserve group title padding before routing edges,1
+f238884fc,2026-09-07,fix(flowchart): preserve stadium caps and exempt selected shapes from label wrapping,1
+76d1d3d40,2026-09-08,fix(flowchart): lift document labels clear of the wavy edge,1
+90fc2bdb4,2026-09-08,fix(elk): reserve title width only for cluster shapes that paint a title,1
+e2aab3f0e,2026-09-08,fix(elk): center layouts in the default preset,1
+e69104220,2026-09-08,fix(flowchart): size non-rectangular shapes from the label's height too,1
+ad98070b0,2026-09-09,fix(block): take the node border width from the theme,1
+dc2e4539a,2026-09-09,fix(block): give block the defs its look-specific styles point at,1
+fd4f5f265,2026-09-11,feat(packet): add configurable bit numbering order,0.54
+1b0d45d06,2026-09-18,feat(clusters): draw a pool as a swimlane cluster with its own classes,1
+41a6f5548,2026-09-18,feat(swimlanes): pin a node to another node's border,1
+592d0e407,2026-09-18,feat(rendering-util): add the open-arrow and hollow-circle edge markers,1
+5c8aa5d83,2026-09-18,feat(shapes): add the BPMN element shapes,1
+a03e4457f,2026-09-18,refactor(swimlanes): resolve a node's lane through one shared model,0.86
+a4750b42a,2026-09-18,fix(swimlanes): dock an edge on the shape it points at,1
+ad8d61ad3,2026-09-18,fix(rendering): clip an edge for the engine that drew it,1
+b38f09d19,2026-09-18,feat(swimlanes): pin a node to another node's border,1
+d7532edcc,2026-09-18,fix(clusters): scope a swimlane's DOM id like every other cluster,0.18
+3101c7da2,2026-09-19,fix(error): show the actual error message in the error diagram,0.94
+fcbdf5188,2026-09-19,"reset error message on clear, wrap by code points",0.8
+9140716e7,2026-09-23,"fix(elk): route an edge back into a subgraph downstream, not around it",1
+c38a56597,2026-09-23,fix(themes): keep generated keys when a nested theme variable is partly overridden,0.98
+8b265c26c,2026-09-24,Fix html-escaped problems,0.5
+060baeddc,2026-09-28,fix(class): harden ELK cardinality side placement,1
+147f343c8,2026-09-28,fix(flowchart): merge repeated subgraph ids into one subgraph,0.4
+4a722fb62,2026-09-28,fix(xychart): centre the title over the plot area,1
+4aa27cffd,2026-09-28,fix(class): keep a slid cardinality on its end segment,1
+791235804,2026-09-28,fix(flowchart): point the subgraph lookup at the merged subgraph,0.52
+84efeb4e2,2026-09-28,fix(swimlanes): spread ports over the drawn side of a node,1
+96a70ac7a,2026-09-28,fix(class): put cardinalities on dagre's sides with ELK and stop clipping them,1
+b3dee8977,2026-09-28,fix(class): centre end cardinalities like start ones,1
+c7fa1a550,2026-09-28,fix(class): keep ELK cardinalities off namespace frames,1
+d67331d92,2026-09-28,fix(class): place cardinality labels beside their ends with the ELK layout,1
+13691cc13,2026-09-29,refactor(xychart): address review nits on text scaling and title fit,1
+7917c1a5d,2026-09-29,fix(xychart): measure text in SVG units and only show the title when it fits,1
+cfb1fd94b,2026-09-29,Addressed comments from review,0.28
+f51d20c2d,2026-09-29,The updated edge position is returned in straightenEdgeTerminals,0.88
+5cb54503d,2026-10-01,feat(grid): add internal placement model,0.84
+682eb09ec,2026-10-01,feat(grid): compute nested grid geometry,0.96
+c1fde5862,2026-10-01,feat(grid): place labels and render routed edges,1
+d9cb282b6,2026-10-01,Fix label overlap bug,1
+fe24c334a,2026-10-01,feat(grid): add sparse deterministic edge routing,1
+6c67397de,2026-10-02,fix(swimlanes): move lane title bands clear of rails in lanes with no direction,1
+9d41c0fbf,2026-10-02,fix(swimlanes): split shared terminal lanes again after crossing cleanup,1
+083ba68dc,2026-10-03,fix(swimlanes): preserve source order for disconnected nodes,1
+5ee40a015,2026-10-05,fix(swimlanes): do not stretch an LR layout by the width of an edge label,1
+67315b937,2026-10-05,fix(swimlanes): keep edge labels out of layering,1
+6ac38cb44,2026-10-05,feat(mindmap): add coloring by hierarchy depth,1
+be5bcbc8c,2026-10-05,fix(rendering): keep the final swimlane segment on its original axis,1
+cbf89ab13,2026-10-05,fix(mindmap): keep neo HTML labels readable on repainted backgrounds,1
+f8dcd8908,2026-10-05,fix(rendering): leave exact endpoints alone when an edge skips intersection,1
+21a1f5c11,2026-10-06,fix(swimlanes): keep the crossing cleanup from touching two routes at a corner,1
+25d7e314d,2026-10-06,fix(swimlanes): keep sibling edges that leave one face from running side by side,1
+2fb3ff1d9,2026-10-06,fix(elk): keep straightened edge labels off other edges,1
+37d0aceb1,2026-10-06,fix(swimlanes): keep arrowheads on one face apart when a sibling is straightened,1
+38e810afe,2026-10-06,fix(swimlanes): stop an outer-track route short of a diamond's vertex,1
+3f94d280a,2026-10-06,fix(swimlanes): keep a pinned last point from reversing the final segment,1
+430ac9b4d,2026-10-06,fix(mindmap): centre node labels when htmlLabels is false,1
+54b0fdb66,2026-10-06,fix(swimlanes): keep a straight edge's offset when docking it on its shape,1
+e14bc3a75,2026-10-06,fix(swimlanes): keep an incoming edge off the vertex an outgoing edge leaves from,1
+0d0859e65,2026-10-07,fix(swimlanes): count a rail on a left title band's edge,1
+26cc08f77,2026-10-07,fix(grid): keep endpoint ports within side bounds,1
+4f2bade84,2026-10-07,fix(usecase): render UML guillemets for include and extend,1
+770f61715,2026-10-07,fix(swimlanes): compare a docked end with the original final segment,1
+951e8b079,2026-10-07,fix(grid): make routing demand keys delimiter-safe,0.82
+a0daa59a1,2026-10-07,fix(swimlanes): read the layout direction of the left title pass case-insensitively,0.98
+af351c8d3,2026-10-07,fix(grid): canonicalize route validation geometry,0.88
+b9a901e7c,2026-10-07,fix(grid): preserve routes when search caps trip,0.96
+d734de585,2026-10-07,fix(grid): center content under wide titles,1
+065d1d3f3,2026-10-08,fix(swimlanes): keep a docked end on the axis it arrived on,1
+18b29d9ac,2026-10-08,add labels to routes,0.82
+18cb0b1a8,2026-10-08,fix(grid): keep unrelated edges off each other's corridors,1
+40124c3a4,2026-10-08,fix(swimlanes): keep unconnected nodes in source order within a lane,1
+419ee6855,2026-10-08,"fix(flowchart): size circles from their label, not minNodeWidth",1
+45bd908af,2026-10-08,"fix(grid): route unrelated edges to cross at a point, not run in parallel",1
+4a73eac90,2026-10-08,fix(grid): correct coincident endpoint bend bound,0.98
+651c0d08d,2026-10-08,fix(grid): keep aligned edges on the fast path at shared endpoints,0.92
+7391ee0ed,2026-10-08,feat(grid): expand gaps for measured labels,1
+932545bca,2026-10-08,fix(grid): prevent self-overlapping label detours,1
+99a873167,2026-10-08,fix(grid): share an endpoint side with a straight edge when ports fit,1
+a1dd43392,2026-10-08,fix(grid): isolate label placement passes,1
+ab57706df,2026-10-08,fix(grid): align portal planning clearance,0.98
+affaefc99,2026-10-08,fix(grid): line group portals up with the item ports they feed,1
+b4299f2f4,2026-10-08,fix(swimlanes): do not draw a lane that a shared node emptied,1
+bb748a9da,2026-10-08,fix(grid): require label center anchors,0.98
+bd1804e8b,2026-10-08,fix(grid): reserve the direct endpoint side for aligned edges,1
+be1b15abb,2026-10-08,refactor(grid): share label geometry policy,0.78
+c6e18e083,2026-10-08,fix(grid): scope label reroute lanes,1
+ca3a0d542,2026-10-08,feat(grid): size self-loops for labels,1
+d31262de1,2026-10-08,fix(swimlanes): resolve a shared node's lane through its nested subgraph,1
+e462e71a7,2026-10-08,fix(grid): keep hierarchy edges off each other's corridors,1
+edf228058,2026-10-08,fix(grid): clip ports along terminal axes,1
+f4a469bd0,2026-10-08,fix(grid): tolerate degenerate label routes,0.94
+f60127f27,2026-10-08,fix(grid): clear stale label positions,1
+34dbb0b0a,2026-10-09,fix(grid): distribute ambiguous hierarchy routes,1
+5d4f9b3e0,2026-10-09,refactor(grid): share label detour axis logic,0.62
+6c6c8fc42,2026-10-09,fix(grid): scope label center validation,0.98
+7422cd6b5,2026-10-09,feat(grid): support occurrence-indexed placements,0.6
+7cb364841,2026-10-09,fix(grid): avoid hierarchy routing doglegs,1
+95d2db21e,2026-10-09,avoid symbol in layout,0.5
+aca2256f4,2026-10-09,fix(grid): align ports with hierarchy routes,1
+b650fe7ed,2026-10-09,fix(grid): align label marker reservations,1
+e5a65c722,2026-10-09,fix(grid): reserve preferred hierarchy sides,1
+ec59c86ad,2026-10-09,fix(rendering): restore swimlane endpoint clipping,1
+2ff8286f9,2026-10-14,fix(agentflow): render the [/…/] short form as an input,0.98
+2a7386601,2026-10-15,fix(swimlanes): reserve the room a side stand-off is shifted into,1
+790e96359,2026-10-15,fix(swimlanes): clamp an anchor gap to a named maximum,1
+dc494cf75,2026-10-15,fix(swimlanes): clamp an anchor gap to a named maximum,1
+e9b8af32b,2026-10-15,fix(swimlanes): reserve the room a side stand-off is shifted into,1
+f0e2c581e,2026-10-15,fix(flowchart): treat a member kept by a deeper nested subgraph as nested,0.82
+50d6294da,2026-10-18,feat(flowchart): add flowchart.stepNumbers to badge each step edge with its number,1
+56aa10536,2026-10-18,feat(flowchart): add flowchart.stepDuration to set the step animation speed,0.84
+692d22a3e,2026-10-18,feat(flowchart): ordered step animation for edges (e1@{ step: 1 }),0.96
+800f7efb1,2026-10-18,feat(flowchart): highlight the edge whose step is playing,1
+ac888217b,2026-10-18,fix(flowchart): use the bare stroke colour for the step dot in handDrawn look,1
+b14498287,2026-10-18,fix(flowchart): park hidden step dots at their path start so the viewBox is unchanged,0.98
+780a29eea,2026-10-19,fix(flowchart): read step badge obstacles in badge-layer coordinates across nested subgraph roots,1
+985cd1125,2026-10-19,fix(flowchart): escape the diagram id in the reduced-motion step rule,0.7
+e7bf27925,2026-10-19,fix(flowchart): give each step edge a distinct animation id that starts with a letter,0.62
+2f5ae5399,2026-10-20,refactor(shapes): drop a label position the annotation overwrites at once,0.5
+7a612cc4c,2026-10-20,fix: restore swimlane endpoint clipping guard,1
+c9eeeeb11,2026-10-20,fix(shapes): keep an icon pack the user registered as bpmn,0.64
+160c6bcba,2026-10-22,feat(grid): allow zero and negative placement coordinates,0.7
+42d37602a,2026-10-22,fix(deps): upgrade elkjs to 0.12.0,0.68
+63033dcdb,2026-10-22,fix(grid): preserve subpixel label-route detours,0.98
+d3fe37708,2026-10-22,fix(grid): use total plan count for overlap demotion cutoff,1
+1308a8872,2026-10-26,fix(swimlanes): skip a node whose size is not a finite number,0.94
+2339657d7,2026-10-26,fix(flowchart): collect step badge obstacles once per diagram,0.76
+30d00765e,2026-10-26,fix(swimlanes): reserve LR anchor room on the side the node stands on,1
+3e61139e7,2026-10-26,"fix(swimlane): reserve an LR edge label's own width, not its width times the node aspect ratio",1
+5325a75eb,2026-10-26,fix(flowchart): keep step badges clear of the arrowhead base,1
+6f06d2d4c,2026-10-26,feat(swimlanes): resolve the lane clearAnchoredOverlaps holds a node in from the lane model,0.96
+7e17261e6,2026-10-26,fix(swimlanes): skip a node whose size is not a finite number,0.92
+844e8f2a2,2026-10-26,fix(flowchart): set step dot colour as attributes and keep its reduced-motion rule scoped,1
+8ec09ed4b,2026-10-26,fix(swimlane): look up the arrowhead pull-back by own key only,1
+9550a0b27,2026-10-26,fix(swimlanes): reserve anchor room on the side the node is placed on,1
+a5fc45940,2026-10-26,refactor(swimlane): build the label gap groups and row spans once,0.12
+b3d0f6f18,2026-10-26,fix(swimlane): count a corner within a visible gap of another route as touching,1
+b9c7c4ac6,2026-10-26,fix(swimlanes): use a drawn extent only when it is a positive finite size,0.96
+c32100fa6,2026-10-26,"fix(swimlanes): ignore laneRole, laneIndex and drawnExtent written in an @{ } block",0.04
+cad080b49,2026-10-26,fix(swimlanes): title bands follow the shared lane model,0.98
+ebdb0370c,2026-10-26,fix(swimlanes): reserve anchor room on the side the node is placed on,1
+f94a83a15,2026-10-26,fix(swimlane): keep a stub that turns into the node when the arrowhead is longer,1
+4e923dff0,2026-10-27,fix(elk): keep the labels of a bidirectional labelled pair apart after edge straightening,1
+52e418218,2026-10-27,fix(grid): order compact portals by inner attachments,1
+70591ce88,2026-10-27,fix(flowchart): reserve badge space only at edge ends that draw an arrowhead,1
+82ca78675,2026-10-27,fix(elk): reject a straightening that makes a label collide with another label,1
+b6cfb8da5,2026-10-27,fix(grid): bound hierarchy overlap avoidance by plan count,1
+ca0f683f3,2026-10-30,fix(layout): spread the ELK ports of a node that crowds arrowheads,1
+143b5e7d1,2026-11-02,feat(v13): add the Measurer interface and table measurer to core/text,0.7
+237710bb7,2026-11-02,feat(core): add the layered engine behind LayoutGraph -> LayoutModel,0.98
+2b6073ab6,2026-11-02,"feat(flowchart): round default edge bends with radius-5 arcs, as v12's rounded curve",1
+2b9d1fb4c,2026-11-02,feat(core): default layout is the built-in layered engine,0.98
+3bc3e7b2c,2026-11-02,fix(theme): contrast() and invert() follow host overrides in CSS (R-THEME-4),1
+3c1c8741c,2026-11-02,fix(v13): mount() re-measures after a late web font in WebKit,0.98
+4d0814a78,2026-11-02,fix(mermaid): deterministic: true forces the table measurer over an integrator measurer (R-TEXT-7),0.74
+6417474bb,2026-11-02,fix(layout): count open links among the ports ELK spaces,1
+64c738a30,2026-11-02,"feat(core/text): add layoutLabel with markdown, bullets, HTML subset and CJK wrapping",1
+669f40920,2026-11-02,fix(layout): size the arrowhead spread by the marker the edge draws,1
+6db148a1b,2026-11-02,fix: escape diagram id in scoped styles,0.4
+74cdecdf4,2026-11-02,"feat(flowchart): renderer with every v12 shape, inline markers, clusters, links and data-ast",1
+753491f4b,2026-11-02,feat(core): port Pele's layered and compound layout,0.98
+7eec083ad,2026-11-02,fix(elk): keep an edge reversed into a subgraph from crossing the edges into it,1
+8b34fe04d,2026-11-02,feat(v13): add the canvas measurer and measurer selection to mermaid,0.8
+a639d8168,2026-11-02,"feat(core/theme): theme specs, derivation DSL and CSS variable aliases",0.98
+bc18724d4,2026-11-02,Additional fix since one flowchart diagram failed with crossing edges,0.98
+bfdf1c46a,2026-11-02,feat(mermaid): availableWidth render option and per-call config snapshot reuse,0.54
+cc630c86e,2026-11-02,feat(core/svg): let SvgWriter.label() draw left-aligned labels with line indents,1
+d8cac0726,2026-11-02,"feat(config): theme auto in the schema; startOnLoad, suppressErrorRendering and deterministic ids honoured",0.7
+00330aba5,2026-11-03,"feat(core): UnitProfile, LayoutMetrics and RenderContext.units (#41)",0.5
+022d0f4c0,2026-11-03,feat(core): snapRoute and the repair router in core/ascii (#45),0.98
+10b1b5ab7,2026-11-03,"feat(ascii): one ascii options resolver in core, explicit text options win (#37)",0.48
+15888a003,2026-11-03,"feat(mermaid): format 'ascii' in render/renderSync, ascii config section, text hooks (#47)",0.96
+247179a93,2026-11-03,fix(layered): address review on the layered layout PR,0.78
+25998b38a,2026-11-03,fix(core): keep group titles clear of edge ends and crossings on the grid,1
+34b575c03,2026-11-03,fix(core): grid-mode defects from the #42 review,0.9
+35384a148,2026-11-03,feat(theme): flowchart node padding from theme variables (#83),1
+3a3c8de5b,2026-11-03,fix(layered): restore nested fields and keep render options on dagre fallback,0.92
+4afbe0ca4,2026-11-03,feat(core): core/ascii text-grid kit (#44),0.64
+4b689ba96,2026-11-03,feat(flowchart): draw a collapsed subgraph with the v12 card shape (#84),1
+4c27943b5,2026-11-03,feat(rendering): add shared routePath builder for axis-tagged edge routes,0.82
+4efd37166,2026-11-03,feat(layered): add layered.edgeRouting and map diagram spacing,1
+513ae154d,2026-11-03,feat(flowchart): per-subgraph palette colour in the color themes (#86),1
+5dcb80733,2026-11-03,refactor(rendering): take ease and RoutePoint from the layered engine,0.06
+60a1f6cfe,2026-11-03,fix(layout): convert spacing for an LR drawing turned to TB (#37),1
+6d7796718,2026-11-03,"feat(theme): redux family as real themes, redux-color as the default",1
+75d1cae1c,2026-11-03,Port the layered layout engine from mermaid-v13,1
+80ece5a67,2026-11-03,feat(layered): lay out subgraphs as compound groups,1
+85708e7cc,2026-11-03,feat(core): layered engine reads LayoutGraph.metrics (#42),0.96
+8754b6588,2026-11-03,fix(swimlane): count the same nodes in every flowAxisStretch call,1
+8b9660c35,2026-11-03,fix(layout): centre content in a grid frame widened by its title (#37),1
+930792b9d,2026-11-03,fix(flowchart): per-shape node padding as in v12,1
+9acdd0225,2026-11-03,feat(flowchart): arrowhead gap and size from theme variables,1
+9b4d5b775,2026-11-03,fix(swimlane): draw an edge between aligned cross-lane nodes straight,1
+a21364937,2026-11-03,feat(theme): dropShadow theme variable as a CSS filter (#85),1
+a33afc70b,2026-11-03,fix(layered): keep stepped tracks clear of the node an edge arrives at,1
+a99274962,2026-11-03,"feat(layered): cover class, state, ER, requirement and mindmap",0.94
+af46d84a6,2026-11-03,fix(swimlane): leave a diamond at its vertex and enter a face centre,1
+b38361386,2026-11-03,fix(layout): follow the class of an edge to the marker it draws,1
+b5b1e1d86,2026-11-03,fix(core): repair router after the #42 grid fixes and the #45 review,0.96
+b64cb3a82,2026-11-03,feat(layered): render plain flowcharts with layout: layered,1
+d1516d51b,2026-11-03,feat(flowchart): ascii entry draws flowcharts as text (#46),0.98
+db8f9add3,2026-11-03,feat(core): layered engine honours the grid quantum (#42),0.98
+deca44732,2026-11-03,"refactor(flowchart): arrowhead table, clearer render names, shared helpers",0.2
+dfb8ac9cd,2026-11-03,fix(ddlt): read dagre title margin from the layout config; restore profile mapping,0.98
+e1bc534a0,2026-11-03,fix(core): keep group padding as blank cells inside the frame on the grid,1
+e20ed6b14,2026-11-03,fix(layout): keep edge ends and crossings off group titles on the grid (#37),1
+f08f1bea5,2026-11-03,feat(flowchart): graph builder takes every length from the unit profile (#43),0.98
+f4f8a9e55,2026-11-03,fix(svg): cap drop-shadow lengths and check data-color-id in the inert check,0.94
+fb93ea9d6,2026-11-03,feat(layered): fall back to dagre when the layered layout fails,0.96
+fd4a6dad0,2026-11-03,fix(theme): cross arrowheads at v12's drawn size,1
+037fadb6e,2026-11-04,"fix(theme): clamp lightenHsl/darkenHsl lightness in CSS, as khroma does (D117)",1
+0585c0b9b,2026-11-04,"feat(er): integrate ER into mermaid (manifest, registry, config, D116 padding)",0.72
+05e91ead6,2026-11-04,fix(core): end labels clear of every edge's labels (#152 review),1
+0c6f5f02e,2026-11-04,fix(layered): round edge bends by default,1
+0eae569f3,2026-11-04,feat(sequence): #150 ASCII text output entry,0.8
+0f11ef90d,2026-11-04,"feat(state): composite bodies read compositeBackground (D126, #197)",1
+119efdacc,2026-11-04,"fix(er): self-loops clear their ends, and ends on one side never overlap",1
+138665ead,2026-11-04,feat(class): graph builder and layout through ctx.layout (#155),0.92
+15ad98da0,2026-11-04,"fix(sequence): #143 review: bar order, numbered central lines, ids, fonts, empty titles",0.98
+17ab1f6c6,2026-11-04,feat(core): end markers as obstacles for edge-end labels (#201),1
+21d1b98af,2026-11-04,"feat(theme): compositeBackground theme variable (#196, D126)",1
+23d063251,2026-11-04,feat(er): SVG renderer for ER diagrams (#133),1
+29c62f8bf,2026-11-04,"feat(state): #144 graph builder and layout: composites, regions as nested groups with frame stretch and dividers, notes; corpus DDLT checks",0.94
+3339180ca,2026-11-04,fix(sequence): the renderer reads its metrics in the render's units,1
+3ba88a685,2026-11-04,feat(class): #157 class diagrams are a supported type end to end,0.68
+46e200126,2026-11-04,"feat(class): #156 renderer: class boxes, members, inline markers, notes, interfaces, namespaces, data-ast",1
+47b79bdae,2026-11-04,"fix(render): safe theme-auto scope for any id, image URL rules, edge-label AST ids",0.96
+4fc0f4acc,2026-11-04,"refactor(sequence): one arrow-head table, one participant-kind list",0.04
+59293c06e,2026-11-04,"fix(sequence): #194 review: band-scaled symbols, row invariants, bounds",0.98
+5d6e77cac,2026-11-04,"fix(class): #155 review: markdown text, v12 compartment heights, lollipop ends, namespace padding, flowchart.curve",1
+756c1a214,2026-11-04,fix(diagram-class): final review of #126,0.4
+7df890371,2026-11-04,fix(swimlane): keep a straight connector when separating terminal lanes,1
+7e114d019,2026-11-04,fix(sequence): draw a box side through an ASCII note that spans it,1
+83f98b6a4,2026-11-04,"fix(state): #127 review: render a postLayout hook's new LayoutModel (dividers and views derived again, warnings once)",0.96
+85cf12d03,2026-11-04,feat(sequence): SVG renderer (#143),1
+8ada0f3f0,2026-11-04,"feat(state): #146 SVG renderer through SvgWriter: v12 shapes and classes, composites, dashed region dividers and note connectors, palette slots, theme variables only; corpus render properties and AST round trip",1
+92f285fc7,2026-11-04,feat(theme): compositeTitleBackground and altBackground theme variables (#192),1
+95063faf1,2026-11-04,feat(er): graph builder and layout (#132),0.92
+95e8762a7,2026-11-04,"fix(ascii): group-frame labels and arrowheads, config curve warning, title wrap",1
+9b5300821,2026-11-04,fix(sequence): #150 review: room and borders in ASCII output,1
+a4e50f90c,2026-11-04,feat(sequence): v12 neo geometry as theme variables (#194),1
+a60f324f5,2026-11-04,"fix(flowchart): linear edge and ellipse text, CRLF after href, ; inside directives",0.76
+a6daf94d9,2026-11-04,feat(state): #148 state.useMaxWidth honoured and state.useWidth ignored as state overrides,0.92
+a73c098a8,2026-11-04,fix(core): layered counts a group's self-loop and its label in the drawing size (#187),1
+a8622bb15,2026-11-04,feat(core): edge-end labels in the layout contract (#152),0.4
+aa0a171ed,2026-11-04,"feat(state): D127 state.layout defaults to layered, not v12's elk",0.98
+af21347ae,2026-11-04,"fix(render): dotted edges with butt caps, styled font sizes measured as drawn, routing by default interpolate",1
+b16180bac,2026-11-04,fix(sequence): keep message labels off their lifelines in cells,1
+bef6ec660,2026-11-04,fix(class): #201 multiplicities clear of every edge's end markers,1
+cb88ba8c5,2026-11-04,feat(theme): exact v12 ER row colours via lightenHsl/darkenHsl (D117),1
+d48c4c1dc,2026-11-04,feat(er): ASCII output and the mermaid-ascii ER goldens (#136),0.98
+d79b6a150,2026-11-04,feat(sequence): custom layout with px and cell metrics (#141),0.98
+dbb68d432,2026-11-04,"feat(state): composites read compositeTitleBackground and altBackground (D120, D126, #193)",1
+dd9ee1ce5,2026-11-04,feat(state): #148 state is a supported diagram type end to end,0.66
+de978db36,2026-11-04,"fix(class): #156 review: left-anchored members, classDef once, classText, neo marker geometry, one edge data-id, 11px multiplicities",1
+e7ce54666,2026-11-04,fix(state): #127 review: a reopened composite with plain children beside its regions keeps its padding,0.98
+eefd2cbda,2026-11-04,feat(er): ascii in the manifest; cell profile spacing for v12 defaults (D118),0.98
+f6e8c456b,2026-11-04,fix(sequence): layout review findings (#141),0.98
+fa4814f4e,2026-11-04,"fix(sequence): #145 review: entry closure, per-type ascii sizes, c4 detection, actor menus",0.76
+fbc2a8313,2026-11-04,fix(sequence): widen the gap for a message label wider than its lifelines in cells,1
+083620c84,2026-11-05,"feat(journey): #327 theme variables fillType0-7, faceColor, actor0-5",1
+0a3e27f5a,2026-11-05,fix(elk): count arrowheads on the side ELK routes a reversed edge to,1
+12855c7d2,2026-11-05,feat(state): neo gradient outlines and neo baselines (#234),1
+1749c068c,2026-11-05,feat(flowchart): neo gradient outlines and neo baselines (#229),1
+1a70ad197,2026-11-05,"fix(timeline): #291 final review: auto palette pairs, title fallback, config warnings, public-seam conformance",0.98
+1c665847e,2026-11-05,fix(swimlane): keep a face-end track move from crowding a third track,1
+1d84f3777,2026-11-05,feat(pie): PieLayout custom layout (#335),0.94
+268534799,2026-11-05,feat(pie): #325 opacity theme-variable kind and the pie theme variables,1
+2b03f683c,2026-11-05,feat(core): timeline box theme variables (#311),0.98
+2d37900ee,2026-11-05,fix(mermaid): text output lays out with core's layered even when a loader replaces it (D179),0.6
+35e607146,2026-11-05,"fix(journey): #303 review: v12 margin while the legend fits, tall labels grow their box, section lookup by name, TEXT_USERS",1
+3eefc7815,2026-11-05,fix(core): inline boxes only from source placeholders; check whole fragments (#237),0.58
+411e96769,2026-11-05,"feat(layout-elk): v12 elk.* options, presets and passes; elk config fragment (#242)",0.8
+48db61072,2026-11-05,feat(journey): #327 task dots carry their actor mention's data-ast; journey renders end to end,0.18
+4a819c29c,2026-11-05,"feat(er): neo gradient on entity outlines, rules and subgraphs; neo and neo-dark baselines (#235)",1
+4b84ae0c1,2026-11-05,fix(core): keep grid end labels off group borders and route end cells,1
+4fc8f058d,2026-11-05,feat(timeline): T3 layout for LR and TD on a TimelineModel (#337),0.96
+547a62d80,2026-11-05,fix(core): outline hook review fixes (#339),0.68
+557e97ee7,2026-11-05,"fix(quadrant): #289 final review: prototype style keys, config types, multi-line growth",0.96
+56af30c1b,2026-11-05,"fix(pie): review fixes: multi-line labels clear of each other, markdown strings, no Infinity, language-service changesets, minimal isValidId",1
+575b0729e,2026-11-05,"feat(plugin-hand-drawn): the extension, its outline drawer and config fragment (#342)",0.98
+5f5184c15,2026-11-05,"feat(journey): #303 package skeleton, JourneyModel and the journey layout",0.7
+6ba9b331e,2026-11-05,fix(journey): #290 final review findings,0.18
+70ad3a5d2,2026-11-05,fix(timeline): review findings on the #337 layout,0.94
+7181019e2,2026-11-05,"feat(dev): neo close — gallery dark grounds and /gallery route, D184–D189, neo-dark altBackground, R-THEME-7 done (#236)",0.86
+735e80336,2026-11-05,feat(v13): #246 math in every label; text output and SEQUENCE_MATH alias,0.96
+74cba287d,2026-11-05,fix(v13): palette review fixes (#338),0.98
+790264e9a,2026-11-05,"feat(diagrams): flowchart, class, state and ER draw outlines through w.outline (#340)",0.94
+7e4a1a203,2026-11-05,fix(v13): quadrant point stroke and bounds; MIGRATION colour rows (#312 review),1
+7ff007376,2026-11-05,feat(plugin-math): MathJax TeX to SVG paths prototype (#244),0.98
+82e652ec2,2026-11-05,"feat(journey): #319 renderer through SvgWriter, plugin wiring, MIGRATION SVG section",0.98
+83f31e3ea,2026-11-05,feat(plugin-icons): #320 icon resolver and body converter (D295),0.82
+8590a5616,2026-11-05,"fix(flowchart): neo rules on lined and divided rectangles, plain fork bar fill (#213 review)",1
+868bb046c,2026-11-05,"feat(v13): cScale, cScaleInv and cScaleLabel palettes in every theme (#338, D258)",1
+884be5be3,2026-11-05,feat(plugin-math): return core's InlineBox; render-level fit spec (#244),0.84
+89249e2c4,2026-11-05,fix(swimlane): treat every name of a diamond as a diamond when aligning legs,1
+926b0677f,2026-11-05,"feat(v13): quadrant layout, a port of v12's quadrantBuilder (#332)",0.98
+94435bf5a,2026-11-05,"feat(class): neo gradient on class boxes, dividers and namespaces; neo and neo-dark baselines (#233)",1
+9d3520fc8,2026-11-05,"feat(v13): theme DSL adjust() for per-channel RGB offsets (#309, D232)",0.96
+9e4d6c678,2026-11-05,feat(pie): #306 SVG renderer and plugin object,1
+a58fba2b7,2026-11-05,"fix(v13): #295 final review: ICON_UNAVAILABLE is flowchart's (null glyphs), per-render scratch, read-only packs at draw, changesets, docs",0.6
+a65d33b42,2026-11-05,"fix(core): honour left on single-run labels, carry underline on runs, encode tab/LF/CR in attributes",0.94
+a7e2ebe47,2026-11-05,"feat(v13): #326 flowchart icon shapes: glyph colour and gradient, borderless frame, ICON_UNAVAILABLE alias",1
+aac2097c1,2026-11-05,"feat(plugin-math): @mermaid-js/plugin-math, lazy MathJax through extension resources (#245)",0.92
+b498383d5,2026-11-05,fix(timeline): #311 review findings,0.52
+bc97f2e4c,2026-11-05,feat(layout-elk): synchronous elkjs call prototype (#239),0.12
+c1b5e4090,2026-11-05,feat(core): inline-box label runs and delimiter providers (#237),0.76
+c52807a6c,2026-11-05,"feat(mermaid): text output always lays out with layered (D179, #243)",0.64
+ca2b867a5,2026-11-05,"feat(v13): #324 label icons in every type: currentColor strokes take the label colour, fixtures, e2e page registers plugin-icons",1
+cabe33eeb,2026-11-05,"feat(pie): #325 pie config keys honoured, generated defaults, MIGRATION section",0.16
+cb3f9a803,2026-11-05,fix(core): keep a group-to-own-member edge label clear of the member (#198),1
+ce0024ef5,2026-11-05,"feat(core,theme): the neo-dark ThemeSpec, cleaned up per D183 (#227)",1
+ce2706b83,2026-11-05,feat(timeline): SVG renderer over TimelineLayout (#311),1
+d31d804ac,2026-11-05,"feat(core): #223 neo gradient paint: theme.outline, scoped defs, allow-list",1
+d3bc73670,2026-11-05,feat(v13): quadrant renderer and plugin (#312),1
+d58d90add,2026-11-05,feat(layout-elk): port v12's ELK graph mapping; LayoutGroup.algorithm (#241),0.94
+e00336849,2026-11-05,"feat(v13): #322 @mermaid-js/plugin-icons extension (label icons, glyphs, pack resources, warnings)",0.98
+e2ae9692e,2026-11-05,"feat(core): icons' core contract: pattern providers, glyph slot, icons(model) (#314)",0.16
+e97b38c6b,2026-11-05,"feat(core): w.outline hook and extension outline drawers (D302, #339)",0.86
+ef7092f4b,2026-11-05,"feat(core,theme): the neo ThemeSpec, from v12 theme-neo.js (#225)",0.98
+efef3bf6a,2026-11-05,"fix(v13): quadrant layout review: per-label axis ids, clamped square, paint parity (#332)",1
+f177b4a44,2026-11-05,"feat(journey): #303 legend text at boxTextMargin, T3 decisions in GAPS.md",0.98
+f433e76f0,2026-11-05,feat(plugin-hand-drawn): sketch adapter and seeds (#341),0.98
+f65268eb3,2026-11-05,fix(swimlane): separate exact-overlap tracks on a face too narrow for a whole step,1
+f95a95a16,2026-11-05,"fix(v13): #322 review: fallback packs in icons(), no missing() state at draw, warnings from postRender",0.82
+ff73f5f17,2026-11-05,"feat(quadrant): #317 quadrantChart renders through mermaid; baselines, handoff",0.94
+055d52f0c,2026-11-06,"feat(gantt): #381 SVG renderer, plugin object and gantt theme rows",1
+07283ba74,2026-11-06,feat(gitgraph): #373 SVG renderer and plugin object,0.98
+0e1c50833,2026-11-06,"fix(cynefin): no NaN at huge config, italic subtitle font, fixtures out of dist (#467)",1
+0e430ac11,2026-11-06,feat(v13): core tree layout engine and plugin engine selection (#380),0.92
+10d7d74a6,2026-11-06,"feat(gantt): #385 config keys honoured, useWidth and useMaxWidth per gantt (D272, D279)",0.98
+13efc0b61,2026-11-06,"feat(v13): theme DSL inline(), a shared input as the theme wrote it (#438)",0.24
+194da70d7,2026-11-06,"fix(kanban): review of #457: PALETTE_LIMIT, priority module, typed ticketBaseUrl, card label helper, loud item lookup, optional card paint, one resolveLimits; GAPS dark-palette note (#457)",0.52
+1a56cd440,2026-11-06,fix(gitgraph): #374 no shared theme rule names a git variable (D331),0.96
+22fe33269,2026-11-06,"feat(v13): copy gitGraph's git, gitInv and gitBranchLabel palettes into core (#388)",0.98
+2405037db,2026-11-06,"fix(v13): mindmap icons: shown as written unless the pack is loading, label paint, D297 forms only; plugin miss wording (#328)",0.98
+2884c52a0,2026-11-06,feat(cynefin): custom layout and seeded boundaries (#467),0.98
+29a3ca1c3,2026-11-06,fix(v13): inline() reads only what the theme wrote (#414 review),0.94
+2f5dd2b5d,2026-11-06,"wip(packet): PacketLayout, invariants and fixtures (#456)",0.94
+3c37e490d,2026-11-06,"feat(core): #374 gitGraph geometry, paint and colour theme variables",1
+3e2785799,2026-11-06,"fix(mindmap): #390 review: fractional node cap, preload loads the plugin's engine, mindmap.layout honoured",0.42
+3e8f53071,2026-11-06,"fix(mindmap): edge ids from the child alone, numeric-string config, bang arc radius (#387)",0.94
+442ea82e7,2026-11-06,fix(packet): #456 review fixes for the layout,0.84
+457dd0374,2026-11-06,feat(radar): RadarLayout custom layout (#447),0.98
+462aef4e9,2026-11-06,"feat(v13): theme T0a, diagram theme tables keyed by theme traits (#438)",0.8
+52abf0a88,2026-11-06,"feat(kanban): layout on parser-produced inputs: model adapter, corpus invariants over all 30 files (#455)",0.34
+5320c8918,2026-11-06,"fix(gitgraph): hover shows a commit message as code, not markdown (#372)",0.7
+5722db13b,2026-11-06,feat(gantt): #379 schedule and layout on hand-built models,0.8
+595390cde,2026-11-06,"feat(v13): theme T3, state and ER rows leave core (#442)",0.82
+5f57dc15f,2026-11-06,fix(v13): tree engine review findings (#380),0.56
+6037f46d4,2026-11-06,"fix(v13): derive the pie slots v12 rounded (#414 review, D333(a))",0.98
+605ce32f2,2026-11-06,fix(gantt): final whole-branch review findings,0.32
+64e08434c,2026-11-06,fix(v13): restore timelineRadius alias tlr; spec that theme aliases are unique (#369),0.6
+72ceaf354,2026-11-06,fix(v13): gitGraph label aliases yield to gantt's after the merge,0.74
+77776ed25,2026-11-06,"feat(packet): #460 SVG renderer, theme table and plugin object",1
+7d4868ac6,2026-11-06,fix(radar): never NaN on an Infinity entry; layout review fixes (#447),0.98
+80e53c57d,2026-11-06,"fix(gantt): #381 review: vert milestones, links as setLink kept them, one element per section",0.98
+81ce28c67,2026-11-06,"feat(radar): T4 SVG renderer, plugin object and radar's theme table (#448)",1
+824ad0b9f,2026-11-06,wip(packet): T3 layout in progress (#456),0.9
+85f73dc9a,2026-11-06,"fix(kanban): review of #455: least sectionWidth, no negative boxes, font carried, metrics by axis (#455)",1
+86251b2bd,2026-11-06,"feat(v13): theme T2, class and 10 sequence rows leave core (#441)",0.74
+88537b1b8,2026-11-06,feat(gitgraph): T3 custom layout GitLayout and metrics table (#371),0.98
+8b081f8e4,2026-11-06,"feat(v13): git, gitInv and gitBranchLabel palettes and gitGraph label variables in core (#369, D267)",1
+8b0c7bbf8,2026-11-06,fix(radar): #449 legend text 4 px right of a radarLegendBoxSize swatch (D359); handoff,1
+8bc84254b,2026-11-06,fix(gantt): #379 review fix round,0.28
+925f3b180,2026-11-06,"feat(v13): theme T1a, timeline and quadrant rows leave core (#440)",0.58
+93c06c60c,2026-11-06,"feat(kanban): custom layout on v12's geometry, measured first, with invariants (#455)",0.98
+951d5c2c7,2026-11-06,feat(packet): #464 ASCII renderer: lazily loaded ./ascii entry drawing PacketModel as one table of boxes (D347),1
+97fbea1ec,2026-11-06,"feat(v13): theme DSL inline(v, b); actorBorder and labelBoxBorderColor leave core (#441)",0.92
+aed9f1b87,2026-11-06,"feat(v13): theme T1b, gantt, gitGraph and mindmap rows leave core (#440)",0.76
+c005a9428,2026-11-06,"feat(gantt): #376 dates and axis ported from Pele, TZ-pinned gantt specs",0.1
+c6558d471,2026-11-06,feat(v13): derive series slots a theme leaves out from its base colours (#414 review),0.98
+cb48ce3b2,2026-11-06,"feat(mindmap): SVG renderer through SvgWriter and w.outline, family flags (#388)",1
+cf4dad268,2026-11-06,"fix(cynefin): review of #468 — theme table module, item ids on the layout, no paint bag",0.4
+d05d94cc6,2026-11-06,"fix(v13): dark and neutral git palettes read cScale, not pie (D334)",1
+d5004f631,2026-11-06,feat(core): tell an icon placeholder apart from a missing glyph,0.76
+d652f4506,2026-11-06,"feat(cynefin): SVG renderer, plugin object and theme table (#468)",1
+e01ca85fa,2026-11-06,"feat(v13): theme T4, flowchart rows leave core (#443)",0.6
+e120c583b,2026-11-06,"feat(v13): theme T2, six more sequence rows leave core through inline() (#441)",0.7
+e6a8c9af4,2026-11-06,fix(packet): #460 review fixes for the renderer,0.92
+e7631d094,2026-11-06,fix(gitgraph): final review findings 2-7,0.02
+e9ad0902a,2026-11-06,"fix(packet): whole-branch and #464 review: LANGIUM_NAMES out of the render chunk, fixtures out of dist, ascii.padding roomy, emphasised title warns, bit-number rule documented and checked",0.96
+eae0b9d82,2026-11-06,"fix(v13): keep a fragment rule for a core name a table shadows (#414 review, D337)",0.8
+ec660e7f5,2026-11-06,"feat(kanban): SVG renderer, theme table, ticket links, priority warning, harness (#457)",1
+ec92c57f9,2026-11-06,feat(core): #385 gantt theme variables derive from shared ones in every theme (D331),1
+efa3715f1,2026-11-06,"feat(v13): theme T1a, pie and journey rows leave core (#440)",0.82
+f18c3b5a1,2026-11-06,feat(packet): PacketLayout custom layout and its invariants (#456),0.98
+f37c3702b,2026-11-06,"feat(mindmap): layout builder, v12 shape sizing and the icon slot (#387)",1
+f467d882a,2026-11-06,feat(v13): mindmap ::icon() draws the icons extension's glyph (#328),1
+f595a2420,2026-11-06,"feat(v13): theme T1a, pie inks as D332 inputs read with inline() (#440)",0.9
+0e260c2cb,2026-11-07,"refactor(cynefin): theme variables in vocabulary.ts, table from gen:theme (#423, #439)",0.02
+1287cdd0a,2026-11-07,"fix(kanban): #466 review: cell least-width warning, shared render predicates, bracketed tags",0.9
+2aced865f,2026-11-07,fix(core): derive cScale and git palettes a theme leaves out from its base colours,1
+86281a5cb,2026-11-07,fix(core): redux-dark picks its cScaleLabel ink by contrast (D544),1
+8e75b0889,2026-11-07,feat(kanban): #466 text output: the ./ascii entry draws the cell layout,1
+b8ff6ec93,2026-11-07,fix(kanban): final review: assignee right-aligned at the right inset; long words pinned (#424),1
+dd96fc647,2026-11-07,"fix(kanban): #459 review: unconditional language-chunk check, default outline threshold, kanban.theme honoured",0.78
+0248ea2f8,2026-11-08,feat(core): keepWords label option; kanban overflows long words as v12,1
+04a42bee8,2026-11-08,"fix(core): pin user-space gradient scope in the re-check, reject empty defs",0.96
+04a49d812,2026-11-08,"fix(sankey): review of #502: invalid colours dropped to their defaults, layout fills as the one source, fixture sources, pie-sized entry exports",0.98
+07801af2f,2026-11-08,"fix(treemap): #514 review: exact override differences, look handDrawn stated once, radar's config pattern",0.44
+223d550cb,2026-11-08,"feat(core): writer-owned user-space linear gradients and mix-blend-mode (D391, D392)",1
+25e35bad2,2026-11-08,feat(xychart): XyChartLayout custom layout (#509),0.98
+26e9637bd,2026-11-08,fix(treemap): review fixes for #485,0.56
+337e7d370,2026-11-08,feat(treemap): custom layout (TreemapLayout) and valueFormat (#485),0.98
+3b32324b0,2026-11-08,fix(treemap): review fixes for #505,0.76
+51e92a401,2026-11-08,fix(venn): review of #495,0.86
+5700be6a8,2026-11-08,feat(venn): T4 SVG renderer and theme table (#495),1
+58a69c2c6,2026-11-08,fix(xychart): review fixes for the layout (#509),0.94
+5c2f18c07,2026-11-08,feat(wardley): #490 WardleyLayout custom layout,0.98
+656548e32,2026-11-08,feat(venn): T3 layout and venn.js solver (#491),0.98
+69e9fa2f1,2026-11-08,"feat(sankey): T3 layout, d3-sankey 0.12.3 re-implemented (#499)",0.98
+910a574ca,2026-11-08,feat(sankey): T4 SVG renderer (#502),1
+9fb39aadd,2026-11-08,"feat(core): shared chart series palette and a table palette variable (#506, D381, D545)",0.98
+a09dc870a,2026-11-08,fix(wardley): #490 review findings for T3,0.76
+be1fdd303,2026-11-08,"feat(treemap): T4 SVG renderer, plugin object and treemap's theme table (#505)",1
+ca3f9ec58,2026-11-08,fix(wardley): #493 review findings for T4,0.78
+cef25ac9d,2026-11-08,"fix(core): scope whole-palette reads to palette variables, empty chart palettes unset (#506, D545)",0.98
+de3cbda74,2026-11-08,"fix(sankey): review of #499: renderer constants in the metrics table, label shift in em, bounds with the outline halo and link strokes, nodeColors slots as v12's ??, linear depths, a layout stress spec, D3LinkInput, single-layer guard, fill naming",1
+f95271949,2026-11-08,fix(venn): review of #491,0.66
+ff4e8dae5,2026-11-08,"feat(wardley): #493 SVG renderer, plugin object and wardley's theme table",1
+0dfbc3764,2026-11-09,"feat(requirement): SVG renderer: boxes, dividers, relation lines with inline markers and label chips through the SvgWriter and w.outline; the package theme table (D435's seven rows, family geometry tokens), marker room from the family tokens, front-matter title, palette, test harness, corpus render properties and AST round-trip, MIGRATION SVG section",1
+1e237764d,2026-11-09,"fix(ishikawa): T3 review: parity with the overlap fixes off, head wrap by its drawn size",1
+2199ed77b,2026-11-09,"feat(treeView): T4 SVG renderer, icons and treeView's theme table (#575)",1
+222b347f8,2026-11-09,"fix(treeView): #578 review, roomy padding, shared name read-back, highlighted() on the model",0.96
+26503b553,2026-11-09,fix(eventmodeling): review fixes for #606,0.82
+299163acd,2026-11-09,fix(grid): keep labelled self-loop ports clear of corners,1
+2a9ba2b54,2026-11-09,"feat(core): shared line hops in a lazy core chunk (#596, D537, closes #78)",0.94
+2d0da1aa0,2026-11-09,fix(eventmodeling): #604 review findings for T3,0.66
+2e4c27c8c,2026-11-09,feat(xychart): SVG renderer and theme table (#510),1
+3444cda86,2026-11-09,"fix(usecase): #566 review: plain labels as text, kind-narrowed edges, config resolved once",0.94
+35f1cbedf,2026-11-09,refactor(ishikawa): measure each cause label once when moving a pair off the head,0.4
+396c9b026,2026-11-09,fix: add label placement slack to self-loop spans,1
+3f1419740,2026-11-09,"refactor(core): line-hop precedence in the lazy chunk, writer wrapped not plugin (#596)",0.82
+46703dfee,2026-11-09,feat(core): layered reads LayoutEdge.sides as hints (#591),0.98
+4cbe0454b,2026-11-09,"fix(usecase): #565 review: clip axes and edge cases, notes a rank from their target, styled font warnings",0.98
+4f02df30f,2026-11-09,"fix(requirement): review of #570: marker room from the drawn extent (chevron butt caps, 21 x 21) and the invariant checks the drawn corners, the font-size cap in the metrics table, boxView takes a parts object over a kind/box union, GAPS #570 and #574 items",1
+4fd83cc4e,2026-11-09,"fix(ishikawa): T4 review: plain-text title, data-id off marked groups, dedupe",0.8
+504832be4,2026-11-09,"fix(treeView): #575 review, glyph icons on the model, one built-in check, layout.ts/render.ts in the boundary lint",0.34
+5170ef98e,2026-11-09,"feat(requirement): layout: boxes measured as v12's requirementBox into a LayoutGraph, laid out by ctx.layout ?? layered; checkStyleCopies first; unknown ends left out; invariants on parser-produced fixtures with layered and ELK",1
+5780ee843,2026-11-09,feat(v13): flowchart's shape-geometry theme rows move back to core (#552),0.88
+59424cdc1,2026-11-09,"fix(wardley): #497 review: annotation fill as v12 drew it, one section name pinned, id fallback, defaultsName, init-section baseline",0.98
+6021e9ab7,2026-11-09,"core: compass layout engine (T0 #590, D326, D501, D502)",0.98
+609401fd9,2026-11-09,"fix(agentflow): #547 review: frame ends on the frame border, edges checked against v12 getData(), rules under ELK, AGENTFLOW_CONFIG_INVALID, shape geometry bundled",0.98
+60d15157a,2026-11-09,"feat(usecase): #565 T3 layout: LayoutGraph from the model, ctx.layout ?? layered, ends clipped to ovals",1
+6137a6386,2026-11-09,feat(ishikawa): T3 fishbone layout (#582),1
+6b9cf23ac,2026-11-09,feat(usecase): #566 SVG renderer and theme table,1
+6d17d9a38,2026-11-09,"feat(core): swimlane layout engine, lanes and phases through coordinates (#593)",1
+7382714ea,2026-11-09,"fix(sankey): review of #503: fractional limits, useMaxWidth checked, dropped colours as pairs",0.7
+8a2c37cf6,2026-11-09,"refactor(venn): #429 final review: one id key, pairwise rule and test builder, styles carried by the layout, area union on kind, dead exports gone",0.44
+8d3868ba9,2026-11-09,"fix(core): swimlane review fixes: LR/RL routing on drawn sizes, safe fallbacks (#595)",1
+8ec205a7e,2026-11-09,fix(railroad): T3 review fixes (#612),0.48
+8ec2caad6,2026-11-09,feat(eventmodeling): #604 custom layout (EventModelLayout),0.98
+9a895aab3,2026-11-09,fix: validate overlay label centers in strict mode,0.5
+a1d1ce0dd,2026-11-09,"fix(requirement): review of #574: divider rule alone (lifted under theme.gradient()), D435 ink inline(nodeTextColor, textColor), relationMarkerStrokeWidth folded into relationStrokeWidth, dataId on RelationView, requirement table in the neo oracles with DIFFERENCES, palette, curve and neo hand-drawn tests, MIGRATION rows, GAPS and notes",1
+a55fdf0f9,2026-11-09,core: compass review fixes (#590),0.9
+a979c5692,2026-11-09,"feat(block): layout, shape geometry and plugin object (#555)",1
+af44a1955,2026-11-09,"feat(treeView): #578 ascii entry, tree(1) text output (D488)",0.98
+b12716ef9,2026-11-09,fix(railroad): T4 review fixes (#613),0.7
+be69aaea3,2026-11-09,feat(railroad): list railroad as a reader of fontFamily and fontSize (#612),0.4
+c250439a9,2026-11-09,fix(grid): honor minimum self-loop terminal approach,1
+c2b31d376,2026-11-09,"fix(xychart): #513 review: MIGRATION rows, dark data label escalation, one section name, config reader helpers",0.28
+c2f0d523f,2026-11-09,fix(xychart): review fixes for the renderer (#510),0.96
+c9bd26582,2026-11-09,fix(core): swimlane review findings (#593),0.92
+ca1bcf02e,2026-11-09,feat(core): swimlane orthogonal router and post-processing passes (#595),1
+d4249ad02,2026-11-09,fix(core): swimlane route ends that v12 leaves off their turned boxes (#595),1
+db5bbd417,2026-11-09,"feat(eventmodeling): T4 SVG renderer, plugin object and theme table (#606)",1
+dbfecbd43,2026-11-09,fix: degrade exhausted grid label placement to midpoints,1
+df96d8d4a,2026-11-09,fix(xychart): final review fixes (#426),0.16
+dfd194b90,2026-11-09,feat(core): #561 slot() rule form and actorBkg/actorBorder as core rows,0.94
+e67a7f993,2026-11-09,feat(architecture): build the compass LayoutGraph from the parsed model (#607),0.9
+e6c343d51,2026-11-09,feat(ishikawa): T4 SVG renderer and plugin,1
+e7939fc5f,2026-11-09,fix(eventmodeling): #604 escape data text with character references,0.76
+e90415bb9,2026-11-09,"feat(c4): T3 layout: Pele's grid with v12's config lengths, the relation router and label placement (#540)",1
+f209117d9,2026-11-09,"feat(railroad): T3 layout, RailroadLayout from v12's geometry (#612)",1
+f313d90b0,2026-11-09,"feat(agentflow): #547 layout: v12 getData over the model, flows as groups, ends on outlines, DDLT with layered, ELK and compass",1
+f392830d3,2026-11-09,"Revert ""feat(railroad): list railroad as a reader of fontFamily and fontSize (#612)""",0.42
+f7274d888,2026-11-09,wip(block): T3 layout in progress (#555),0.96
+faff4c969,2026-11-09,feat(treeView): #573 custom row layout (TreeViewLayout),1
+fd46c2cc8,2026-11-09,"feat(railroad): T4 SVG renderer, theme table and plugin (#613)",1
+0230c20cb,2026-11-10,"fix(architecture): #618 review: theme and layout honoured, generated length defaults, base baseline, fcose texts",0.98
+05608d66a,2026-11-10,fix(architecture): review fixes for the renderer (#614),0.94
+09a6cd34e,2026-11-10,"refactor(block): #521 final review: one composite predicate, createMermaid render spec, iterative text grid, router scratch and margin, trimmed public surface, names, run notes",0.74
+0e97f5a89,2026-11-10,fix(requirement): cut each line of a multi-line value at 40 value cells (D438),0.9
+0f571f1e8,2026-11-10,refactor(c4): #545 the ascii entry draws the layout it is given,0.78
+11a9c85da,2026-11-10,"fix(swimlane): #598 review: lanes from the model, nested shared nodes, layout-time warnings",0.86
+1f19296fd,2026-11-10,fix(railroad): spell out the colour key table so the theme source scan finds its reads,0.18
+2923a8cd5,2026-11-10,feat(flowchart): register swimlane-beta with the swimlane engine and section (#597),0.34
+2fc16c2ee,2026-11-10,"fix(architecture): #525 final review: accTitle edge id, engine label point, capped edge warning, core spacing",0.98
+3a6c64a0e,2026-11-10,"feat(layout-elk): map LayoutEdge.sides to FIXED_SIDE ports (#592, D503)",0.96
+3c3553fc4,2026-11-10,"fix(block): review of #556: palette fill at the slot, one shape table, edge paint, typed heads",1
+3c539caa0,2026-11-10,"fix(swimlane): #601 per-instance lane part, no LayoutModel.lanes, schema-keyed section routing",0.02
+3dcc94d4c,2026-11-10,fix(architecture): review fixes for the layout builder (#607),0.82
+452f97837,2026-11-10,"feat(agentflow): #551 ascii entry: D469 text forms, flows as frames, both charsets",0.98
+4745a01e9,2026-11-10,fix: clear stale grid routing search cap after recovery,0.7
+4c7cabae9,2026-11-10,fix(agentflow): #548 review fixes,0.74
+560422b3e,2026-11-10,"feat(architecture): SVG renderer, built-in icons and plugin (#614)",1
+5f5344bfe,2026-11-10,fix(c4): restore the relation-label background box (D455 placement needs it),1
+60e83de77,2026-11-10,"fix(eventmodeling): #611 review: section honoured, em* docs from theme-variables.md, valid agree document, agreement by token kind, padding default, dark redux baselines",0.84
+63211358d,2026-11-10,"feat(railroad): #617 ascii entry: the layout in cells drawn on the text grid (D518), both charsets",1
+669360bf1,2026-11-10,fix(c4): text labels wrap only when root wrap and c4.wrap are both set,1
+6965607dd,2026-11-10,feat(c4): #545 text output: the SVG grid on a character grid (D459),0.98
+6a9cea07b,2026-11-10,"fix(c4): #542 review: a relation label never covers its arrowheads, an element or a header",1
+6cec7d5cc,2026-11-10,"feat(swimlane): #598 lane drawing, palette and warnings",1
+6fb79dbd3,2026-11-10,"feat(block): #559 ASCII renderer: lazily loaded ./ascii entry, boxes on a character grid, frames, stepped edges (D449)",1
+6fc0fe200,2026-11-10,fix(core): draw sided edges stub to stub in layered (#591 review),1
+703e5243e,2026-11-10,fix(usecase): #517 a note on a boundary member sits beside it,0.98
+802e6e3f6,2026-11-10,fix(core): second review of layered's side hints (#591),0.98
+813312af7,2026-11-10,"fix(block): #558 review: block.padding warns BLOCK_CONFIG_INVALID and is capped at 1,000, spacer render test, labels.ts",0.34
+859febf96,2026-11-10,"feat(usecase): #569 ascii entry: D478 shapes in cells, both charsets",1
+87f126a6a,2026-11-10,feat(architecture): theme table with v12's five arch* variables (#614),1
+8b6b1bac6,2026-11-10,fix(c4): relation labels keep off the other relations' lines,1
+96a0cb722,2026-11-10,fix(layout-elk): review fixes for sided ports (#592),0.9
+9fc2c9586,2026-11-10,fix(swimlane): #636 tail swap keeps legs off the destination's box; opposed pair runs straight,1
+b62ed22d8,2026-11-10,"feat(c4): SVG renderer, theme table and plugin (#541)",1
+b879f88a9,2026-11-10,fix(c4): a label moves far beside its line only when that costs less than crossing another,1
+bb72e913d,2026-11-10,"feat(agentflow): SVG renderer, plugin object and theme table (#548)",1
+c1d04e75e,2026-11-10,fix(swimlane): #634 move a rail off another edge's label,1
+c2365dd41,2026-11-10,"fix(c4): #545 review: relations routed on the grid, labels by their line",1
+c2edcf93a,2026-11-10,fix(ishikawa): final whole-branch review,0.06
+c332fd7ab,2026-11-10,refactor(usecase): #517 useMaxWidth read as v !== false,0.86
+df638e603,2026-11-10,refactor(c4): the layout emits each relation's label box; renderer and invariants read it,0.66
+e492a21fa,2026-11-10,"fix(swimlane): #651 final review: lanes after postLayout, first-party parts, rail lift",0.98
+e7fef7bd3,2026-11-10,"fix(block): replay v12's sizing, box-based overflow, review fixes (#555)",1
+ebbaaf4b7,2026-11-10,"feat(block): SVG renderer, local shape drawers and render conformance (#556)",1
+ed053f58b,2026-11-10,"fix(c4): review of #540: a counted router budget, credits for every Pele file, parts objects, named sides, wrap and global tests",0.98
+ed9df393c,2026-11-10,feat(ishikawa): #586 text output: the ./ascii entry draws the outline (D498),1
+f2f37f6c5,2026-11-10,feat(eventmodeling): line hops and the hand-drawn look for event models,1
+f815b6c88,2026-11-10,feat(requirement): #588 text output: the ./ascii entry draws the cell layout (D438),1
+f91c85e23,2026-11-10,"fix(railroad): #617 review: cell main line on whole rows clear of branch extents, one blank row between rules, cell options injected by ./ascii, padding from the cell profile, invariants without metrics, corpus under both presets",1
+fc1fbb238,2026-11-10,"fix(c4): review of #541: textColor arrowheads, no label box, parts objects, paint sections, shared text helpers",1
+fc566a487,2026-11-10,"refactor(c4): one arrowhead size, the layout's, read by the renderer",0.98
+04ac07831,2026-11-11,"fix: keep per-shape theme reads in dynamicReads, not the shared scan",0.24
+13b7cf214,2026-11-11,feat(embedded): state diagrams host mermaid blocks (#667),0.22
+20423cfc8,2026-11-11,feat(grid): add configurable line hops,1
+24f8abf70,2026-11-11,"fix(embedded): start a block from its host's config, sections only on top",0.18
+6476e95d7,2026-11-11,feat(embedded): text output for flowcharts with mermaid blocks (#668),0.84
+66e3ee67e,2026-11-11,fix(config): store a plain themeVariables object when a directive changes the theme,0.14
+770bc3e43,2026-11-11,"feat(embedded): render a mermaid block inside a flowchart (tracer, #664)",0.92
+7842096e3,2026-11-11,refactor(embedded): read the folded box colours in each host again,0.96
+bcd156457,2026-11-11,feat(embedded): fold a mermaid block in a state diagram (#670),0.88
+d2c012fa2,2026-11-11,fix: render error diagrams for invalid configuration coordinates,0.68
+dd17ea314,2026-11-11,feat(embedded): fold a mermaid block in a flowchart (#670),0.88
+e1f238da8,2026-11-11,"refactor(spike): share layout-graph spacing, group padding, labelled edges and curve routing",0.58
+02c787e2c,2026-11-12,fix(swimlane): keep same-lane edges in their lane and space opposite edges,1
+0dc104d26,2026-11-12,fix(swimlane): the rail channel pass scores an assignment by the edges it moves (#726),0.98
+0dcd4cd05,2026-11-12,"fix(core): order swimlane ids by code unit, not by the host locale",0.56
+0e0f03495,2026-11-12,refactor(layered): stitch own-member edges in the shared route loop,0.5
+2253abcff,2026-11-12,fix(grid): keep grid.placements through directive sanitization,0.74
+358994a33,2026-11-12,fix(state): keep a composite out of itself so ELK no longer hangs (#688),0.06
+3a3519447,2026-11-12,fix(layered): lay out edges between a subgraph and its own members inside it,1
+3aaf399b7,2026-11-12,fix(swimlane): the jog shortcut pass counts crossings from the index (#726),0.16
+4148e9739,2026-11-12,"fix(layered): wide subgraph titles, subgraph-to-member edges, self-nested subgraphs",1
+5f5945d53,2026-11-12,"fix(journey,timeline): keep long words whole and widen the box (#649)",1
+6e8f8ed93,2026-11-12,"fix(text): break labels at hyphens and keep long words whole as v12 (#649, #394)",1
+7719bb775,2026-11-12,"fix(swimlane): the shared-track nudge tests a candidate against indexes, once per segment (#726)",0.18
+7a3cd43fb,2026-11-12,"fix: draw line hops in block, C4 and architecture diagrams (#655)",1
+7c9c85ca5,2026-11-12,"fix(flowchart,c4): keep the person shape's proportions for a short label (#683)",1
+7fd15ee47,2026-11-12,"fix(core): trim trailing semicolons in a font family with a scan, and lint the shape",0.84
+89f170364,2026-11-12,fix(c4): the root wrap option wins over c4.wrap (#683),1
+a36653078,2026-11-12,fix(c4): a # in a title or accDescription is text (#683),0.76
+a7f66d225,2026-11-12,fix(xychart): keep the spaces between the words of unquoted text (#683),0.98
+d99c1e467,2026-11-12,fix(architecture): keep compass when layout is layered or dagre,1
+f23f4b963,2026-11-12,fix(layout-elk): keep the arrowheads of a crowded node side apart,1
+fc64ce2c1,2026-11-12,fix(layout-elk): move an edge that crosses a subgraph title beside it,1
+27e980b3e,2026-11-13,"fix(state): read state, transition and note labels in v12's mode (#781, #763)",0.98
+2d536a5cd,2026-11-13,"fix(core): keep the text after tag-shaped text and an unclosed <script> (#783, D564)",0.76
+33f021f83,2026-11-13,"fix(c4): draw every relation statement, and number every step (#680)",1
+3c159ac03,2026-11-13,"fix(gantt,gitgraph,treeview,railroad): decode entity codes in drawn text (#779)",1
+3f7d13eba,2026-11-13,"feat(core): label modes plain, emphasis and markdown, and backslashBreak (#780, D560)",0.98
+4c2bdb6c4,2026-11-13,"fix(er): format Markdown emphasis in every ER label, keep unknown #name; as written (#782, D563)",1
+4e63036d7,2026-11-13,feat(c4-beta): lay a model out with the layered engine,1
+4e9a75316,2026-11-13,"fix(sequence): keep a written \n as text in labels, as v12 (#781, #763)",0.98
+62c6cd0fe,2026-11-13,perf(text): one-pass wrapper for plain labels that wrap,0.34
+6f7a3d4b2,2026-11-13,"fix(mindmap): bullets and inline code only in a markdown string (#781, #763)",0.94
+8211abc27,2026-11-13,"fix(requirement): draw backticks as written and read emphasis, as v12 (#781, #763)",1
+85b2f3e17,2026-11-13,"fix(architecture): lay out with the configured layout, warn what it ignores",0.98
+864c09e4b,2026-11-13,"feat(core): decode punctuation entity names, export decodeEntities, keep unknown #name; as written (#778)",0.92
+8bf70e8ff,2026-11-13,"fix(class): v12's label mode per label kind, unknown #name; as written (#781, D559)",1
+962164c8f,2026-11-13,"refactor: one copy in core of the v12 Markdown label mode (#781, D557, D562)",0.78
+ad1d9567a,2026-11-13,"fix(usecase,quadrant): draw an unknown #name; as written (#778, D559)",0.98
+c8a780f9d,2026-11-13,feat(c4-beta): detect c4-beta and draw it through the c4 plugin (#730),0.92
+c9ba46608,2026-11-13,"feat(core): warn HTML_DROPPED when a label loses a tag; drop script and style content (#783, D564)",0.34
+eca55fc05,2026-11-13,fix(swimlane): keep a rescued straight line clear of a route corner (#678),1
+34ef602fa,2026-11-14,fix(block): a composite without a palette reads clusterBkg and clusterBorder,1
+4f5c735a2,2026-11-14,fix(core): the named classic themes pin v12's mainBkg and constructor values,1
+7555491c1,2026-11-14,fix(er): ink attribute text per row; classic labels take tertiaryColor,1
+806a6318c,2026-11-14,fix(block): the cluster paint is a classic-family flag; redux and neo unchanged,1
+86d29f001,2026-11-14,"fix(gantt): contrast of the active outline, vert marker and crit text under the classic themes",1
+99dc9f0db,2026-11-14,fix(theme): whole-branch review of spec #795,0.98
+b7320b74b,2026-11-14,"fix(core): base derives secondaryColor, tertiaryColor and lineColor by rule",1
+ccd05a648,2026-11-14,"fix(theme): base error colours follow the tertiary ones, notes pin v12's literals",1
+14fc1b493,2026-11-15,feat(c4beta): draw a legend below the diagram for legend on (#730),1
+1b202cb1c,2026-11-15,feat(c4beta): wrap a person's text at personWrappingWidth (#730),1
+3b7a6e948,2026-11-15,feat(c4beta): show the legend unless the source says legend off (#730),0.98
+5abfe064b,2026-11-15,feat(c4beta): hide the type line with showStereotypes and hideStereotypes (#730),1
+5fb3d4d1c,2026-11-15,feat(c4beta): read diagramPadding and useMaxWidth from the c4beta section (#730),0.98
+bcf7aaa14,2026-11-15,"feat(c4beta): add showStereotypes, hideStereotypes and personWrappingWidth (#730)",0.74
+ddac992ec,2026-11-15,feat(c4beta): add the c4beta config section and its type options (#730),0.44
+de4eb8334,2026-11-15,feat(c4beta): add the undirected relation a --- b (#730),0.68
+12d4b2145,2026-11-16,fix(c4beta): darken the light component outline to 3:1 on the page,1
+13bdf0f8e,2026-11-16,fix(c4): keep the relation index when a relation outside it moves (#680),0.9
+1b05a23f6,2026-11-16,feat(c4): theme rows for c4-beta element colours,1
+1b8395d74,2026-11-16,fix(c4): give each repeated self-loop its own stretch of the side (#680),1
+1ca2008fd,2026-11-16,feat(c4-beta): lay out on the character grid for text output (#730),1
+1e0d7706f,2026-11-16,fix(c4): give c4-beta no text output in every phase (#730),0.82
+4d0389c1a,2026-11-16,feat(c4-beta): turn on text output for c4-beta (#730),0.98
+61ceae4f4,2026-11-16,feat(c4beta): paint what a style targets (#730),1
+65d65d0ea,2026-11-16,feat(c4-beta): draw c4-beta through the c4 text entry (#730),1
+65fd25b0a,2026-11-16,"feat(c4beta): draw elements in the theme rows, not the c4 palette",1
+6de8ebe2a,2026-11-16,feat(c4): fill the legacy C4 grid in the order of a direction (#730),0.98
+93cd4adda,2026-11-16,fix(c4): fit repeated relations into the room their shapes share (#680),1
+a372a344c,2026-11-16,refactor(agentflow): the untitled viewBox is the layout's bounds (#821),0.78
+a44d795b1,2026-11-16,fix(c4): update every repeated relation an UpdateRelStyle selects (#680),0.98
+b37174974,2026-11-16,perf(text): lay out labels whose only markup is line breaks in one pass,0.4
+b9abf7a52,2026-11-16,fix(c4beta): darken the light text colours that did not read,1
+c68aa0de7,2026-11-16,fix(swimlane): keep lanes apart in TB and BT at a tight spacing (#684),1
+ee681968a,2026-11-16,fix(c4beta): leave a style with no colour out of the legend (#730),0.98
+044ecf89b,2026-11-17,"fix(flowchart): size tri and flip-tri as v12 did, stack at 5 and 10 px, end edges on the outline (#395, #403, D603)",1
+095e56d0d,2026-11-17,fix(layout-elk): stress and radial edge length grows with the highest degree (#417),1
+211304b25,2026-11-17,fix(shared): step marker room only on the end legs; drop the CURVE_UNKNOWN path,0.98
+21b886049,2026-11-17,"fix(shared): step variants leave a U-shaped route as routed (#356, D602)",1
+2601d51fa,2026-11-17,fix(shared): step curves draw right angles and differ; unknown curve names warn CURVE_UNKNOWN,1
+28ea96a0b,2026-11-17,"fix(layout-elk): review fixes for #417: private helper, radial tree test, stress and radial fixtures",0.2
+3e34f59d7,2026-11-17,"fix(flowchart): the minimum rank gap is an arrowhead plus its lead (#399, D601)",1
+43fe9e18b,2026-11-17,"fix(flowchart): centre the stacked-shape label on the front layer, test edge ends through render (#403, D603)",1
+44e2ee698,2026-11-17,fix(flowchart): warn on ignored edge animation and honour markdownAutoWrap,0.98
+903c12d6f,2026-11-17,fix(flowchart): fork and join turn to 10 x 70 where the flow runs sideways,1
+9e8871534,2026-11-17,fix(flowchart): keep a minimum rank gap so the edge between subgraphs stays visible,1
+a0087546c,2026-11-17,fix(layout-elk): keep a gap between nodes in elk.stress and elk.radial,1
+c7ec5ef55,2026-11-17,"fix(shared): stacked documents clamp an edge end to the corner (#403, D603)",1
+d3ad375b0,2026-11-17,fix(swimlane): place an empty lane by its declared neighbours (#684),1
+d949b37dc,2026-11-17,"fix(core,flowchart,class,gantt): pointer cursor on clickable nodes (#355, D605)",0.66
+da437d4d1,2026-11-17,"fix(flowchart): centre the stacked-document label on its front layer too (#403, D603)",1
+f9c366112,2026-11-17,fix(c4beta): keep text readable on a fill a style gave,1
+0256d4b7e,2026-11-18,feat(flowchart): place subgraph titles with subGraphTitlePosition and titlePosition,1
+12232b11a,2026-11-18,fix(radar): move the legend right of an axis label it would cover,1
+1d66483a2,2026-11-18,"fix(layered): room for class cardinalities past their markers (#363, D607)",1
+2d09e82d1,2026-11-18,"feat(shared): draw edge labels as tags in flowchart, state, class, ER and agentflow (D619, D620, D623)",1
+3af2959e0,2026-11-18,"fix(flowchart): animate edges with animate and animation, as v12 did",0.98
+4e6444517,2026-11-18,feat(c4): relation labels as the shared edge-label tag (D626-D630),1
+5011dbf19,2026-11-18,fix(state): title a described state with its first description (#762),0.92
+5750a4abb,2026-11-18,fix(pie): break a legend taller than the canvas into columns (D616),1
+66e6f67eb,2026-11-18,fix(treemap): cycle section fills through slots 1 to 12 (#844),1
+6e33332af,2026-11-18,fix(layered): limit the #8824 fix to overlapping inner edges,1
+78c23cbf3,2026-11-18,fix(c4): keep classic C4's text output as it was,0.94
+7ee5f1a6c,2026-11-18,"fix(core): read emphasis beside a code span in v12 Markdown labels (#836, D610)",0.68
+80cd58b4a,2026-11-18,"fix(sequence): a set top-level fontSize sizes actor, message and note text (D620)",1
+85fda696d,2026-11-18,fix(journey): keep tall labels clear of the rows below them (#769),1
+8cc2424c9,2026-11-18,fix(venn): move a text grid down below its label's extra lines,1
+9be5345ee,2026-11-18,fix(xychart): draw the data labels that fit with an automatic y range,1
+9c7c2a9f6,2026-11-18,fix(layered): start a subgraph-to-member edge on the border beside the title,1
+9f4223c1f,2026-11-18,fix(cynefin): grow a row of quadrants to fit its longest list (#845),1
+a0c55c4c6,2026-11-18,fix(class): draw a generic named like an HTML tag as written,0.78
+a19eff0a8,2026-11-18,fix(layered): keep the label of a subgraph-to-member edge off other edges into that node,1
+af0d707fb,2026-11-18,fix(core): give each self-loop on a node its own route in layered (#768),1
+beee8d4bb,2026-11-18,refactor(c4): place a relation's label box in its own step,0.9
+cd66ef8e2,2026-11-18,"feat(core): px labelPatch 16 x 8 and an outline role for edge-label boxes (D622, D623)",1
+d3ac3ed8d,2026-11-18,"fix(block,usecase): a whitespace-only edge label takes no room (D626)",1
+f0ed903c6,2026-11-18,"feat(block,usecase,requirement): draw edge labels with the shared tag (D626-D630)",1
+f2afe42cc,2026-11-18,feat(theme): edge labels are filled with the theme background (D621),1
+fb2875968,2026-11-18,fix(layered): keep inner edges apart and route edges beside subgraph titles,1
+04a1fa34a,2026-11-19,fix(c4): keep relation tags apart and on their lines,1
+06b5f7b37,2026-11-19,fix(core): pie and journey series colours respond to overrides as v12's (D656),1
+08f406c1a,2026-11-19,"fix(layered): draw a hop where two edges cross, as the elk layout does",1
+09c226527,2026-11-19,"fix(v13): requirement, sequence, state, architecture and event model colours respond to overrides as v12's (D656)",1
+1150d5767,2026-11-19,"feat(core,mermaid): integrator font tables for the table measurer (#1000 T2)",0.68
+124b2cd3f,2026-11-19,fix(swimlane): reserve a nested group's inset between two lanes in TB and BT (#684),1
+1525f2275,2026-11-19,fix(layered): end an edge where it first meets a node's outline,1
+18bf92d2b,2026-11-19,fix(core): keep U+200B in drawn text; anchor message for a nested block mapping (D646),0.92
+20ec3409d,2026-11-19,"fix(c4): check c4-beta style colours (#929, D635)",0.86
+39376f5a5,2026-11-19,"fix(sequence): fill a colourless rect with rectBkgColor, as v12",1
+3ffda2321,2026-11-19,"fix(c4): route a blocked diagonal through the gaps, not through shapes (#774)",1
+4f510b038,2026-11-19,fix(core): measure monospace fonts with a Courier New table (#759),1
+51d5cd5c6,2026-11-19,"fix(architecture): wrap a level edge's label to the line, keep the default gap",1
+5773b8bbe,2026-11-19,fix(gantt): bars read mainBkg in the classic themes (D657),1
+5822b5fa3,2026-11-19,fix(layout): pull nodes and bends toward a group's held ends (#650),1
+59e44bc03,2026-11-19,fix(core): merge line hops over crossings too close for one each,1
+688193d52,2026-11-19,"fix(packet): shrink a label taller than its row, down to 10 px (D343, #774)",1
+711096eda,2026-11-19,"fix: draw the front-matter title in flowchart, sequence, class, state and ER (D652)",1
+7cc70c10b,2026-11-19,fix(er): draw an attribute generic named like an HTML tag as written,0.94
+832bce788,2026-11-19,"fix(theme): quadrant, xychart, wardley, venn and cynefin read the canvas inputs (D656)",1
+863560d11,2026-11-19,fix(railroad): blank terminals are 20x20 circles; terminals keep their spaces,1
+8850219a5,2026-11-19,fix(gantt): tick a one-instant domain and clamp excludes to the plot,0.98
+887b255fa,2026-11-19,fix(agentflow): spread edge ends along input and refdoc sides (#674),1
+9ba634e79,2026-11-19,fix(c4): search finer for a label that found no clear spot,1
+b2320db25,2026-11-19,fix(eventmodeling): route a relation that skips a box under the row (D659),1
+b7e30b539,2026-11-19,"fix(core): hand per-render state to the outline drawer and inline providers (D655, #1027)",0.38
+bde702253,2026-11-19,"fix(theme): state transitions, the state title strip, sequence rects and venn slots keep v12's colours under overrides (D668, D656)",1
+c107d5648,2026-11-19,"fix(state): classic-theme state text and titles in v12's ink (#827, D638, D639)",1
+c1d2c108e,2026-11-19,fix(kanban): stack a ticket and assignee that do not fit side by side (D647),1
+c7759e088,2026-11-19,"fix(layout): pull toward held tails too, down the ranks (#650)",1
+eb0154527,2026-11-19,feat(v13): canvas inputs the named classic themes pin for #1035 T2 and T3 (D656),1
+eba8be097,2026-11-19,fix(compass): route a run between two bends round the nodes in its way (#767),1
+eed489bb3,2026-11-19,fix(c4): read an empty UpdateElementStyle slot as not given (#774),0.88
+ef71ce260,2026-11-19,fix(gantt): pinned band and guide-line inputs; record D666 and D667,0.88
+f6f2e5fca,2026-11-19,fix(state): the header node is the keyword alone,0.24
+ff6f2ecab,2026-11-19,fix(layered): paint each subgraph before the subgraphs inside it,1
+0765d45b5,2026-11-20,feat(c4): let a grid row line up on ports and widen a gap,1
+0ef3d965e,2026-11-20,Fix rx and ry flowchart styles,1
+2a92b8d2c,2026-11-20,feat(c4): widen the gap between row neighbours for their widest tag,1
+3697f90ae,2026-11-20,"feat(c4): end relations beside a person on its body, not its head",1
+4c26295ad,2026-11-20,"refactor: venn uses core's HSL steps, packet uses shared wrapTitle",0.24
+7e4d894a4,2026-11-20,feat(c4): stagger the tags of lines closer than a tag,1
+c2cc6a5e8,2026-11-20,feat(core): turn line hops on by default and make them part of core (D672),1
+d4bb9042e,2026-11-20,"refactor(diagram-requirement): class hover uses shared classDefHover (B-056, diagram-requirement-09)",0.36
+e2a2c7106,2026-11-20,fix(layout): end a labelled group-to-member edge beside the other edges into the member,1
+ec040f6c2,2026-11-20,Support checked radii in hand-drawn sketches,0.96
+98c1a3e9b,2026-11-21,fix(c4): keep tags 7 px clear of the arrowheads at their line's ends,1
+b2f847b50,2026-11-21,fix(c4): mark a tag the placement leaves across its own line crowded,1
+0a08961e8,2026-11-23,"fix(shapes): keep flag, fork and fr-circ as they were",1
+10d17eafb,2026-11-23,"fix(shapes): v12 look for browser, cloud, console, flag, fork and fr-circ",1
+73a652e1c,2026-11-23,fix(shared): an unknown curve name falls back to the default curve,1
+938673223,2026-11-23,fix(flowchart): halve the icon frame padding,1
+a1b3dea1a,2026-11-23,"fix(shapes): spread edge ends on every shape, on its outline",1
+a318e4127,2026-11-23,Fix review comments,0
+ba83aad69,2026-11-23,fix(layout): centre edge labels on the visible line (#1148),1
+c0e1079b3,2026-11-23,fix(theme): arrowheads take the line colour in forest and neutral (#1169),1
+c4abd5673,2026-11-23,fix(flowchart): pad icon frames around the glyph,1
+c86a10958,2026-11-23,"fix(agentflow): with no curve set, draw the default curve as flowchart does (#1181, D687)",1
+cef7109c8,2026-11-23,fix(shapes): centre the label of brace shapes in the neo look,1
+e39d58c4a,2026-11-23,"fix(layout-elk): room for the arrowhead on the last leg, labels kept spacing.edge apart",1
+ed7caff12,2026-11-23,fix(core): line hops off by default again (D689),1
+05f76c3dd,2026-11-24,fix(kanban): keep the room under a wrapped column title,1
+2474a5e12,2026-11-24,refactor(layout): let a layered node's room sit off its middle,0.98
+2fc3a86a2,2026-11-24,fix(core): ignore a misspelt colour wherever an author gives one (D690),0.98
+6b3b20fb1,2026-11-24,refactor(layout): read the extent across the flow and the gaps once,0.14
+9ddd1667e,2026-11-24,fix(layout): keep a self-loop's room on the side it is drawn (#1173),1
+a5e64755c,2026-11-24,fix(agentflow): move the dashes of an animated edge,1
+c394b7294,2026-11-24,fix(core): ignore a misspelt style colour instead of drawing it,1
+89bfcd69f,2026-11-25,fix(plugin-hand-drawn): give sketched mindmap nodes v12's nodeBorder outline (#1256),1
+be565b8c9,2026-11-25,fix(plugin-hand-drawn): draw the mindmap node outline at v12's 1.3 px (#1256),1
+030931dc0,2026-11-26,"Journey draws markdown strings as markdown (D225, D710)",1
+0425e7af4,2026-11-26,fix(sequence): wrap messages between adjacent participants inside the lifelines (#1239),1
+06d13e2e7,2026-11-26,"fix(kanban): read markdown only in markdown strings (D710, D712)",0.96
+07a898ac6,2026-11-26,fix(sequence): keep a whole-word wrapped label on its line where it fits,1
+0f76343fa,2026-11-26,fix(sequence): keep words whole when a neighbour message wraps in a narrow span,1
+110ff2489,2026-11-26,fix(agentflow): edge-label tag fill and ink variables (#1348),1
+1c506408d,2026-11-26,fix(state): edge-label tag fill and ink variables (#1346),1
+30ce6d3be,2026-11-26,fix(sequence): keep a message label above its line,1
+348f84a35,2026-11-26,"fix(core): layered cycle breaking starts from the sources (#1215, D717)",0.94
+3789a3cdc,2026-11-26,feat(plugin-html-labels): HTML labels as an optional plugin (D694),0.98
+387e028d9,2026-11-26,fix(sequence): align every line of a message or note at the messageAlign/noteAlign edge (#1241),1
+38de75fa8,2026-11-26,"fix(gantt): first section band reads mainBkg in the classic family (#1249, D726)",1
+390135b81,2026-11-26,"WIP: gantt first band derived from mainBkg (#1249, D726)",1
+39221f88d,2026-11-26,"fix(core): journey and timeline sectionFills are removed and warn (#1293, D708)",0.06
+41e510c6b,2026-11-26,"fix(core): opacity theme variables take a percentage (#1203, D707)",1
+445c313dc,2026-11-26,fix(sequence): keep message labels clear of the autonumber circle (#1237),1
+4969d2a59,2026-11-26,"fix(railroad): draw special sequences by the label rule, keep terminals literal (D710)",0.98
+4a849f98f,2026-11-26,"fix(core): keep a comma inside a style value (#1312, D706)",0.44
+57551bba9,2026-11-26,"fix(gantt): a label wider than its drawn bar goes outside it (#1249, D729)",1
+6448e70ac,2026-11-26,fix(sequence): read wrap for the wrapped-label invariant as the layout does,0.94
+66b6d14e9,2026-11-26,fix(usecase): edge-label tag fill and ink variables (#1350),1
+67f1ee6e0,2026-11-26,fix(treeview): draw v12's ? square for an icon that cannot be drawn (#1283),1
+7165b063b,2026-11-26,"fix(core): compass honours a second compatible side; detours keep every run off nodes (#1218, D720)",1
+7ae20f6cd,2026-11-26,fix(sequence): check message labels only against nearby number circles,1
+8c61abd59,2026-11-26,fix(venn): lay markdown strings out as markdown (D710),1
+91f114307,2026-11-26,"fix(theme): keep a percentage opacity to 6 decimals (#1203, D707)",0.98
+96adb8406,2026-11-26,fix(ddlt): copy the frozen config before setting ER spacing,0.44
+96cc55ab2,2026-11-26,fix(block): edge-label tag fill and ink variables (#1349),1
+998bc9b5d,2026-11-26,fix(plugin-icons): an unresolved glyph gets the diagram's fallback (#1283),1
+9babfaf8f,2026-11-26,fix(treeview): draw v12's ? square for an icon that cannot be drawn (#1283),1
+9dd7882d0,2026-11-26,"fix(core): compass separates overlapping straight routes (#1176, D721)",1
+a0759a701,2026-11-26,"fix(timeline): draw the label tags and markdown strings (D710, D711)",1
+a1b3b9fd0,2026-11-26,fix(er): edge-label tag ink variable (#1347),1
+a3cb8847d,2026-11-26,"fix(layout-elk): a small group or end-labelled box stays where ELK put it (#1303, D722)",1
+a4069459a,2026-11-26,"fix(theme): series slots 0-11 read cScale in redux-color, redux-dark-color, dark and neutral (#1202, D334)",1
+aa43e90c6,2026-11-26,fix(requirement): contrast the relation label ink with its tag (#1322),1
+aebcaef35,2026-11-26,fix(flowchart): edge-label tag fill and ink variables (#1345),1
+b463a1e80,2026-11-26,fix(sequence): place message text at v12's height above its line (#1237),1
+b8d17b7b3,2026-11-26,"fix(layout-elk): self-loops reach metrics.loop under ELK (#1233, D719)",1
+bd4e38a77,2026-11-26,"Revert ""fix(treeview): draw v12's ? square for an icon that cannot be drawn (#1283)""",0.98
+c43857e07,2026-11-26,fix(sequence): place frame titles and section labels at v12's height (#1238),1
+cc4b085c5,2026-11-26,"fix(shared): centre the edge-label tag's text ink, not its line box (#1319)",1
+ce5a49cbc,2026-11-26,fix(architecture): read markdown only in markdown strings (D710),0.98
+cf57cf02f,2026-11-26,"fix(layout-elk): a small box sits centred on its lone ends (#1303, D722)",1
+d2457c36d,2026-11-26,"Core labels: draw <u>/<s>/<sub>/<sup>, decode entities without ;, markdownString helper",1
+d58edaea5,2026-11-26,"fix(core): named-side routes under layered get lanes (#1212, D718)",1
+d5f5b8d08,2026-11-26,fix(c4): relation-label tag fill and ink variables (#1351),1
+db4693144,2026-11-26,"fix(style): join comma pieces per statement before merging class styles (#1312, D706)",0.94
+e803f532f,2026-11-26,fix(class): readable relation-label tag with its own fill and ink (#1327),1
+e848ad937,2026-11-26,fix(sequence): keep each line's indent when right-aligning a label,1
+f6c582832,2026-11-26,"fix(core): compass folds a node end only within its icon (#1176, D721)",1
+f74d985f0,2026-11-26,"fix(gantt): first band clears the grid and bar fills, milestone hint for an id in the duration field (#1249, #1254, D726, D727)",0.98
+00d414590,2026-11-27,fix(packet): markdown strings in field labels and the title (#1397),0.98
+0164fd063,2026-11-27,fix(agentflow): a connector title keeps its markdown-string mark (#1396),0.9
+019e4a3d9,2026-11-27,"feat(xychart, ishikawa): markdown strings in every label kind (#1400)",0.98
+01d00dfae,2026-11-27,revert: drop T4 (#1174) from #1342; superseded by #1450 (D769),0.44
+01da7f858,2026-11-27,feat(agentflow): labels through core's label handler (#1396),1
+04db90d5e,2026-11-27,"feat(pie, journey, timeline, venn): labels through the core label handler (#1407)",0.96
+056d6f679,2026-11-27,"fix(radar, cynefin): labels through the core label handler (#1394)",1
+07879db28,2026-11-27,feat(wardley): labels follow the label rule (#1404),1
+087d54d4c,2026-11-27,"feat(agentflow): labels through readLabel, with markdownAlwaysOn (#1396)",0.98
+08b053203,2026-11-27,"fix(quadrant): every label kind through the label handler, the title too (#1397)",1
+0e7ee582f,2026-11-27,"feat(xychart, ishikawa): markdownAlwaysOn and the label warning (#1400)",0.88
+13036cce6,2026-11-27,"feat(eventmodeling): eventmodeling.curve, then the global curve, draw relations with routePath (D733, D748, #1380)",1
+1608e5c62,2026-11-27,fix(core): a backtick inside the outer pair makes no markdown string (D710),0.48
+1621e7992,2026-11-27,"fix(quadrant): setting only quadrant1Fill no longer recolours quadrants 2-4 (#1265, D738)",1
+1756ca431,2026-11-27,fix(block): a four-way block arrow reserves its arrowheads (#1193),1
+1871a9005,2026-11-27,fix(flow): shape-data labels follow the label rule (#1432),0.92
+19060cd07,2026-11-27,fix(usecase): draw only the drawn tags; any other tag stays text (#1398),0.98
+19d5f0bc1,2026-11-27,"fix(core): check color(), color-mix() and light-dark() arguments (#1371, D737)",0.02
+1b496227a,2026-11-27,"feat(config): class.curve, requirement.curve and agentflow.curve replace flowchart.curve (D733, #1378)",0.98
+1d2b05075,2026-11-27,fix(xychart): one data-label size across all bar plots (D748),1
+1dff9e52e,2026-11-27,"fix(gantt): zebra section bands, contrast measured as drawn (#1249, D730)",1
+202431933,2026-11-27,"fix(shared): the front-matter title is read by readLabel, with markdownAlwaysOn (#1406)",0.94
+21cea3cc8,2026-11-27,"feat(block): labels take markdown strings (D736, #1401)",1
+23a0d063b,2026-11-27,"fix(state): keep groupPad below a composite's title strip (D732, #1301, #1307)",1
+2a51bbf3f,2026-11-27,"feat(er): er.wrappingWidth sets where attribute-less entity names wrap (D751, #1226)",1
+2b2b57adc,2026-11-27,"fix(er): markdown only in markdown strings (#1393, D731)",0.96
+2ffc29a77,2026-11-27,feat(usecase): markdownAlwaysOn and the markdown warning for every label (#1398),0.92
+325a068d2,2026-11-27,feat(core): an unsupported tag stays visible as text in every label (#1440),0.98
+33cd20b8d,2026-11-27,feat(treemap): read labels through readLabel; markdownAlwaysOn (#1403),0.98
+374b727aa,2026-11-27,feat(core): markdownAlwaysOn replaces legacyMarkdown (#1387),0.92
+37e18dbae,2026-11-27,"fix(state): break a described state's title and rows only at a written newline (D731, #1214)",0.98
+3ce371c86,2026-11-27,feat(block): read labels with readLabel; markdownAlwaysOn draws every label as markdown (#1401),0.98
+3d68db9b3,2026-11-27,refactor(flowchart): measure a group title outside nodeViews (#1395),0.82
+3f352c124,2026-11-27,fix(railroad): keep specials without a tag as they were drawn (D710),0.98
+3ff5a476c,2026-11-27,feat(sankey): node labels follow the label rule (#1402),1
+401ba581d,2026-11-27,feat(flowchart): read labels with readLabel; markdownAlwaysOn twin (#1395),0.94
+4650c8d58,2026-11-27,"fix(radar): move the title up clear of a multi-line top axis label (#1257, D739)",1
+4bd031ba4,2026-11-27,"feat(core): one label handler, default mode (#1386)",0.76
+4c542e62d,2026-11-27,"feat(requirement): markdown only in markdown strings, a written \n breaks (D731, #1392)",0.98
+5ae0f658b,2026-11-27,refactor(xychart): set the title and markdown strings in a helper; regenerate MIGRATION.md (#1400),0.5
+5e1abe72f,2026-11-27,feat(treemap): labels follow the label rule (#1403),0.98
+5f75ea354,2026-11-27,feat(gantt): markdownAlwaysOn draws every gantt label as markdown (#1399),1
+6018a3609,2026-11-27,fix(block): slide an edge-label tag off a block's border (#1362),1
+60eba89d4,2026-11-27,feat(core): legacyMarkdown restores v12's markdown reading of labels (#1387),0.9
+65cb1b724,2026-11-27,feat(treeview): node names through readLabel; markdownAlwaysOn draws them as markdown (#1405),1
+6693c8f01,2026-11-27,fix(block): keep edge-label tags out of unrelated blocks and off arrowheads,0.98
+721a5974d,2026-11-27,"feat(config): a global curve key and swimlane.curve; flowchart and swimlane follow them (D733, #1377)",1
+73d1ca73e,2026-11-27,feat(c4): read every label through readLabel; markdownAlwaysOn twins (#1400),0.96
+7506248fa,2026-11-27,fix(xychart): dark ink for data labels inside bars in dark redux and neo themes (#1314),1
+76a9061f5,2026-11-27,"feat(usecase): usecase.curve, then the global curve, set the line curve (D733, #1379)",1
+7bd878293,2026-11-27,"feat(gantt): labels draw tags and markdown strings (D735, #1399)",1
+7c3b31da8,2026-11-27,"fix(kanban): review fixes for the text insets (D764, D765)",1
+7ef8c1851,2026-11-27,fix(eventmodeling): keep departures out of self loops and detour runs in the gap,0.98
+819245634,2026-11-27,fix(sequence): keep a frame title clear of a wide keyword tab (#1361),1
+8291b888f,2026-11-27,"feat(usecase): tags draw in plain labels (D735, #1398)",1
+84308d570,2026-11-27,fix: review follow-ups for spec #1343,0.1
+8e4a9e3c9,2026-11-27,"fix(swimlane): swimlane.curve is swimlane-beta's own key, from any source (D749, #1377)",0.12
+97fa6e0e2,2026-11-27,fix(shared): the front-matter title follows the label rule (#1406),0.8
+98dc3105e,2026-11-27,"fix(quadrant, packet): read every label through readLabel, markdownAlwaysOn twins (#1397)",0.96
+9f2b3a90d,2026-11-27,fix(railroad): a special drops other tags with HTML_DROPPED (D710),0.8
+9f50948ab,2026-11-27,"feat(radar, cynefin): labels follow markdownAlwaysOn and warn about plain markdown (#1394)",0.94
+a39637a8b,2026-11-27,"fix(architecture): review of #1441, undefined is not a set key, empty text icon is no label",0.84
+a6a6c3187,2026-11-27,feat(flowchart): read labels with readLabel again (#1395),0.88
+aa1e93811,2026-11-27,"feat(state): state.curve sets transition curves; state stops following flowchart.curve (D733, #1324, #1325)",1
+aab01d3cb,2026-11-27,feat(mindmap): markdown only in markdown strings (#1391),0.96
+aec85aba0,2026-11-27,"feat(requirement): readLabel for every name and value, markdownAlwaysOn replaces legacyMarkdown (#1392)",0.98
+b072e7c1c,2026-11-27,"fix(plugin-icons): decode icon bodies as XML, not as label text (D709)",0.8
+b1d35bf49,2026-11-27,"fix(railroad): draw terminals, names and PEG predicates as written (D710)",0.98
+b3a45af5a,2026-11-27,"fix(usecase): include and extend arrowheads take their line colour (D767, #1227)",1
+b5c136bc7,2026-11-27,fix(gitgraph): fill the classic cherry-pick body with textColor (#1287),1
+b6d5f58b1,2026-11-27,fix(er): markdownAlwaysOn draws every ER label as markdown; readLabel warns (#1393),0.98
+b94890c55,2026-11-27,feat(sequence): read labels through readLabel; markdownAlwaysOn draws every label as markdown (#1400),1
+bbe457bdd,2026-11-27,feat(flowchart): labels through the core label handler (#1395),1
+bc5fcd424,2026-11-27,feat(treeview): node labels follow the label rule (#1405),0.98
+bd41a4ec1,2026-11-27,"feat(shared): curveResolver, the one curve precedence for every type (D733, #1377)",0.96
+bd6ed674e,2026-11-27,"feat(labels): architecture, kanban, railroad specials and lane titles through readLabel (#1407)",0.96
+bee150940,2026-11-27,feat(mindmap): readLabel and markdownAlwaysOn (#1391),0.98
+c2b7e150a,2026-11-27,"fix(mindmap): wrap square, rounded and hexagon labels at 120 px by default (#1174, D744)",1
+c2d2f3933,2026-11-27,"fix(kanban): keep card and column text inside the label inset (D764, D765)",1
+c74cd7e37,2026-11-27,"fix(eventmodeling): relations leave a box from distinct points and go around other boxes (#1234, D743)",1
+c8f54fe7d,2026-11-27,feat(state): labels through the core label handler (#1390),0.98
+ca9158ca1,2026-11-27,fix(flowchart): fill the swimlane lane body with clusterBkg (D768),1
+cb52d0b7c,2026-11-27,feat(sequence): labels read markdown strings and break at a written \n (#1400),1
+cb71fceb5,2026-11-27,"fix(architecture): draw an empty text icon as no icon, as v12 did (#1219)",1
+ce7753274,2026-11-27,"fix(er): wrap the name of an entity with no attributes at 120 px, as v12 (#1226)",1
+ceb5f475c,2026-11-27,fix(venn): start text grids below the labels and keep them inside the area (D750),1
+cec6fb9f9,2026-11-27,"fix(core): check the arguments of channel colour functions (#1371, D737)",0.18
+d3d0981e4,2026-11-27,fix(xychart): inside data labels follow the author's first palette colour; core slot() reads table palettes,1
+d734d027d,2026-11-27,fix(mindmap): clamp mindmap.maxNodeWidth to 120..1200 and wrap every shape at it (D769),1
+d94a3e951,2026-11-27,feat(state): every label through readLabel; markdownAlwaysOn (#1390),0.98
+dec2e3feb,2026-11-27,"fix(layout): review of #1366, named sides drawn after layered (#1212, D718)",1
+e0276e764,2026-11-27,refactor(shared): add layout/segment-clip and use it in c4 and event modeling,0.96
+e0813055a,2026-11-27,refactor(shared): authoredColours for venn and timeline (D766),0.88
+e0ce28136,2026-11-27,fix(architecture): hang a service label from its icon as v12 did (#1210),1
+e2eeed06d,2026-11-27,feat(sankey): read node labels through readLabel; markdownAlwaysOn (#1402),0.98
+e3163e655,2026-11-27,"fix(c4): keep relation tags off boundary borders and headers (#1363, D746)",1
+e6aa2bfe6,2026-11-27,feat(class): every label through readLabel; markdownAlwaysOn reads all as markdown (#1389),0.98
+e9495cf9f,2026-11-27,"fix(kanban): lighten columns under theme: dark, as v12 does (D741)",1
+ec841d98c,2026-11-27,"feat(class): markdown only in markdown strings, also in namespace titles; \n breaks (#1389)",0.98
+ecbc2a8cd,2026-11-27,fix(swimlane): read markdown in lane titles only in markdown strings (D710),0.96
+ecf325f55,2026-11-27,feat(c4): markdown strings in every C4 and c4-beta label kind (#1400),0.98
+ed03d192a,2026-11-27,feat(c4): compat label fixtures; a c4-beta \n escape is a line break (#1400),0.52
+ef5cab4c1,2026-11-27,"fix(flowchart): read labels with labelSource, no warning yet (#1395)",0.4
+efec27b26,2026-11-27,"fix(packet): drop an end bit number that would meet the next number (#1268, D747)",0.72
+f304a5001,2026-11-27,feat(wardley): read every label through readLabel; markdownAlwaysOn (#1404),0.98
+f4fea7b29,2026-11-27,"fix(packet): a row grows to fit its tallest label (#1267, D740)",1
+fa5893358,2026-11-27,"fix(wardley): quote an arrowless dropped link as drawn, in a safe code span",0.92
+fe3ef8e56,2026-11-27,fix(venn): move a text grid down only for a label its node boxes meet (D750),1
+07b22dffe,2026-11-28,fix(layout-tala): the live path runs no stage until all are ported (#1466),0.04
+0a712aecd,2026-11-28,fix(layout-tala): review nice-to-haves for the OVG (#1474),0.12
+0bff3f21f,2026-11-28,"feat(layout-tala): discovery stages: sequences, clusters, hubs and cleanup (#1467)",0.96
+0e1607aad,2026-11-28,"feat(layout-tala): node placement, Prescale, Preprocess, GapNormalization and Rescale (#1471)",1
+15c3ba767,2026-11-28,"feat(layout-tala): walking skeleton, layout: tala renders (#1466)",0.94
+1a92a98ea,2026-11-28,feat(layout-tala): layoutgraph and limits parts that placement and hierarchy share (#1471),0.5
+22d7adae8,2026-11-28,"fix(layout-tala): copy restored neighbour records, flush before reference errors, one stepWedgeWidth (#1488)",0.48
+25c0d1ef9,2026-11-28,"fix(layout-tala): an OVG edge added after a router was made answers from the maps (#1475 review, item 2)",0.78
+3750666ea,2026-11-28,"feat(layout-tala): route search, the OVG edge router with slingshot, queue, index and guards (#1475)",0.98
+622cd7f95,2026-11-28,"fix(layout-tala): restore long routes without a spread; runAtomicRouteStage (#1475 review, items 1 and 5)",0.98
+6a5267dcb,2026-11-28,feat(layout-tala): placement cost functions and the layoutgraph parts they read (#1470),0.82
+6b31c7fc2,2026-11-28,"feat(layout-tala): the EdgeRouting stage: coordinator, loops, graph stage (#1476)",0.98
+7073d260d,2026-11-28,feat(layout-tala): placement refinement stages (#1472),1
+76481e8ad,2026-11-28,Merge feature/layout-tala; node-fit keeps its own full bounds (#1488),0.86
+8957db644,2026-11-28,fix(layout-tala): Dejitter reads a diagonal edge before it moves the port (#1472),0.98
+8ebc1f05e,2026-11-28,"feat(layout-tala): labels and shape ports, the PlaceLabels stage (#1478)",1
+9a7d15306,2026-11-28,"feat(layout-tala): trees, PreprocessTrees (#1469)",0.88
+a0ba8c389,2026-11-28,"feat(layout-tala): routing coordination, the EdgeRouting stage and its evidence (#1476)",0.96
+aed492569,2026-11-28,"fix(layout-tala): 3D hexagon offset is 7 as in Go, outside label or icon bounds throw (#1470)",0.96
+b20be7cc5,2026-11-28,fix(layout-tala): Go's stable sorts where Go sorts stably; the spatial index reports a missing point (#1471),0.72
+cbccc0877,2026-11-28,"feat(layout-tala): hierarchy discovery, ranking and placement, PreprocessHierarchies (#1468)",0.98
+e009e21fa,2026-11-28,feat(layout-tala): route post-processing stages (#1477),0.96
+e88dc38e8,2026-11-28,feat(layout-tala): routing's orthogonal visibility graph (#1474),0.94
+ee983e00b,2026-11-28,fix(layout-tala): the container check visits the root first; pin Go's work units (#1488),0.18
+ef2ac9c72,2026-11-28,"feat(layout-tala): routing coordination, first parts (#1476)",0.88
+eff69e67a,2026-11-28,"fix(layout-tala): PreprocessTrees review, work units at the boundary, full rollback check, more probes (#1469)",0.08
+0478622aa,2026-11-29,"fix(layout-tala): read hexadecimal floats exactly, as Go's ParseFloat",0.3
+14000b171,2026-11-29,"feat(diagram-json): text output, edges from their rows in LR and RL (#1532)",1
+140890174,2026-11-29,"feat(diagram-json): direction statement LR, RL, TB and BT (#1524)",0.96
+18f725632,2026-11-29,"feat(diagram-json): direction TD means TB, as in flowchart (D804, #1524)",0.82
+1d5a7fd88,2026-11-29,"feat(json): tracer, a flat object drawn as one box (#1521)",0.98
+2215d96e2,2026-11-29,"fix(diagram-json): review of #1525: repeated keys, the key `$`, row ring, comments",0.3
+227c9da78,2026-11-29,"feat(layout-tala): layout: tala for the other graph diagram types (#1483, D789)",1
+25c38fb12,2026-11-29,feat(core): facing ports settle by up to 4 layouts again (D799),1
+27b281a03,2026-11-29,feat(layout-tala): port TALA's bin packing (BinPack),0.9
+287d04953,2026-11-29,feat(diagram-json): arrays fan out or draw as index-row boxes (#1523),1
+2e6d8171d,2026-11-29,"feat(diagram-json): dark theme values and a contrast spec for every theme (#1529, D795, D152)",1
+30138c9b4,2026-11-29,feat(diagram-json): classDef default styles every box (D808); D803 port fill (#1525),1
+41b6ae295,2026-11-29,feat(core): edge ports in the layered layout (D794),1
+4327abfca,2026-11-29,"json: view: expanded, root fold warning, collapsed marker at 3:1 (#1528, D809, D810)",0.86
+4b1a83c8b,2026-11-29,"fix: tolerance back to 2 px with arrowhead tips, mindmap clouds end on the drawn outline, real skips (#1483 review 2)",0.5
+526dd12fe,2026-11-29,"feat(layout-tala): pin nodes with A@{ x, y } and tala.pins (#1482, D784, D788)",0.98
+529684eb3,2026-11-29,fix(core): room for port routes beside a node in layered (D794),1
+53765afc3,2026-11-29,"wip: square port pieces through tracks, not jogs (#1541)",1
+580822440,2026-11-29,"fix: pseudo-state ends, an honest end check with actor boxes, bounded label slide, orthogonal snap (#1483 review)",0.94
+60055688d,2026-11-29,"fix(pins): agentflow pins from whole blocks, mindmap ids, no c4 pins, non-map and group warnings (#1482 review items 3-5)",0.68
+6271bd303,2026-11-29,"TALA: every flowchart edge end on the drawn outline (#1480, D785)",1
+6c7b961ae,2026-11-29,"feat(diagram-json): port dot filled with jsonBoxBkg (D803), dark fixture to baseline (#1529)",1
+77dbfe0bf,2026-11-29,"Edge ends on every shape's drawn outline; fixed-size symbols keep their size (#1480, review items 1 and 3)",0.98
+9addcaabd,2026-11-29,fix(layout-tala): charge BinPack's work guard as Go does,0.48
+a347c84c9,2026-11-29,"json: a folded fan-out item is a header-only stub (#1528, D812)",0.82
+a3c628270,2026-11-29,"feat(layout-tala): selection records against Go, TALA's node boxes in the model (#1479)",0.18
+a7c559bfc,2026-11-29,"prototype: option A, up to 4 reruns for facing sides",0.98
+b10a130d6,2026-11-29,feat(diagram-json): align the boxes of a rank on their incoming side (#1539),1
+b4ad7e2e5,2026-11-29,fix(layout-tala): hand TALA the whole pin corner the author wrote (#1482 review item 2),0.98
+bbdfa0bc8,2026-11-29,fix(layout-tala): final review fixes (#1515),0.38
+bff8a562d,2026-11-29,fix(core): separate tracks for port edges in layered (D805),1
+c2c2270fb,2026-11-29,feat(diagram-json): sketch the JSON diagram with look: handDrawn (#1536),1
+c4f1404b0,2026-11-29,"fix(json): swatch theme variable, size, public-seam test, changeset (#1526, D801)",1
+d1d46f020,2026-11-29,fix(diagram-json): indexes in jsonSummaryColor; D806 top-level arrays (#1523),0.98
+d44516926,2026-11-29,JSON diagram: fold subtrees with path@{ view: collapsed } and json.collapseDepth (#1527),0.98
+e1c880d9c,2026-11-29,"feat(json): wrap long values, colour swatches, JSON_DUPLICATE_KEY (#1526, D793, D801)",1
+e520e7e7a,2026-11-29,"feat(diagram-json): paths, classDef, class and style (#1525)",0.98
+e7a8c42e6,2026-11-29,"wip: one side per port row, square jogs (#1541)",1
+e8b50d62d,2026-11-29,feat(core): one facing side per shared port; D807 records it and the loaded raise,0.98
+f1cf1602c,2026-11-29,fix(json): declare jsonSwatchBorder only when a swatch is drawn (#1526),0.9
+fc743933a,2026-11-29,"feat(diagram-json): nested objects as boxes, edges from their rows (#1522)",1
+fcea527ce,2026-11-29,"TALA: flowchart with layout: tala, the rest of Layout and the gates (#1480)",0.98
+ffd1b5e97,2026-11-29,"feat(layout-tala): seeds, scoring and selection; the live path runs TALA (#1479)",0.98
+1972214e0,2026-11-30,fix(flowchart): keep collapsed subgraphs visible when they contain each other,0.96
+22f4287d4,2026-11-30,"fix(eventmodeling): default emArrowhead to emRelationStroke (D814, #1235)",1
+28c68af04,2026-11-30,"fix(state): honour transitionColor, transitionLabelColor and stateBkg (D815, #1315)",1
+2b22baa8f,2026-11-30,"refactor(core): remove v12Label, markdownString and layoutLabel's markdown and backslashBreak options",0.48
+36e487110,2026-11-30,fix(c4): let a named colour in an UpdateRelStyle offset slot set that colour,1
+421067d46,2026-11-30,"feat(kanban): draw card and column icons via RenderContext.icon (D816, #1298)",1
+446ad48cc,2026-11-30,json: split the review changeset; D795 states the row separator redux-color renders,0.06
+4cf6d65be,2026-11-30,"fix(quadrant): wrap axis labels at 90% of allocated span (D809, #1262)",1
+75ccd6636,2026-11-30,"fix(state): let lineColor override transition lines and arrowheads together (D814, #1311)",1
+8dc64b662,2026-11-30,"json: textOf in shared/ascii, jsonHeaderTextColor (D815), decisions D813-D817, migration notes; gen-config readFragment split; fold toggle state type inline; core Dir defined once (#1519 review)",0.86
+9928620f1,2026-11-30,"json: rank alignment finds ranks by edge depth and leaves overlapping ranks alone (#1539, #1519 review)",1
+b733ffe9a,2026-11-30,"fix(class): pad methods under empty attributes symmetrically with P (D812, #1321)",0.98
+c8275d478,2026-11-30,fix(class): expand viewBox to cover multiplicity labels (#1317),1
+cc062cc72,2026-11-30,"fix(packet): truncate overflowing field labels with ellipsis and <title> (D810, #1266)",1
+d27756b9f,2026-11-30,"fix(venn): read each label once per layout, as the base's grid measures text nodes several times (#1407)",0.42
+dc975e87d,2026-11-30,"fix(quadrant): wrap quadrant labels at 90% of quadrant width (D809, #1264)",1
+e8bbf3469,2026-11-30,fix(diagram-block): stretch composites vertically to sibling row height (#1194),1
+f87fd1755,2026-11-30,"fix(requirement): let authored background/border beat redux-color palette (D815, #1323)",1
+fb9c2a30f,2026-11-30,"fix(architecture): default archEdgeArrowColor to archEdgeColor (D813, #1206)",1
+292f8b0d6,2026-12-01,"fix(c4beta): use element outline weight on legend swatches and separate dark kind borders (#1545, #1566)",1
+2e150a353,2026-12-01,"fix(diagram-c4): contrast-check legacy C4 boundary headers on $bgColor (D853, #1544, #1565)",1
+3f8bb059e,2026-12-01,"fix(eventmodeling): keep bottom departures from crossing self-loops (#1457, D659, D743)",1
+4807d19e8,2026-12-01,"refactor(timeline,usecase): use shared segment-clip helper (#1456)",0.6
+5942c42f4,2026-12-01,fix(core): keep swimlane router tracks clear of the boxes the search passed (#1426),1
+5b6052a8b,2026-12-01,"fix(plugin-html-labels): preload and size <img> labels, test kanban labels (#1370, #1577, D856)",1
+6ae9be758,2026-12-01,fix(xychart): keep data labels readable when short stub bars cannot fit them inside (#1374),1
+6f98e0a3d,2026-12-01,"fix(flowchart): keep long words whole in flowchart and swimlane labels (D852, #1547, #1564)",1
+720203e64,2026-12-01,fix(sequence): contain fragment titles and keep message labels off lifelines in boxed text output (#1427),1
+84b5efb10,2026-12-01,feat(eventmodeling): pack swimlane prototype columns and turn lane labels (#1426),1
+bab68399f,2026-12-01,"fix: resolve code-review findings and cross-package test regressions (D850, D851, D852, D853, #1559)",0.54
+bd7641624,2026-12-01,fix(core): keep swimlane crossing cleanup routes out of their own boxes (#1426),1
+c0be5421f,2026-12-01,"fix(core): shift crossed layered group titles along their band (D850, #675, #1562)",1
+c2248500f,2026-12-01,fix(core): compose nested contrast() rules live under cssVariables (#1360),1
+cbb299e0c,2026-12-01,fix(core): break lines at Chromium UAX #14 punctuation opportunities (#1452),1
+d5ce1dbd2,2026-12-01,feat(eventmodeling): prototype layout: swimlane with frames as fixed layers (#1426),1
+d60f43cff,2026-12-01,"fix(xychart): cap data-label size, clear lines/point labels, draw bars from zero (#1374)",1
+dae2789ab,2026-12-01,"fix(swimlane): give self-loops free-side routing, lane room, and proper standoff (#1546)",1
+dddd513a8,2026-12-01,feat(eventmodeling): colour swimlane prototype lanes from the palette (#1426),1
+fcc0899ad,2026-12-01,fix(xychart): move overflowing outside data labels inside their bars (#1439),1
+5b03673b9,2026-12-02,"fix(packet): drop a start bit number that would meet another (D861, #1422)",0.78
+dba122b4e,2026-12-02,"fix(packet): check that a dropped bit number is crowded (D861, #1422)",0.86
+2543a1e9a,2026-12-03,"wip(grid): grid config section, placement field and helper, flowchart wiring (mermaid-v13#1649)",0.94
+2839d508e,2026-12-03,fix(grid): key ER subgraphs by their authored id; review fixes to D871 (mermaid-v13#1649),0.6
+43fbdce8a,2026-12-03,fix(layout-elk): veto edge straightening on new label-on-label crowding,1
+54983a6e3,2026-12-03,"refactor(grid): split the label search per run, and keep the overlap test its own (mermaid-js/mermaid-v13#1650)",0.52
+5bc050c0b,2026-12-03,fix(layout-elk): count edge.heads for fan-in arrowheads and port v12 fixtures,0.96
+66e13ca8a,2026-12-03,fix(grid): a group that holds itself throws the cycle RangeError; stack widths by reduce (mermaid-js/mermaid-v13#1650),0.36
+6bae2ec1b,2026-12-03,"feat(grid): placements on the layout contract, read by the lazy grid code (D871, mermaid-v13#1649)",0.84
+71da5aa97,2026-12-03,"fix(grid): both ports of a shared-side loop on its box; coarse lines by lattice size (D877, mermaid-js/mermaid-v13#1651)",1
+7c008534d,2026-12-03,"feat(grid): the grid engine as a lazy core peer (D871, mermaid-js/mermaid-v13#1650)",0.92
+ba1614ece,2026-12-03,"feat(grid): route edges around boxes, with labels, a work budget and a typed no-route error (D877, mermaid-js/mermaid-v13#1651)",1
+ceb868d97,2026-12-03,"fix(grid): a sparse lattice, a label-carrying loop on a shared side, room about titles (D877, mermaid-js/mermaid-v13#1651)",1
+d2b3e5b68,2026-12-03,"feat(grid): draw grid.curve and grid.edgeCornerRadius from the model, apply grid.lineHops' default (D878, mermaid-js/mermaid-v13#1652)",1
+e52b45299,2026-12-03,"refactor(elk,flowchart): address two-axis code review findings (mermaid-v13#1647)",0.2
+ea99081ae,2026-12-03,fix(flowchart): drop cyclic subgraph memberships before layout (D871),0.64
+f665a7e66,2026-12-03,"fix(grid): siblings in document order; state composites sit among their states, as in v12 (D871, mermaid-js/mermaid-v13#1650)",0.94
+71708b32f,2026-12-04,fix(grid): keep routed edges clear of node borders past arrowheads,1
+197e6b024,2026-12-07,feat(layout-tidy-tree): add @mermaid-js/layout-tidy-tree package and directional van der Ploeg engine (mermaid-js/mermaid-v13#1673),0.98
+1ab9c5e8e,2026-12-07,fix(layout-tidy-tree): address PR #9078 review findings (mermaid-js/mermaid-v13#1672),0.18
+2dc720b5c,2026-12-07,"feat(layout-tidy-tree): add stepped bus edges, labels, groups, and D285 forests (mermaid-js/mermaid-v13#1675)",1
+86c39e724,2026-12-07,"feat(mermaid): switch mindmap tidy-tree alias, add TIDY_TREE_NOT_INSTALLED, record D888, wire Dev Explorer (mermaid-js/mermaid-v13#1676)",0.38
+fb17e0c36,2026-12-07,"feat(layout-tidy-tree): add LayoutGraph.twoSided, two-sided layout, and tidyTree.orientation (mermaid-js/mermaid-v13#1674)",0.98
+fb1ae47d5,2026-12-07,feat(zenuml): implement @mermaid-js/diagram-zenuml as a native v13 plugin,0.78
+03120d206,2026-12-08,fix(layered): attach subgraph edges beside the title (mermaid-js/mermaid-v13#1678),1
+10ff58e02,2026-12-08,feat(state): default transitions to rounded corners (D892),1
+4d5a18457,2026-12-08,"fix(core): guard fan-out pitch and cover reversed source arrows (D154, D682)",1
+79817c5b3,2026-12-08,fix(kanban): column titles take an ink that reads on the column's fill (mermaid-js/mermaid-v13#1663),1
+ac119e554,2026-12-08,fix(kanban): list the column title inks as dynamic theme reads (mermaid-js/mermaid-v13#1663),0.94
+b026c9389,2026-12-08,"fix(layered): keep outer tracks clear of arrowheads (mermaid-js/mermaid-v13#1667, D682)",1
+b5b56cfab,2026-12-08,fix(sequence): address review comment: leave hidden and created participants out of the first row,0.98
+bdfdaa0b7,2026-12-08,"fix(gantt): section bands show in the redux and neo themes (D889, mermaid-js/mermaid-v13#1664)",1
+c9b2c03ec,2026-12-08,fix(sequence): start the first row's content below every participant's name,1
+efbaa6a3e,2026-12-08,"fix(plugin-math): support fcolorbox, cancelto, KaTeX commands and update math docs (D890)",0.92
+0f51732ce,2026-12-09,"fix(core): a CJK-block emoji keeps its U+FE0F when a label wraps (D901, mermaid-v13#1690)",1
+123b4e3bd,2026-12-09,"fix(core): emoji sequences join only after an emoji; linear flag runs (D900, mermaid-v13#1690)",0.96
+152559393,2026-12-09,fix: D850 title fallback to max-clearance position (#9127),1
+1c44b13f6,2026-12-09,"feat(core): one Arimo-first font stack in every theme, sans table read from Arimo (D895, D897)",1
+25e42a1c4,2026-12-09,"fix(treemap): leaf labels take one ink, treemapLeafLabelColor (D898, mermaid-js/mermaid-v13#1662)",1
+26edc8dfe,2026-12-09,"feat(v13): a crossed auto title that fills its frame goes straight to the end of its ladder (mermaid-js/mermaid-v13#1703, D897)",1
+37df34994,2026-12-09,fix(core): bound title spatial-hash cells and guard non-finite coordinates,0.6
+5d5948a79,2026-12-09,feat(mermaid): font-table generator and the Recursive table (mermaid-js/mermaid-v13#1693),0.66
+5f1deb2cb,2026-12-09,"review: add midpoint candidates, room<0 guard, changeset, regression tests",0.94
+5f8075e9f,2026-12-09,"refactor(v13): drop the auto walk's redundant layout bound (mermaid-js/mermaid-v13#1695, D897)",0.34
+65d8ee4f5,2026-12-09,"feat(v13): groupTitlePosition auto for flowchart, placed by core (mermaid-js/mermaid-v13#1700, D897)",1
+6f5c0466b,2026-12-09,"fix(mermaid): enforce glyph bounds, use WOFF2 directory sizes, and average capped advances",0.92
+711c48614,2026-12-09,"refactor(v13): core swaps a bottom group title's padding before the engine runs (mermaid-js/mermaid-v13#1699, D897)",0.98
+74f88cbee,2026-12-09,"feat(v13): class and ER read groupTitlePosition (mermaid-js/mermaid-v13#1701, D897)",1
+841167525,2026-12-09,fix(core): joined emoji sequences measure as one glyph (mermaid-v13#1690),1
+8bf4da272,2026-12-09,"fix(block,mermaid): address PR #9125 review feedback",0.14
+950281d44,2026-12-09,"fix(core): smaller emoji sequence measurement, v12 capture for the new fixture (mermaid-v13#1690)",0.96
+97c630f66,2026-12-09,"feat(v13): groupTitlePosition at every level for flowchart (mermaid-js/mermaid-v13#1698, D897)",1
+9e6815c61,2026-12-09,fix(block): preserve beside() tie-breaks and 1e-6 border tolerance; pin diamond-tip fixture,0.98
+9ea0e5e7b,2026-12-09,fix: merge obstacle intervals for D850 title fallback candidates,1
+a640bcdf0,2026-12-09,"fix: follow-up fixes for groupTitlePosition and auto ladder (D899, #9124)",0.98
+b00d41028,2026-12-09,"feat(v13): groupTitlePosition auto under ELK, tree and compass, and the layout makers' guide (mermaid-js/mermaid-v13#1703, D897)",1
+dbf96344b,2026-12-09,fix(core): a null-prototype FACES instead of an own-key check in builtInRow,0.54
+e385c2b0f,2026-12-09,"fix(core): label pieces end where glyphs end around CJK punctuation and marks (D901, mermaid-v13#1690)",1
+efc75ba7c,2026-12-09,fix(core): font names that are Object.prototype keys have no built-in table; scope the font measuring docs,0.8
+f69fa4c7a,2026-12-09,fix(treemap): reuse initial inline block across layout and bound font cache via metrics,0.1
+f6d5c399a,2026-12-09,"fix(treemap): step labels that hold inline boxes, an overflow-safe midpoint, no empty section header",1
+fb8cfea6e,2026-12-09,"feat(v13): state and agentflow read groupTitlePosition, top positions only (mermaid-js/mermaid-v13#1702, D897)",1
+0d03502ca,2026-12-10,fix(class): hide empty attributes or methods compartment when hideEmptyMembersBox is enabled,1
+29f318e51,2026-12-10,fix(gantt): wait for every after/until id that is defined later,0.04
+2c9044f0f,2026-12-10,fix(zenuml): read emoji participants and shortcodes,0.12
+3666b5688,2026-12-10,fix(zenuml): name an assigned creation name:Type,0.62
+478d6c6fe,2026-12-10,fix: honor SLACK in D850 fallback candidate generation,1
+548c25fdc,2026-12-10,feat(core): PoC SVG <img> labels gated by imageLabels config,1
+60162704b,2026-12-10,fix(zenuml): take a participant's emoji only from participant names,0.78
+704742112,2026-12-10,"fix(treemap): leaf ink per fill, measured on the section's and the leaf's fill (D898)",0.96
+95dae55e2,2026-12-10,"feat(core): add inline <a>, Markdown [text](url), and Markdown ![alt](url) label support (#9154)",0.9
+98371720c,2026-12-10,fix: apply SLACK guard before both title placement branches,1
+b1b3f2eb9,2026-12-10,fix(zenuml): use the first ref argument as the box title,0.92
+c3c951e81,2026-12-10,fix(embed): draw host-filled frame and opaque embedBkg canvas panel (D903),1
+cdffb47c8,2026-12-10,fix(treemap): declare a leaf ink only for a fill whose leaves draw text (D898),0.78
+d48d7c4f2,2026-12-10,fix(zenuml): draw assignment and quoted returns as ZenUML does,0.92
+e8eb20896,2026-12-10,feat(core): emit inline label links and flatten nested anchors in SvgWriter (#9154),0.8
+eab40fdfe,2026-12-10,"fix: address code-review findings, test updates, and provisional D902 size budget (#9154)",0
+fc0fe5f02,2026-12-10,fix(zenuml): draw a fragment header with no body yet,0.96
+06a1fa82c,2026-12-11,feat(zenuml): draw in the new default and dark themes (D909),1
+08b4c1b09,2026-12-11,feat(treemap): draw in the new default and dark themes (D909),1
+10f7f4175,2026-12-11,feat: review changes to the default and dark themes (D909),0.98
+111f315a0,2026-12-11,feat(block): draw in the new default and dark themes (D909),1
+16a51aea3,2026-12-11,fix(c4): keep relation lines off boundary header text (mermaid-v13#997),1
+1b50ec34e,2026-12-11,feat(info): draw in the new default and dark themes (D909),1
+23c83aec1,2026-12-11,feat(gitgraph): draw in the new default and dark themes (D909),1
+28fda7b9c,2026-12-11,feat(wardley): draw in the new default and dark themes (D909),1
+29399d252,2026-12-11,feat(architecture): draw in the new default and dark themes (D909),1
+29a78a4f4,2026-12-11,feat(agentflow): draw in the new default and dark themes (D909),1
+2e34be960,2026-12-11,feat(quadrant): draw in the new default and dark themes (D909),1
+38667368a,2026-12-11,feat(c4): draw in the new default and dark themes (D909),1
+398b7cfd8,2026-12-11,feat(requirement): draw in the new default and dark themes (D909),1
+41b1c2759,2026-12-11,feat(eventmodeling): draw in the new default and dark themes (D909),1
+42c6b9370,2026-12-11,feat(mindmap): draw in the new default and dark themes (D909),1
+43058aea9,2026-12-11,feat(flowchart): draw in the new default and dark themes (D909),1
+43c3072cc,2026-12-11,feat(gantt): draw in the new default and dark themes (D909),1
+45ff74b47,2026-12-11,feat(shared): rounded diamond tips and slot tint rules for the indigo themes (D909),1
+561899c6b,2026-12-11,feat(er): draw in the new default and dark themes (D909),1
+56aacf31d,2026-12-11,feat(treeview): draw in the new default and dark themes (D909),1
+59b59a469,2026-12-11,"fix(theme): the redux themes draw in Recursive again (D909, mermaid-js/mermaid-v13#1725)",1
+60361f08d,2026-12-11,fix(layout): apply SLACK guard to title span band,1
+6d4249073,2026-12-11,feat(packet): draw in the new default and dark themes (D909),1
+71bd20e88,2026-12-11,feat(usecase): draw in the new default and dark themes (D909),1
+7929d58c0,2026-12-11,feat(ishikawa): draw in the new default and dark themes (D909),1
+7afb4eba3,2026-12-11,feat(class): draw in the new default and dark themes (D909),1
+85da939e7,2026-12-11,feat(pie): draw in the new default and dark themes (D909),1
+8a2fb047a,2026-12-11,feat(cynefin): draw in the new default and dark themes (D909),1
+8ab4ea679,2026-12-11,feat(venn): draw in the new default and dark themes (D909),1
+8c9fdb5af,2026-12-11,"fix(er): entities on one rank are 40 px apart by default (D908, mermaid-v13#1172)",1
+8e59d5fc7,2026-12-11,fix(swimlane): crossing cleanup no longer lengthens a route to save bends,1
+931ebd92b,2026-12-11,fix(html-labels): images fill a label widened to minNodeWidth and are centred (D914),1
+97f3a4395,2026-12-11,perf(shared): a closed-form edge end for the rounded diamond (D909),0.88
+9c11409a5,2026-12-11,feat(radar): draw in the new default and dark themes (D909),1
+b4badcb76,2026-12-11,feat(state): draw in the new default and dark themes (D909),1
+b94fcaf82,2026-12-11,"feat(sequence,json): lifelines in the message colour, JSON and YAML rows on the page colour (D909)",1
+ba585d4c9,2026-12-11,fix(c4): keep bent relations 6 px off the elements (mermaid-v13#1177),1
+bce5810d9,2026-12-11,feat(xychart): draw in the new default and dark themes (D909),1
+bd61ccf16,2026-12-11,fix(core): address remaining CodeRabbit edge cases in SvgWriter and markdown-warning,0.22
+e0a1db039,2026-12-11,feat(kanban): draw in the new default and dark themes (D909),1
+e1c553499,2026-12-11,feat(railroad): draw in the new default and dark themes (D909),1
+ea64541bc,2026-12-11,fix: the review's findings on the default themes (D909),1
+ec9a73514,2026-12-11,feat(journey): draw in the new default and dark themes (D909),1
+edc7d13b8,2026-12-11,feat(sankey): draw in the new default and dark themes (D909),1
+f3616bbcf,2026-12-11,feat(json): draw in the new default and dark themes (D909),1
+f487b57ff,2026-12-11,feat(core): new default and dark themes in an indigo family; v12's become classic and classic-dark (D909),1
+fc22c6745,2026-12-11,feat(timeline): draw in the new default and dark themes (D909),1
+fe147f20f,2026-12-11,"refactor(mindmap): split the node paint by look; re-save the dupes baseline (D664, D909)",0.88
+fe1fd8721,2026-12-11,feat(sequence): draw in the new default and dark themes (D909),1
+1bbd8c675,2026-12-13,fix(swimlane): put back a cut end that preparation cannot make safe,1
+670c98da0,2026-12-13,fix(swimlane): keep an edge label off the bends of its route,1
+8d855e972,2026-12-13,fix(swimlane): keep later labels off a label that stayed where it was,1
+9f26c3ba3,2026-12-13,fix(swimlane): place a label on a repeated-point leg and on a narrow clear stretch,1
+bfb343ff5,2026-12-13,"fix(swimlane): crop edge ends at the tagged, divided and window-pane rectangles",1
+c7899a666,2026-12-13,fix(swimlane): accept a contained border run and judge spikes by angle,1
+c9b188d39,2026-12-13,fix(swimlane): cut an edge end where it meets the box it points at,1
+e4b7ec16b,2026-12-13,fix(swimlane): keep a route from hooking up and over to part from a box border,1
+f0eff5ef8,2026-12-13,fix(swimlane): try several places along a leg's clear stretch,1
+f4254b364,2026-12-13,"fix(swimlane): crop at the aliases of the tagged, divided and window-pane rectangles",1
+007f9be04,2026-12-14,refactor(flowchart): move measureNode's text-form branch into measureCells (mermaid-js/mermaid#9222),0.44
+01877510e,2026-12-14,Draw ZenUML call and exception frames in text (D931),1
+05111aba3,2026-12-14,fix(xychart): clip both line ends against original segment and check pre-clip parity,1
+0b4f09bf3,2026-12-14,fix(zenuml): preserve Core recovery margins for simple indexed arguments,0.86
+0d15a1d77,2026-12-14,feat(block): project resolved colors and measured emphasis onto text cells (D931),1
+0e8ee984c,2026-12-14,fix(svg): scope full numeric precision to individual elements,0.64
+1433871cd,2026-12-14,fix(xychart): address review comments on line clipping (D935),0.98
+145ce63d0,2026-12-14,Draw all five Cynefin domains and their directed transitions in text (D931),1
+1558fa9f4,2026-12-14,Position and key text quadrant points; simplify chart rendering (D931),1
+1990033a3,2026-12-14,feat(timeline): render section occurrences and ordered event branches (D931),1
+1bdc6051e,2026-12-14,fix(zenuml): retain empty labels and resolve opt-in host icons,1
+1e695d5e2,2026-12-14,fix(core): preserve explicit inline box transforms and clarify Gantt links,0.98
+1ed5128ad,2026-12-14,fix(swimlane): keep sound crops and crop every box-shaped end,1
+1efcefe67,2026-12-14,"Draw state diagrams, concurrent regions and embedded blocks as text (D931)",1
+1fc4cc3c5,2026-12-14,fix(zenuml): follow Core fragment paint order and width passes,1
+21239f916,2026-12-14,feat(ascii): retain graph style ownership on cells and report partial declarations (D931),0.98
+226f8ccc5,2026-12-14,feat(zenuml): measure native SVG glyphs and port fragment sections,1
+25e70b567,2026-12-14,Draw scheduled Gantt tasks and date markers as text (D931),1
+26bcdb9bb,2026-12-14,fix(zenuml): measure full Core self-call signatures for frame width,1
+2950c8a08,2026-12-14,"feat(zenuml): port Core group, participant and return geometry through native writer",1
+29be2c9ff,2026-12-14,"Render mindmaps as text outlines (D931, R-ASCII-5)",1
+2a9bee7a8,2026-12-14,fix(zenuml): preserve fragment header opacity,1
+2bf62e034,2026-12-14,fix(layout-elk): elk.radial draws a forest or a subgraph with layered (#9221),0.98
+2edfd6946,2026-12-14,"fix(zenuml): match Core raw message spacing, references and self-call anchors",1
+32d9be917,2026-12-14,fix(xychart): clip out-of-range line plots to the plot area,1
+3414ebca9,2026-12-14,Render class diagram compartments and UML relationships as text (D931),1
+356454e7b,2026-12-14,"Plot Wardley map positions, pipeline members and directed dependencies in text (D931)",1
+3579d298d,2026-12-14,fix(zenuml): tighten Core parity and keep optional glyphs out of core,0.76
+37b1e41b0,2026-12-14,Verify chart geometry over the corpus and retain label emphasis and separate Wardley crossings (D931),0.9
+37fa755d8,2026-12-14,"fix(v13): flowchart reads subGraphTitleMargin.top again (D936, mermaid-js/mermaid#9222)",0.98
+3c9e421e4,2026-12-14,Draw typed event frames and resolved source rails in timeline order (D931),1
+40904dc6b,2026-12-14,fix(zenuml): render Core fragment typography and verified participant icons,1
+423061f98,2026-12-14,"Preserve multiline branch lanes and decoded labels, and assert corpus geometry (D931)",1
+42320ad27,2026-12-14,Verify embedded text fallback and simplify flowchart ownership (D931),0.54
+4235f0114,2026-12-14,feat(zenuml): port Core column slots and comment placement,1
+44dfcae8f,2026-12-14,fix(zenuml): match Core title and activation baselines and icon transforms,1
+453017546,2026-12-14,Attribute partial text styles and color JSON row frames (D931),0.98
+46bbd5363,2026-12-14,feat(timeline): preserve resolved author palette colors across cold and warm text renders (D931),1
+49aa95449,2026-12-14,"Lay JSON and YAML out once in cell units and honor postLayout graph fields (D86, D931)",0.98
+4a25351b0,2026-12-14,fix(swimlane): cut spikes the same from either end and leave no stray point,1
+4b524638c,2026-12-14,"fix(zenuml): align Core return, participant paint and width rules",1
+51dbc650b,2026-12-14,fix(zenuml): keep Core participant height independent of font metrics,1
+532e167ab,2026-12-14,"fix(treemap): resolve cScale<n> directly, fix opacity usedBy scan, drop cScaleLabel fallback (#9156)",1
+59a4f27bd,2026-12-14,"Draw architecture groups, junctions and side-specific service ports (D931)",1
+5c20d9e0c,2026-12-14,fix(zenuml): draw a single box for the starter participant,1
+61a2f4c85,2026-12-14,fix: preserve TreeView emphasis inside disabled image tags (D931),0.94
+634fb5a9d,2026-12-14,fix(html-labels): reserve space for failed images with automatic heights (#9223),1
+648fe6434,2026-12-14,fix: support more tags in HTML labels,0.94
+686e1ab79,2026-12-14,refactor(ascii): share measured label painting across time diagrams (D931),0.94
+68856957e,2026-12-14,fix(timeline): use resolved whole palettes and theme-specific text colours (D931),1
+6dfd69fac,2026-12-14,Expose opt-in styled text rows and cell ownership (D931),0.94
+6e9de6080,2026-12-14,"feat: default markdownAlwaysOn to true for 7 diagram types (D925, #9275)",0.86
+758d851dc,2026-12-14,fix(zenuml): preserve Core slot coordinates and fragment origins,1
+7c39914d8,2026-12-14,fix(swimlane): place labels in last-resort spots and read jitter as straight,1
+7c49be89a,2026-12-14,feat(zenuml): port Core span layout and SVG drawing rules,1
+813aff969,2026-12-14,Preserve Sankey series and author styles in terminal cells (D931),1
+82aef63ff,2026-12-14,fix(text): resolve authored chart and git palette colours through the active theme (D931),1
+84c003fda,2026-12-14,Draw weighted treemap tiles and key sub-cell values (D931),1
+851e777da,2026-12-14,Track flowchart cell styles through routes and embedded frames (D931),0.98
+8975efe07,2026-12-14,fix(zenuml): preserve glyph band metadata for fixed-height headers,1
+8ffd68d94,2026-12-14,fix: address D931 text rendering review findings,0.92
+905b30624,2026-12-14,Serialize opt-in terminal colors after measuring canonical text (D931),1
+93e651d20,2026-12-14,refactor(zenuml): keep host icons solid and localize layout fixtures,0.98
+946a37e95,2026-12-14,feat(zenuml): preserve opt-in host icon gradients,1
+958896a0e,2026-12-14,fix(zenuml): match Core inline-code comment typography,1
+96430fa07,2026-12-14,"Track built-in box, connector, label and author color ownership in text output (D931)",1
+9961a8cc5,2026-12-14,fix(zenuml): align guards below annotated Core fragment headers,1
+9db81d51f,2026-12-14,Compare radar series with text columns on the resolved scale (D931),1
+9f69a7663,2026-12-14,Show declared Venn regions and their sizes in a membership matrix (D931),1
+a7edc2acb,2026-12-14,"fix(plugin-math): fix KaTeX stretchy commands, upright logo, and enclose longdiv",1
+aa71fe4fe,2026-12-14,fix(zenuml): retain fractional Core frame dimensions,1
+acbff05b4,2026-12-14,fix: preserve D931 text styles at source and display boundaries,0.98
+adeb968ce,2026-12-14,"Preserve graphemes across styles and verify state and architecture text geometry (D81, D931)",1
+ae0275930,2026-12-14,Style class compartments and share ownership of graph labels (D931),1
+b086ff09f,2026-12-14,fix(zenuml): draw heading emoji and verify lazy CDN DOM loading,0.98
+b0e002c65,2026-12-14,Share graph markers and frame-title geometry and retire stale duplication allowances (D931),0.94
+b38ade90d,2026-12-14,"fix(plugin-html-labels): guard inline-style monotonicity, clip block descendants, and clarify README (#9268)",1
+b61244126,2026-12-14,fix(zenuml): preserve aliased creation text spacing and parallel separators,1
+bb170fb1e,2026-12-14,"feat(zenuml): match Core slots, virtual starter calls and fragment extents",1
+bb5adf044,2026-12-14,"perf(treemap,html-labels): binary-search monotone HTML boxes, cache sanitization, reuse host, and clamp truncated HTML boxes (#8990)",0.98
+bb5d13415,2026-12-14,feat(zenuml): align native SVG frame and message primitives with Core,1
+be270d5d7,2026-12-14,fix: preserve D646 title text and parse D931 label styling in source order,0.98
+bfdc718f5,2026-12-14,fix(treemap): fall back to theme slot past short cScale/cScaleLabel lists (#9156),1
+c389c244c,2026-12-14,"feat(text): use resolved author colours for task, actor and schedule roles (D931)",1
+cca641a0a,2026-12-14,"fix(sequence): symmetric arrowheads, lifeline-centred autonumbers, and aligned activation tops",1
+cdcecbca2,2026-12-14,fix(core): shorten a data: URI in an <img> drawn as written text,0.6
+cec5d1da8,2026-12-14,fix(core): skip only the data: payload's span of an <img> drawn as written,0.36
+d248e10cf,2026-12-14,Draw commit ancestry and cherry-pick sources on ordered branch lanes (D931),1
+dbba7447b,2026-12-14,fix(core): preserve compatibility with structural theme providers (D931),0.7
+dc85e9c7e,2026-12-14,feat(journey): render scores and each task’s participants in text (D931),1
+e0e4e84bb,2026-12-14,Plot XY series on labeled text axes (D931),1
+e20662133,2026-12-14,"Preserve cell and label styles in sequence, packet and outline text (D931)",1
+e406217af,2026-12-14,Report omitted chart metadata and preserve labels on keyed Wardley links (D931),0.98
+e46e7149f,2026-12-14,Honor branch and frame colors and expose types used in text signatures (D931),1
+e4a4c9999,2026-12-14,"fix(flowchart): make the title box taller for subGraphTitleMargin.top (D936, mermaid-js/mermaid#9222)",1
+e62e768df,2026-12-14,Render connected Sankey flows as text (D931),1
+e7c35c9a9,2026-12-14,fix(html-labels): keep text visible beside a failed image,1
+ef89d56e1,2026-12-14,"fix(swimlane): cut spikes after the cleanup rounds, not between them",1
+f02b165c6,2026-12-14,"Preserve C4 text emphasis, use case actor strokes and extension geometry (D86, D931)",1
+f273f117c,2026-12-14,fix(plugin-html-labels): keep an author's logical inline margin when centring an image (mermaid-js/mermaid#9229),1
+f6dbe5c05,2026-12-14,fix(zenuml): make Core drawing the default and preserve unbundled icon slots,0.98
+f7267a121,2026-12-14,fix(zenuml): align empty diagrams and add Core SVG compatibility,0.96
+f796a83d1,2026-12-14,Draw pie shares as styled text bars (D931),1
+f7bbb9bca,2026-12-14,feat(zenuml): port Core statement geometry and preserve SVG precision,1
+f80e1e5ab,2026-12-14,fix(zenuml): preserve the Core activation rectangle origin,1
+f87bccd59,2026-12-14,"fix(treemap,html-labels): recompute truncated box height/baselines and add review tests (#8990)",1
+f9e3a5cdb,2026-12-14,"Expose architecture cell geometry before postLayout and honor returned positions (D86, D931)",0.96
+07ae64b25,2026-12-15,fix: preserve ASCII cell ownership and report dropped styling (D931),0.98
+0b076b0ce,2026-12-15,fix(pie): keep slice angles finite for tiny positive sums,0.98
+0be95a135,2026-12-15,"Preserve literal spaces in event modeling ASCII data (D523, R-ASCII-6)",0.86
+0f42eddc5,2026-12-15,Render a trailing quadrant axis delimiter in the requested charset (R-ASCII-6),0.98
+12eaa2269,2026-12-15,"Preserve cell budgets, title ownership and lane spacing in text rendering (D931)",1
+241840371,2026-12-15,fix(zenuml): port the Core diagram and fragment title tabs,0.96
+25db2bf86,2026-12-15,fix(zenuml): keep marks readable on colored groups,1
+2ae444c16,2026-12-15,fix(zenuml): preserve checked built-in icon artwork,1
+2cc99c361,2026-12-15,fix(swimlane): reuse the terminal geometry tolerance,0.92
+331550857,2026-12-15,feat(zenuml): add five default architecture vectors,0.98
+348c90dc2,2026-12-15,Report GitGraph colour loss at the selected paint owners (D931),0.42
+49c52ad5f,2026-12-15,refactor(zenuml): use fixed SVG semantics and registered host icons (#9138),0.92
+4f7d50a1f,2026-12-15,fix(zenuml): align creation and return row heights,1
+5aa5542aa,2026-12-15,refactor(zenuml): reuse checked SVG groups and styles,0.3
+5c4a0b781,2026-12-15,fix: keep D931 text placement inside the existing diagram layout hook,0.96
+5d7808e3c,2026-12-15,fix: bound text drawing work and report dropped author styles (D931),0.88
+5ddf82227,2026-12-15,"fix(core): simplify D917 title fallback to O(k log k), guard sub-SLACK titles, and finalize D917",0.9
+606d7bf15,2026-12-15,fix(zenuml): match Core synchronous self-call spacing,1
+62f9aae34,2026-12-15,fix(zenuml): paint inline comment code backgrounds,1
+64e3c94f9,2026-12-15,fix(zenuml): preserve Actor arms with the checked curve,1
+6ac7510d7,2026-12-15,"Fix D931 review findings in text ownership, diagnostics and package docs",0.32
+73b72d3f7,2026-12-15,fix: preserve the public render context during cell layout (D931),0.88
+73eda4e0a,2026-12-15,fix(swimlane): address PR #9207 review findings,0.84
+75eb49fd6,2026-12-15,"fix(class): revert class.markdownAlwaysOn default to false (D938, #9303)",0.9
+773964879,2026-12-15,Simplify D931 outline ownership and width checks,0.74
+83f7a0c8a,2026-12-15,Preserve author colour provenance and chart cell styles (D931),1
+8a4d78388,2026-12-15,fix(pie): wrap legend columns within pie circle height to stay below title (#9304),1
+8d277bc7b,2026-12-15,fix(swimlane): refresh endpoints after spike removal and tighten border-run specs,1
+8e2938681,2026-12-15,fix(gantt): size vert markers to compacted rows in compact mode,1
+8f1dffd8d,2026-12-15,"refactor(core): LabelOptions takes minWidth from LabelHow, so label.ts stays within max-lines after the develop merge (mermaid-js/mermaid#9229)",0.12
+95023c5a2,2026-12-15,"fix(flowchart): no subGraphTitleMargin room for a title auto puts at the bottom (D936, mermaid-js/mermaid#9222)",1
+ab97b64f9,2026-12-15,Keep GitGraph title ink resolution separate from lane paints (D931),0.98
+acb30df59,2026-12-15,Keep D931 text routes attached and preserve chart and class labels,0.98
+aeb5cfe88,2026-12-15,fix(zenuml): reuse the checked Actor curve at fractional origins,1
+b3cff0f0d,2026-12-15,fix(zenuml): fit reference frames to the shifted body label,1
+c0d466f79,2026-12-15,"fix(plugin-html-labels): cap min-width at the wrap width, and pass minWidth from agentflow and usecase (D930, mermaid-js/mermaid#9229)",1
+c93dd4a9a,2026-12-15,Share theme colour derivation across resolver operations (D931),0.86
+d7254cbda,2026-12-15,fix(zenuml): render reference titles inside their frames,1
+dbfea475e,2026-12-15,"Report C4 relation labels shortened beside their routes (D459, D931)",0.68
+ddd9e7ac3,2026-12-15,fix: bound outline and legend work and correct text rendering diagnostics (D931),0.56
+df161ab12,2026-12-15,fix(swimlane): Keep room for a nested subgraph's title Resolves #9277,1
+e028ff57b,2026-12-15,fix: preserve chart data and align the text rendering guides with D931,0.6
+e03033367,2026-12-15,fix(shared): centre edge-label text uniformly on the tag box centre (D943),1
+e64a2238f,2026-12-15,fix(core): emit mixed text and inline-box labels in DOM reading order,0.98
+e652e95fc,2026-12-15,fix(zenuml): retain fractional actor placement rendering,1
+e7c3db217,2026-12-15,"fix(zenuml): align ref frames, assignment labels and emoji rendering",1
+ebc13fbf3,2026-12-15,fix(swimlane): preserve attached labels and safe endpoint crops,1
+f061ab233,2026-12-15,refactor(html-labels): keep image sizing decisions together within the D911 budget,0.36
+f2e653981,2026-12-15,fix(core): keep a nested <img> and Markdown spans from escaping the data: cut,0.32
+f4a7b6f38,2026-12-15,fix(zenuml): preserve endpoint comment text origin,1
+f6e3cbfb4,2026-12-15,refactor(zenuml): localize glyphs and reuse SVG attribute checks (#9138),0.18
+fb436c188,2026-12-15,fix: address text rendering review nits (D931),0.72
+00b610a4f,2026-12-16,"fix(html-labels,docs): preserve bold/italic HTML labels and apply syntax docs audit fixes",0.98
+077134d37,2026-12-16,"fix(flowchart): measure step badge widths pre-layout in prepare (R-ARCH-3, #9384)",1
+15cf89c74,2026-12-16,fix(zenuml): enforce ref titles and restore fragment small caps,0.98
+1f970684b,2026-12-16,"fix(eventmodeling): keep a fan diagonal off another arrow into the same side (#9373, D659)",1
+4921a1442,2026-12-16,"fix(eventmodeling): avoid crossing arrows at a shared target (#9358, D743)",1
+53af04b35,2026-12-16,fix(zenuml): fit formatted participant aliases and reference titles,1
+5450f4e5d,2026-12-16,"fix(svg,flowchart): address round-2 CodeRabbit review comments (D948, #9384)",0.86
+58504f109,2026-12-16,fix(diagram-block): round diamond tips in default and dark themes,1
+6e1cda1ca,2026-12-16,"fix(mermaid-base): share font deadline, sample plugin labels, allow weights 1-1000 and allowlist theme font keys (#9379)",0.98
+6e2551207,2026-12-16,fix(swimlane): Place a nested subgraph's title clear of its edges Part of #9277,1
+6f74f5cb4,2026-12-16,refactor(zenuml): share SVG placement and painting lengths in metrics,0.18
+70eb111e9,2026-12-16,fix(swimlane): Try near-side expansion when title has no route blockers,1
+8b5956b12,2026-12-16,"fix(treemap): keep D909 opaque fills, update docs example contrast, and add label-only fallback",1
+8c9d1db88,2026-12-16,fix(plugin-html-labels): align a mounted label to the top of its foreignObject (mermaid-js/mermaid#9341),1
+950e97573,2026-12-16,fix(timeline): apply author cScale overrides consistently across all themes (D948),1
+a1a64899d,2026-12-16,fix(mermaid-base): decode label character references before web-font sampling (#9379),0.98
+a7fcf1b60,2026-12-16,fix(treemap): keep leaf values under taller labels and preserve classDef fill-opacity,1
+ae4a9c795,2026-12-16,"fix(zenuml): follow Mermaid theme, SVG and parser contracts",0.96
+b6d9401e3,2026-12-16,"fix(flowchart): address CodeRabbit review comments on step animation (D947, #9384)",0.88
+c24b1a55d,2026-12-16,feat(flowchart): render step-by-step edge animation and step number badges,1
+c573358c9,2026-12-16,fix(swimlane): Address nested title placement review findings,1
+c9e95d083,2026-12-16,fix(mermaid-base): address review findings for web-font preloading (#9379),0.9
+e27ea775d,2026-12-16,fix(mermaid-base): load declared web fonts before one-shot measurement (#9379),1
+e57620ed3,2026-12-16,fix(swimlane): Widen a narrow group only where its title lacks room Part of #9277,1
+e6ca50e49,2026-12-16,fix(flowchart): address PR review findings for step animation,0.84
+e7286e458,2026-12-16,fix(timeline): honour cScale and cScaleLabel overrides in default and dark themes (#9377),1
+e842ca61c,2026-12-16,"fix(svg,flowchart): address round-3 CodeRabbit review comments (D948, #9384)",0.9
+fa0a1550b,2026-12-16,fix(mermaid-base): bound web-font load wait and load declared italic faces,1
+658b96449,2026-12-17,fix(journey): move rows down to preserve the title baseline (D615),1
+ef3b36e83,2026-12-17,fix(journey): keep tall titles above the first section (#9382),1
+0e3f1acb8,2026-12-19,fix(kanban): keep default columns visible in neo-dark and redux-dark,1
+7acfcb05b,2026-12-22,fix(gantt): keep a task's label beside its bar when the task ends before its start,1
+7e8a8d5ab,2026-12-22,fix(gantt): end the time axis at a late task's start,1
+cf9e9692a,2026-12-22,fix(gantt): keep every task of a reversed time axis inside the plot,1

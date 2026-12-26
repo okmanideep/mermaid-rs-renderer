@@ -1,0 +1,15 @@
+gitGraph TB:
+  accTitle: Release history
+  accDescr: Exercises direction headers, branch order and cherry-pick.
+  commit id: "A" tag: "v1.0" type: HIGHLIGHT
+  branch develop order: 2
+  checkout develop
+  commit id: "B" msg: "Feature B"
+  branch topic order: 1
+  checkout topic
+  commit id: "C" msg: "Topic C"
+  checkout develop
+  merge topic id: "M" tag: "merged"
+  cherry-pick id: "A" parent: "M" tag: "picked"
+  checkout main
+  commit id: "D" type: NORMAL

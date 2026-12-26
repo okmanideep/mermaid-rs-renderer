@@ -1,0 +1,15 @@
+venn-beta
+  title Product capabilities
+  set Product["Product"]: 10
+  set Design["Design"]: 8
+  set Engineering["Engineering"]: 12
+  set Data["Data"]: 6
+  union Product, Design["Product design"]: 3
+  union Product, Engineering["Product engineering"]: 4
+  union Design, Engineering["Design engineering"]: 3
+  union Product, Design, Engineering["Core team"]: 2
+  union Product, Data["Analytics"]: 2
+  text Product["Roadmap"]
+  text Design["Research"]
+  text Engineering["Implementation"]
+  text Data["Metrics"]
