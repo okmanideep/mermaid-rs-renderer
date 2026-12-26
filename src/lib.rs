@@ -87,7 +87,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! mermaid-rs-renderer = { version = "0.3.1", default-features = false }
+//! mermaid-rs-renderer = { version = "0.4.0", default-features = false }
 //! ```
 
 #[cfg(feature = "cli")]

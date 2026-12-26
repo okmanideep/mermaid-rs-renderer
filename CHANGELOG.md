@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 (2026-12-26)
 
 ### New Default Flowchart Aesthetic
 - Flowcharts now default to a soft, modern theme: JetBrains Mono at weight

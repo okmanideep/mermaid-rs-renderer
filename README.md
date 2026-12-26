@@ -428,7 +428,7 @@ Use mmdr as a Rust library in your project:
 
 ```toml
 [dependencies]
-mermaid-rs-renderer = "0.3.1"
+mermaid-rs-renderer = "0.4.0"
 ```
 
 <details>
@@ -438,7 +438,7 @@ For tools like Zola that only need SVG rendering, disable default features to av
 
 ```toml
 [dependencies]
-mermaid-rs-renderer = { version = "0.3.1", default-features = false }
+mermaid-rs-renderer = { version = "0.4.0", default-features = false }
 ```
 
 | Feature | Default | Description |
@@ -545,7 +545,7 @@ Enable the optional `scene` feature to draw diagrams with a desktop/GPU/vector
 renderer without a bitmap or SVG widget:
 
 ```toml
-mermaid-rs-renderer = { version = "0.3.1", default-features = false, features = ["scene"] }
+mermaid-rs-renderer = { version = "0.4.0", default-features = false, features = ["scene"] }
 ```
 
 ```rust
