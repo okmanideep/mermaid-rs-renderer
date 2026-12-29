@@ -64,11 +64,17 @@ fn default_render_uses_monospace_aesthetic() {
         "edge-label pills should share the soft node shadow"
     );
 
-    // Softly tinted, dashed, generously rounded subgraph.
-    assert!(svg.contains("fill=\"#F8FAFC\" stroke=\"#E2E8F0\""));
+    // The subgraph takes palette slot 0 (mermaid-js `borderColorArray` /
+    // `bkgColorArray`: Tailwind-400 inside Tailwind-50), still dashed and
+    // generously rounded, with contrast ink on its title.
+    assert!(
+        svg.contains("fill=\"#fdf4ff\" stroke=\"#e879f9\""),
+        "the subgraph should use palette slot 0: {svg}"
+    );
+    assert!(svg.contains("data-color-id=\"color-0\""));
     assert!(svg.contains("stroke-dasharray=\"4 3\""));
     assert!(svg.contains("text-anchor=\"start\""));
-    assert!(svg.contains("fill=\"#64748B\""));
+    assert!(svg.contains("fill=\"#1E293B\""), "contrast ink on the title");
 
     // Rounded, straight-backed arrowhead instead of the old triangle.
     assert!(svg.contains(" Q 0.00,0.00 "));
@@ -189,4 +195,25 @@ fn monospace_labels_fit_inside_node_padding() {
             node.height
         );
     }
+}
+
+#[test]
+fn default_theme_assigns_a_palette_slot_per_subgraph() {
+    // Two sibling subgraphs take slots 0 and 1; neither falls back to the flat
+    // slate cluster fill the default theme used before.
+    let svg = render(
+        "flowchart TD\n\
+         subgraph one[One]\n  A[Alpha]\n end\n\
+         subgraph two[Two]\n  B[Beta]\n end\n",
+    )
+    .expect("flowchart renders");
+    assert!(svg.contains("data-color-id=\"color-0\""));
+    assert!(svg.contains("data-color-id=\"color-1\""));
+    assert!(svg.contains("fill=\"#fdf4ff\" stroke=\"#e879f9\""));
+    assert!(svg.contains("fill=\"#f0fdfa\" stroke=\"#2dd4bf\""));
+    assert!(
+        !svg.contains("fill=\"#F8FAFC\" stroke=\"#E2E8F0\""),
+        "the flat slate cluster fill is gone"
+    );
+    assert_eq!(Theme::default().border_palette().len(), 12);
 }

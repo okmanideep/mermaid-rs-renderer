@@ -158,7 +158,7 @@ pub(super) fn compute_journey_layout(
         actor_label_y = legend_y + theme.font_size * 0.35;
         for (idx, actor) in actor_order.iter().enumerate() {
             let label = measure_label(actor, theme, config);
-            let color = theme.git_colors[idx % theme.git_colors.len()].clone();
+            let color = theme.git_palette()[idx % theme.git_palette().len()].clone();
             actors.push(JourneyActorLayout {
                 name: actor.clone(),
                 color: color.clone(),
@@ -245,7 +245,7 @@ pub(super) fn compute_journey_layout(
             + (span.saturating_sub(1)) as f32 * task_gap_x
             + section_pad_x * 2.0;
         let label_block = measure_label(label, theme, config);
-        let color = theme.git_colors[section_idx % theme.git_colors.len()].clone();
+        let color = theme.git_palette()[section_idx % theme.git_palette().len()].clone();
         sections.push(JourneySectionLayout {
             label: label_block,
             x,

@@ -765,29 +765,33 @@ fn prune_mindmap_cycles(
 
 fn mindmap_palette(theme: &Theme, config: &LayoutConfig) -> MindmapPalette {
     let mindmap = &config.mindmap;
+    // mermaid-js: section `n` fills its `cScale` slot (`cScale<n+1>`) with the slot's ink
+    // (`cScaleLabel<n+1>`) and draws its edges in the same slot; the root takes slot 0 of
+    // the git palette (`git0` / `gitBranchLabel0`). An authored `mindmap.sectionColors`
+    // (or the other palette knobs) still wins.
     let section_fills = if mindmap.section_colors.is_empty() {
-        vec!["#ECECFF".to_string()]
+        theme.c_scale_palette()
     } else {
         mindmap.section_colors.clone()
     };
     let section_labels = if mindmap.section_label_colors.is_empty() {
-        vec![theme.primary_text_color.clone()]
+        theme.c_scale_label_palette()
     } else {
         mindmap.section_label_colors.clone()
     };
     let section_lines = if mindmap.section_line_colors.is_empty() {
-        vec![theme.primary_border_color.clone()]
+        theme.c_scale_palette()
     } else {
         mindmap.section_line_colors.clone()
     };
     let root_fill = mindmap
         .root_fill
         .clone()
-        .unwrap_or_else(|| theme.git_colors[0].clone());
+        .unwrap_or_else(|| theme.git_palette()[0].clone());
     let root_text = mindmap
         .root_text
         .clone()
-        .unwrap_or_else(|| theme.git_branch_label_colors[0].clone());
+        .unwrap_or_else(|| theme.git_branch_label_palette()[0].clone());
     MindmapPalette {
         section_fills,
         section_labels,

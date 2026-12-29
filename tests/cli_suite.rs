@@ -355,12 +355,18 @@ fn cli_theme_flag_rejects_unknown_names() {
         .stderr(Stdio::piped())
         .spawn()
         .expect("failed to run mmdr");
-    child
+    // The rejection happens before the diagram is read, so the child may already have
+    // exited by the time the diagram is written: a broken pipe is the expected race, and
+    // the assertions below are what the test is about.
+    if let Err(err) = child
         .stdin
         .as_mut()
         .expect("failed to open stdin")
         .write_all(b"flowchart TD\n  A-->B\n")
-        .expect("failed to write stdin");
+        && err.kind() != std::io::ErrorKind::BrokenPipe
+    {
+        panic!("failed to write stdin: {err}");
+    }
     let output = child.wait_with_output().expect("failed to wait for mmdr");
     assert!(
         !output.status.success(),

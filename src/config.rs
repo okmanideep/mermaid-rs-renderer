@@ -2,40 +2,11 @@ use crate::theme::Theme;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-const MINDMAP_SECTION_COLORS: [&str; 12] = [
-    "hsl(240, 100%, 76.2745098039%)",
-    "hsl(60, 100%, 73.5294117647%)",
-    "hsl(80, 100%, 76.2745098039%)",
-    "hsl(270, 100%, 76.2745098039%)",
-    "hsl(300, 100%, 76.2745098039%)",
-    "hsl(330, 100%, 76.2745098039%)",
-    "hsl(0, 100%, 76.2745098039%)",
-    "hsl(30, 100%, 76.2745098039%)",
-    "hsl(90, 100%, 76.2745098039%)",
-    "hsl(150, 100%, 76.2745098039%)",
-    "hsl(180, 100%, 76.2745098039%)",
-    "hsl(210, 100%, 76.2745098039%)",
-];
+// The mindmap's per-section palette defaults to the theme's `cScale` slots (see
+// `mindmap_palette`), which is mermaid-js's assignment: section `n` fills `cScale<n+1>`
+// with the slot's ink. An explicit `mindmap.sectionColors` / `sectionLabelColors` /
+// `sectionLineColors` in the config still replaces it whole.
 
-const MINDMAP_SECTION_LINE_COLORS: [&str; 12] = [
-    "hsl(60, 100%, 86.2745098039%)",
-    "hsl(240, 100%, 83.5294117647%)",
-    "hsl(260, 100%, 86.2745098039%)",
-    "hsl(90, 100%, 86.2745098039%)",
-    "hsl(120, 100%, 86.2745098039%)",
-    "hsl(150, 100%, 86.2745098039%)",
-    "hsl(180, 100%, 86.2745098039%)",
-    "hsl(210, 100%, 86.2745098039%)",
-    "hsl(270, 100%, 86.2745098039%)",
-    "hsl(330, 100%, 86.2745098039%)",
-    "hsl(0, 100%, 86.2745098039%)",
-    "hsl(30, 100%, 86.2745098039%)",
-];
-
-const MINDMAP_SECTION_LABEL_COLORS: [&str; 12] = [
-    "#ffffff", "black", "black", "#ffffff", "black", "black", "black", "black", "black", "black",
-    "black", "black",
-];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RequirementConfig {
@@ -158,18 +129,10 @@ impl Default for MindmapConfig {
             edge_depth_base_width: 17.0,
             edge_depth_step: -3.0,
             divider_line_width: 3.0,
-            section_colors: MINDMAP_SECTION_COLORS
-                .iter()
-                .map(|value| value.to_string())
-                .collect(),
-            section_label_colors: MINDMAP_SECTION_LABEL_COLORS
-                .iter()
-                .map(|value| value.to_string())
-                .collect(),
-            section_line_colors: MINDMAP_SECTION_LINE_COLORS
-                .iter()
-                .map(|value| value.to_string())
-                .collect(),
+            // Empty: the theme's `cScale` slots colour the sections.
+            section_colors: Vec::new(),
+            section_label_colors: Vec::new(),
+            section_line_colors: Vec::new(),
             root_fill: None,
             root_text: None,
             edge_color: None,
@@ -1158,6 +1121,86 @@ struct ThemeVariables {
     pie_outer_stroke_width: Option<NumberOrString>,
     pie_outer_stroke_color: Option<String>,
     pie_opacity: Option<NumberOrString>,
+    // The palette lists (`borderColorArray`, `bkgColorArray`, `cScale`, …), as an array
+    // or a comma-separated string, as mermaid-js accepts them.
+    border_color_array: Option<PaletteValue>,
+    bkg_color_array: Option<PaletteValue>,
+    c_scale: Option<PaletteValue>,
+    c_scale_inv: Option<PaletteValue>,
+    c_scale_label: Option<PaletteValue>,
+    series_color_array: Option<PaletteValue>,
+    plot_color_array: Option<PaletteValue>,
+}
+
+/// A palette override from a config file or `%%{init}%%`: an array of colours or a
+/// comma-separated string (mermaid-js `themeVariables` accepts both).
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum PaletteValue {
+    List(Vec<String>),
+    Text(String),
+}
+
+impl PaletteValue {
+    fn into_colors(self) -> Vec<String> {
+        match self {
+            PaletteValue::List(items) => items
+                .into_iter()
+                .map(|item| item.trim().to_string())
+                .filter(|item| !item.is_empty())
+                .collect(),
+            PaletteValue::Text(text) => text
+                .split(',')
+                .map(|item| item.trim().to_string())
+                .filter(|item| !item.is_empty())
+                .collect(),
+        }
+    }
+}
+
+/// A palette override from an `%%{init}%%` directive's `themeVariables`: a JSON array
+/// of colours or a comma-separated string.
+fn palette_value(value: &serde_json::Value) -> Option<Vec<String>> {
+    match value {
+        serde_json::Value::Array(items) => {
+            let colors: Vec<String> = items
+                .iter()
+                .filter_map(|item| item.as_str())
+                .map(|item| item.trim().to_string())
+                .filter(|item| !item.is_empty())
+                .collect();
+            (!colors.is_empty()).then_some(colors)
+        }
+        serde_json::Value::String(text) => {
+            let colors: Vec<String> = text
+                .split(',')
+                .map(|item| item.trim().to_string())
+                .filter(|item| !item.is_empty())
+                .collect();
+            (!colors.is_empty()).then_some(colors)
+        }
+        _ => None,
+    }
+}
+
+/// Set palette entry `index`: the list is padded from `derived` (the palette the theme
+/// would otherwise use) so `cScale3` alone still leaves the other slots derived.
+fn set_palette_slot(list: &mut Vec<String>, derived: &[String], index: usize, color: String) {
+    if list.len() <= index {
+        let base: Vec<String> = if list.is_empty() {
+            derived.to_vec()
+        } else {
+            list.clone()
+        };
+        if base.is_empty() {
+            return;
+        }
+        while list.len() <= index {
+            let value = base[list.len() % base.len()].clone();
+            list.push(value);
+        }
+    }
+    list[index] = color;
 }
 
 #[derive(Debug, Deserialize)]
@@ -1879,6 +1922,29 @@ pub fn load_config_with_theme(
             && let Some(opacity) = v.as_f32()
         {
             config.theme.pie_opacity = opacity;
+        }
+        // Palette lists: an authored list replaces the whole palette, and wins over any
+        // value the theme derives from its base colours.
+        if let Some(v) = vars.border_color_array {
+            config.theme.border_color_array = v.into_colors();
+        }
+        if let Some(v) = vars.bkg_color_array {
+            config.theme.bkg_color_array = v.into_colors();
+        }
+        if let Some(v) = vars.c_scale {
+            config.theme.c_scale = v.into_colors();
+        }
+        if let Some(v) = vars.c_scale_inv {
+            config.theme.c_scale_inv = v.into_colors();
+        }
+        if let Some(v) = vars.c_scale_label {
+            config.theme.c_scale_label = v.into_colors();
+        }
+        if let Some(v) = vars.series_color_array {
+            config.theme.series_color_array = v.into_colors();
+        }
+        if let Some(v) = vars.plot_color_array {
+            config.theme.plot_color_array = v.into_colors();
         }
     }
 
@@ -3221,6 +3287,79 @@ pub fn merge_init_config(mut config: Config, init: serde_json::Value) -> Config 
         }
         if let Some(val) = theme_vars.get("fontSize").and_then(|v| v.as_f64()) {
             config.theme.font_size = val as f32;
+        }
+        // The pie slice overrides (`pie1`–`pie12`) and the palette lists, as mermaid-js's
+        // `themeVariables` takes them. An authored palette wins over the derived one.
+        for (index, key) in [
+            "pie1", "pie2", "pie3", "pie4", "pie5", "pie6", "pie7", "pie8", "pie9", "pie10",
+            "pie11", "pie12",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if let Some(val) = theme_vars.get(key).and_then(|v| v.as_str()) {
+                let derived = config.theme.pie_palette();
+                set_palette_slot(&mut config.theme.pie_colors, &derived, index, val.to_string());
+            }
+        }
+        for (key, into) in [
+            ("borderColorArray", 0usize),
+            ("bkgColorArray", 1),
+            ("cScale", 2),
+            ("cScaleInv", 3),
+            ("cScaleLabel", 4),
+            ("seriesColorArray", 5),
+            ("plotColorArray", 6),
+            ("pieStrokeColors", 7),
+        ] {
+            let Some(colors) = theme_vars.get(key).and_then(palette_value) else {
+                continue;
+            };
+            match into {
+                0 => config.theme.border_color_array = colors,
+                1 => config.theme.bkg_color_array = colors,
+                2 => config.theme.c_scale = colors,
+                3 => config.theme.c_scale_inv = colors,
+                4 => config.theme.c_scale_label = colors,
+                5 => config.theme.series_color_array = colors,
+                6 => config.theme.plot_color_array = colors,
+                _ => config.theme.pie_stroke_colors = colors,
+            }
+        }
+        // Numbered slot overrides (`cScale3`, `cScaleInv3`, `cScaleLabel3`): an authored
+        // entry wins, and the rest of the slot list stays as the theme derives it.
+        for index in 0..crate::theme::PALETTE_SLOTS {
+            if let Some(val) = theme_vars
+                .get(&format!("cScale{index}"))
+                .and_then(|v| v.as_str())
+            {
+                let derived = config.theme.c_scale_palette();
+                set_palette_slot(&mut config.theme.c_scale, &derived, index, val.to_string());
+            }
+            if let Some(val) = theme_vars
+                .get(&format!("cScaleInv{index}"))
+                .and_then(|v| v.as_str())
+            {
+                let derived = config.theme.c_scale_inv_palette();
+                set_palette_slot(
+                    &mut config.theme.c_scale_inv,
+                    &derived,
+                    index,
+                    val.to_string(),
+                );
+            }
+            if let Some(val) = theme_vars
+                .get(&format!("cScaleLabel{index}"))
+                .and_then(|v| v.as_str())
+            {
+                let derived = config.theme.c_scale_label_palette();
+                set_palette_slot(
+                    &mut config.theme.c_scale_label,
+                    &derived,
+                    index,
+                    val.to_string(),
+                );
+            }
         }
     }
     if let Some(ratio) = init

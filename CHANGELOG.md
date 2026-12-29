@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased
+
+### Automatic colour assignment (mermaid-js palettes)
+- Adopted mermaid-js's palette slots: `Theme` now carries the 12-slot
+  `border_color_array` (`borderColorArray`), `bkg_color_array` (`bkgColorArray`),
+  `c_scale`/`c_scale_inv`/`c_scale_label` (`cScale`, `cScaleInv`, `cScaleLabel`),
+  `series_color_array`, `plot_color_array`, the per-slot `pie_stroke_colors`
+  (`pieStroke<n>`) and an 8-slot git palette, with mermaid-js's values for the
+  `default`/`modern` (Tailwind-400/50/300, indigo git palette), `base` and `dark`
+  themes. A theme that sets only its base colours derives the rest with
+  mermaid-js's `hueSources`/`darkenedScale`/`gitSources`/`BASE_SERIES` rules
+  (`Theme::from_base_colors`, `Theme::derive_palettes`).
+- Colour maths for the derivations and for contrast-aware ink: `parse_color`,
+  `luminance`, `contrast_ratio`, `mix_colors`, `tint_of`, `shift_hsl`,
+  `invert_color`, `best_mono_ink`, and `Theme::ink_for(fill)` (the theme's label
+  ink while it reaches WCAG AA, else black or white).
+- Flowchart subgraphs take a palette slot in a pre-order walk of the nesting
+  forest (`paletteOrder`), fill `bkgColorArray[slot]`, stroke
+  `borderColorArray[slot]`, ink their title by contrast and emit
+  `data-color-id="color-N"`. Authored `style`/`classDef` still wins.
+- Pie slices read the series palette with the indigo family's per-slot outlines
+  and 50% page blend; treemap sections read `cScale` with `cScalePeer` outlines
+  and leaves a tint of their section's slot with contrast ink; mindmap sections
+  read `cScale` (the old fixed hsl section list is gone, `mindmap.sectionColors`
+  still overrides); gantt section bands and task bars read `cScale` slots;
+  gitgraph branches and journey sections read the git palette; xychart series
+  read `plotColorArray`.
+- `themeVariables` in a config file or `%%{init}%%` directive can override whole
+  palettes (`borderColorArray`, `bkgColorArray`, `cScale`, …) or single slots
+  (`cScale3`, `cScaleLabel3`), and continue to win over derived values.
+
 ## v0.4.0 (2026-12-26)
 
 ### New Default Flowchart Aesthetic

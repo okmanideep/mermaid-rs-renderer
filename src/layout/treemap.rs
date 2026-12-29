@@ -1,4 +1,5 @@
 use super::*;
+use crate::theme::tint_of;
 
 #[derive(Debug, Clone)]
 struct Callout {
@@ -13,7 +14,12 @@ struct Callout {
 struct TreemapBuild<'a> {
     graph: &'a Graph,
     children: &'a HashMap<String, Vec<String>>,
+    parents: &'a HashMap<String, String>,
     weight_cache: HashMap<String, f32>,
+    /// `cScale` slot of each item, in first-lookup order: a section takes the next
+    /// free slot, a leaf its parent section's (mermaid-js treemap slot assignment).
+    slots: HashMap<String, usize>,
+    next_slot: usize,
     theme: &'a Theme,
     config: &'a LayoutConfig,
     boxes: Vec<TreemapBoxLayout>,
@@ -55,7 +61,10 @@ pub(super) fn compute_treemap_layout(
     let mut build = TreemapBuild {
         graph,
         children: &children,
+        parents: &parents,
         weight_cache: HashMap::new(),
+        slots: HashMap::new(),
+        next_slot: 0,
         theme,
         config,
         boxes: Vec::new(),
@@ -297,6 +306,31 @@ fn fit_leaf_text(
 }
 
 impl<'a> TreemapBuild<'a> {
+    /// The palette slot of `id`: a section (a node with children) takes the next free
+    /// slot, a leaf takes its parent section's.
+    fn slot_of(&mut self, id: &str) -> usize {
+        if let Some(slot) = self.slots.get(id) {
+            return *slot;
+        }
+        let is_section = self
+            .children
+            .get(id)
+            .map(|children| !children.is_empty())
+            .unwrap_or(false);
+        let slot = if is_section {
+            let slot = self.next_slot;
+            self.next_slot += 1;
+            slot
+        } else {
+            match self.parents.get(id).cloned() {
+                Some(parent) => self.slot_of(&parent),
+                None => 0,
+            }
+        };
+        self.slots.insert(id.to_string(), slot);
+        slot
+    }
+
     fn weight(&mut self, id: &str) -> f32 {
         if let Some(value) = self.weight_cache.get(id) {
             return *value;
@@ -355,24 +389,26 @@ impl<'a> TreemapBuild<'a> {
             }
             if let Some(node) = self.graph.nodes.get(id) {
                 let (label, value) = split_treemap_label(&node.label);
-                let mut style = resolve_node_style(id, self.graph);
-                if style.fill.is_none() {
-                    style.fill = Some(treemap_depth_color(depth, self.theme));
-                }
-                if style.stroke.is_none() {
-                    style.stroke = Some(self.theme.primary_border_color.clone());
-                }
-                if style.stroke_width.is_none() {
-                    style.stroke_width = Some(1.0);
-                }
-                if style.text_color.is_none() {
-                    style.text_color = Some(self.theme.primary_text_color.clone());
-                }
                 let has_children = self
                     .children
                     .get(id)
                     .map(|c| !c.is_empty())
                     .unwrap_or(false);
+                let slot = self.slot_of(id);
+                let paint = treemap_paint(slot, has_children, self.theme);
+                let mut style = resolve_node_style(id, self.graph);
+                if style.fill.is_none() {
+                    style.fill = Some(paint.fill);
+                }
+                if style.stroke.is_none() {
+                    style.stroke = Some(paint.stroke);
+                }
+                if style.stroke_width.is_none() {
+                    style.stroke_width = Some(1.0);
+                }
+                if style.text_color.is_none() {
+                    style.text_color = Some(paint.ink);
+                }
 
                 // Real box record + node record for layout invariants.
                 self.boxes.push(TreemapBoxLayout {
@@ -497,17 +533,16 @@ impl<'a> TreemapBuild<'a> {
             };
             let style = resolve_node_style(id, self.graph);
             let number = self.callouts.len() + 1;
+            let slot = self.slot_of(id);
+            let paint = treemap_paint(slot, false, self.theme);
+            let _ = depth;
             self.callouts.push(Callout {
                 number,
                 label,
                 value,
                 context,
-                fill: style
-                    .fill
-                    .or_else(|| Some(treemap_depth_color(depth, self.theme))),
-                stroke: style
-                    .stroke
-                    .or_else(|| Some(self.theme.primary_border_color.clone())),
+                fill: style.fill.or(Some(paint.fill)),
+                stroke: style.stroke.or(Some(paint.stroke)),
             });
             if let Some(child_ids) = self.children.get(id).cloned() {
                 self.emit_hidden_subtree(&child_ids, depth + 1, path_map);
@@ -866,10 +901,38 @@ fn squarify_tiles(
     out
 }
 
-fn treemap_depth_color(depth: usize, theme: &Theme) -> String {
-    match depth % 3 {
-        0 => theme.primary_color.clone(),
-        1 => theme.secondary_color.clone(),
-        _ => theme.tertiary_color.clone(),
+/// The share of a section's colour in a leaf's fill: the leaf sits on the page in a
+/// tint of its section's `cScale` slot (`mix(background, cScale<i>, 35%)`).
+const LEAF_FILL_SHARE: f32 = 0.35;
+
+/// The treemap's paint for one palette slot.
+///
+/// A section fills its `cScale<i>` slot, outlined in `cScalePeer<i>` (the slot darkened
+/// by 10 points) and labelled with the slot's ink (`cScaleLabel<i>`); a leaf fills a
+/// tint of the slot mixed into the page and takes contrast-aware ink for that fill
+/// (`cScaleLeafLabel<i>`). A consumer's own `style`/`classDef` still wins.
+struct TreemapPaint {
+    fill: String,
+    stroke: String,
+    ink: String,
+}
+
+fn treemap_paint(slot: usize, section: bool, theme: &Theme) -> TreemapPaint {
+    let scale = theme.scale_slot(slot);
+    if section {
+        TreemapPaint {
+            fill: scale.fill,
+            stroke: scale.peer,
+            ink: scale.ink,
+        }
+    } else {
+        let fill = tint_of(&theme.background, &scale.fill, LEAF_FILL_SHARE)
+            .unwrap_or_else(|| scale.fill.clone());
+        let ink = theme.ink_for(&fill);
+        TreemapPaint {
+            fill,
+            stroke: scale.peer,
+            ink,
+        }
     }
 }

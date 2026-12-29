@@ -452,6 +452,7 @@ pub(super) fn compute_architecture_layout(
             height: max_y - min_y + GROUP_PAD_TOP + GROUP_PAD_BOTTOM,
             style,
             icon: sub.icon.clone(),
+            palette_slot: None,
         });
     }
 

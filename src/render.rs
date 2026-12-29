@@ -596,16 +596,28 @@ pub fn render_svg_with_dimensions(
                 ));
             }
         } else {
+            // The subgraph's palette slot (mermaid-js `paletteOrder` + `paletteSlots`):
+            // `bkgColorArray[slot]` inside `borderColorArray[slot]`, with contrast ink for
+            // the title. Authored `style`/`classDef` still wins, spread last.
+            let slot = if layout.kind == crate::ir::DiagramKind::Flowchart {
+                subgraph
+                    .palette_slot
+                    .and_then(|order| theme.slot_paint(order))
+            } else {
+                None
+            };
             let sub_fill = subgraph
                 .style
                 .fill
-                .as_ref()
-                .unwrap_or(&theme.cluster_background);
+                .clone()
+                .or_else(|| slot.as_ref().map(|paint| paint.fill.clone()))
+                .unwrap_or_else(|| theme.cluster_background.clone());
             let sub_stroke = subgraph
                 .style
                 .stroke
-                .as_ref()
-                .unwrap_or(&theme.cluster_border);
+                .clone()
+                .or_else(|| slot.as_ref().map(|paint| paint.stroke.clone()))
+                .unwrap_or_else(|| theme.cluster_border.clone());
             let sub_dash = subgraph
                 .style
                 .stroke_dasharray
@@ -622,9 +634,13 @@ pub fn render_svg_with_dimensions(
                 && sub_fill.as_str() == "none"
                 && sub_stroke.as_str() == "none"
                 && sub_stroke_width <= 0.0;
+            let color_id = slot
+                .as_ref()
+                .map(|paint| format!(" data-color-id=\"{}\"", paint.color_id))
+                .unwrap_or_default();
             if !invisible {
                 svg.push_str(&format!(
-                    "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{sub_radius:.2}\" ry=\"{sub_radius:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{} />",
+                    "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{sub_radius:.2}\" ry=\"{sub_radius:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{}\"{}{} />",
                     subgraph.x,
                     subgraph.y,
                     subgraph.width,
@@ -632,16 +648,20 @@ pub fn render_svg_with_dimensions(
                     sub_fill,
                     sub_stroke,
                     sub_stroke_width,
-                    sub_dash
+                    sub_dash,
+                    color_id
                 ));
             }
             if !label_empty {
                 let label_y = subgraph.y + 12.0 + subgraph.label_block.height / 2.0;
+                // A palette-painted subgraph's title takes contrast ink on its fill.
+                let slot_ink = slot.as_ref().map(|paint| paint.ink.clone());
                 let label_color = subgraph
                     .style
                     .text_color
-                    .as_ref()
-                    .unwrap_or(&theme.subgraph_label_color);
+                    .clone()
+                    .or(slot_ink)
+                    .unwrap_or_else(|| theme.subgraph_label_color.clone());
                 if theme.subgraph_label_centered {
                     let label_x = subgraph.x + subgraph.width / 2.0;
                     svg.push_str(&text_block_svg(
@@ -651,7 +671,7 @@ pub fn render_svg_with_dimensions(
                         theme,
                         config,
                         false,
-                        Some(label_color),
+                        Some(label_color.as_str()),
                     ));
                 } else {
                     let label_x = subgraph.x + theme.subgraph_label_padding_x.max(0.0);
@@ -662,7 +682,7 @@ pub fn render_svg_with_dimensions(
                         theme,
                         config,
                         "start",
-                        Some(label_color),
+                        Some(label_color.as_str()),
                     ));
                 }
             }
@@ -3358,7 +3378,9 @@ fn render_pie(pie: &PieData, theme: &Theme, config: &LayoutConfig) -> String {
         total = pie.slices.iter().map(|s| s.value.max(0.0)).sum();
     }
 
-    let slice_stroke = theme.background.as_str();
+    // A slice is outlined in its slot's `pieStroke<n>` where the theme sets one (the
+    // indigo family), else in the page colour, which leaves a gap between slices.
+    let default_stroke = theme.background.as_str();
     let slice_stroke_width = theme.pie_stroke_width.max(1.2);
 
     for slice in &pie.slices {
@@ -3366,6 +3388,7 @@ fn render_pie(pie: &PieData, theme: &Theme, config: &LayoutConfig) -> String {
         if span <= 0.0001 {
             continue;
         }
+        let slice_stroke = slice.stroke.as_deref().unwrap_or(default_stroke);
         if span >= std::f32::consts::PI * 2.0 - 0.001 {
             svg.push_str(&format!(
                 "<circle cx=\"{:.2}\" cy=\"{:.2}\" r=\"{:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{:.3}\" opacity=\"{:.3}\"/>",
@@ -3586,6 +3609,7 @@ fn render_pie(pie: &PieData, theme: &Theme, config: &LayoutConfig) -> String {
     for item in &pie.legend {
         let rect_x = item.x;
         let rect_y = item.y;
+        let marker_stroke = item.stroke.as_deref().unwrap_or(item.color.as_str());
         svg.push_str(&format!(
             "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{:.3}\"/>",
             rect_x,
@@ -3593,7 +3617,7 @@ fn render_pie(pie: &PieData, theme: &Theme, config: &LayoutConfig) -> String {
             item.marker_size,
             item.marker_size,
             escape_xml(&item.color),
-            escape_xml(&item.color),
+            escape_xml(marker_stroke),
             theme.pie_stroke_width
         ));
         let label_x = rect_x + item.marker_size + pie_cfg.legend_spacing;
@@ -4896,6 +4920,12 @@ fn render_gitgraph(gitgraph: &GitGraphLayout, theme: &Theme, config: &LayoutConf
     let gg = &config.gitgraph;
     let mut svg = String::new();
     svg.push_str("<g>");
+    // The git palette (`git0`..`git7`), its inverse (`gitInv`) and the branch label ink
+    // (`gitBranchLabel`): authored when the theme sets them, derived from the base
+    // colours otherwise (mermaid-js `gitSources`).
+    let git_colors = theme.git_palette();
+    let git_inv_colors = theme.git_inv_palette();
+    let git_branch_label_colors = theme.git_branch_label_palette();
 
     if gg.show_branches {
         for branch in &gitgraph.branches {
@@ -4915,9 +4945,9 @@ fn render_gitgraph(gitgraph: &GitGraphLayout, theme: &Theme, config: &LayoutConf
                 escape_xml(&gg.branch_dasharray)
             ));
 
-            let color_idx = branch.index % theme.git_colors.len();
-            let label_color = theme.git_colors[color_idx].as_str();
-            let text_color = theme.git_branch_label_colors[color_idx].as_str();
+            let color_idx = branch.index % git_colors.len();
+            let label_color = git_colors[color_idx].as_str();
+            let text_color = git_branch_label_colors[color_idx % git_branch_label_colors.len()].as_str();
             let label = &branch.label;
 
             svg.push_str(&format!(
@@ -4951,8 +4981,8 @@ fn render_gitgraph(gitgraph: &GitGraphLayout, theme: &Theme, config: &LayoutConf
     if !gitgraph.arrows.is_empty() {
         svg.push_str("<g class=\"commit-arrows\">");
         for arrow in &gitgraph.arrows {
-            let color_idx = arrow.color_index % theme.git_colors.len();
-            let stroke = theme.git_colors[color_idx].as_str();
+            let color_idx = arrow.color_index % git_colors.len();
+            let stroke = git_colors[color_idx].as_str();
             svg.push_str(&format!(
                 "<path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linecap=\"round\"/>",
                 escape_xml(&arrow.path),
@@ -4965,9 +4995,9 @@ fn render_gitgraph(gitgraph: &GitGraphLayout, theme: &Theme, config: &LayoutConf
 
     svg.push_str("<g class=\"commit-bullets\">");
     for commit in &gitgraph.commits {
-        let color_idx = commit.branch_index % theme.git_colors.len();
-        let color = theme.git_colors[color_idx].as_str();
-        let highlight_color = theme.git_inv_colors[color_idx].as_str();
+        let color_idx = commit.branch_index % git_colors.len();
+        let color = git_colors[color_idx].as_str();
+        let highlight_color = git_inv_colors[color_idx % git_inv_colors.len()].as_str();
         let commit_symbol_type = commit.custom_type.unwrap_or(commit.commit_type);
         match commit_symbol_type {
             crate::ir::GitGraphCommitType::Highlight => {

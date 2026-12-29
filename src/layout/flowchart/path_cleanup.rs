@@ -2337,6 +2337,7 @@ mod tests {
             height,
             style: NodeStyle::default(),
             icon: None,
+            palette_slot: None,
         }
     }
 

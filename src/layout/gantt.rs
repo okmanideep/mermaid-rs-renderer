@@ -23,17 +23,17 @@ fn shift_color(color: &str, target_s: f32, target_l: f32, strength: f32) -> Stri
     adjust_color(color, 0.0, delta_s, delta_l)
 }
 
+/// A section band's colour: slot `idx` of the theme's `cScale` palette, so gantt sections
+/// follow the same automatic colour assignment as every other diagram (and wrap after
+/// twelve sections). Tasks in a section inherit its band colour.
 fn gantt_section_palette(theme: &Theme, sections: &[String]) -> HashMap<String, String> {
     let mut map = HashMap::new();
     if sections.is_empty() {
         return map;
     }
-    let base = theme.primary_border_color.as_str();
-    let step = 360.0 / sections.len().max(1) as f32;
+    let scale = theme.c_scale_palette();
     for (idx, name) in sections.iter().enumerate() {
-        let hue_shift = step * idx as f32;
-        let mut color = adjust_color(base, hue_shift, 0.0, 0.0);
-        color = shift_color(&color, 60.0, 55.0, 0.4);
+        let color = scale[idx % scale.len()].clone();
         map.insert(name.clone(), color);
     }
     map

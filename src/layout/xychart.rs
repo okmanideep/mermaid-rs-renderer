@@ -17,17 +17,16 @@ fn tick_decimals(step: f32) -> usize {
     decimals
 }
 
-fn xychart_palette() -> Vec<String> {
-    vec![
-        "#4e79a7".to_string(),
-        "#f28e2c".to_string(),
-        "#e15759".to_string(),
-        "#76b7b2".to_string(),
-        "#59a14f".to_string(),
-        "#edc949".to_string(),
-        "#af7aa1".to_string(),
-        "#ff9da7".to_string(),
-    ]
+/// The chart series palette: the theme's `plotColorArray` (mermaid-js's shared chart
+/// palette, `BASE_PLOT` when the theme sets none), which the `default` theme fills with a
+/// soft indigo followed by its item colours.
+fn xychart_palette(theme: &Theme) -> Vec<String> {
+    let palette = theme.plot_palette();
+    if palette.is_empty() {
+        vec![theme.primary_border_color.clone()]
+    } else {
+        palette
+    }
 }
 
 pub(super) fn compute_xychart_layout(
@@ -47,7 +46,7 @@ pub(super) fn compute_xychart_layout(
         .map(|t| (t.height + 12.0).max(30.0))
         .unwrap_or(0.0);
 
-    let colors = xychart_palette();
+    let colors = xychart_palette(theme);
     let series_colors: Vec<String> = (0..data.series.len())
         .map(|idx| colors[idx % colors.len()].clone())
         .collect();

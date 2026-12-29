@@ -500,6 +500,33 @@ pub(super) fn top_level_subgraph_indices(graph: &Graph) -> Vec<usize> {
     SubgraphTree::build(graph).top_level
 }
 
+/// The palette slot of each subgraph: its position in a pre-order walk of the nesting
+/// forest, in source order (mermaid-js `paletteOrder`). A nested subgraph is coloured
+/// right after its parent, so a theme's `borderColorArray`/`bkgColorArray` pours round
+/// the forest in the order the source declares it.
+pub(crate) fn subgraph_palette_order(graph: &Graph) -> Vec<usize> {
+    let tree = SubgraphTree::build(graph);
+    let n = graph.subgraphs.len();
+    let mut order = vec![usize::MAX; n];
+    let mut next = 0usize;
+    // Iterative pre-order walk: `children` lists the nested subgraphs in source order.
+    let mut stack: Vec<usize> = tree.top_level.iter().rev().copied().collect();
+    while let Some(idx) = stack.pop() {
+        if order[idx] != usize::MAX {
+            continue;
+        }
+        order[idx] = next;
+        next += 1;
+        for &child in tree.children[idx].iter().rev() {
+            stack.push(child);
+        }
+    }
+    order
+        .into_iter()
+        .map(|slot| if slot == usize::MAX { 0 } else { slot })
+        .collect()
+}
+
 pub(super) fn apply_subgraph_node_layout_passes(
     graph: &Graph,
     nodes: &mut BTreeMap<String, NodeLayout>,
@@ -1402,7 +1429,8 @@ pub(super) fn build_subgraph_layouts(
     let mut subgraphs = Vec::new();
     // Maps graph.subgraphs index -> local subgraphs index (None if skipped).
     let mut graph_to_local: Vec<Option<usize>> = Vec::with_capacity(graph.subgraphs.len());
-    for sub in &graph.subgraphs {
+    let palette_order = subgraph_palette_order(graph);
+    for (graph_idx, sub) in graph.subgraphs.iter().enumerate() {
         let mut min_x = f32::MAX;
         let mut min_y = f32::MAX;
         let mut max_x = f32::MIN;
@@ -1454,6 +1482,7 @@ pub(super) fn build_subgraph_layouts(
             height: (max_y - min_y) + padding_y + top_padding,
             style,
             icon: sub.icon.clone(),
+            palette_slot: palette_order.get(graph_idx).copied(),
         });
     }
 
@@ -1667,6 +1696,7 @@ mod tests {
             height: 60.0,
             style: crate::ir::NodeStyle::default(),
             icon: None,
+            palette_slot: None,
         };
 
         let lr_from = anchor_layout_for_edge(&anchor, &subgraph, Direction::LeftRight, true);
@@ -1696,6 +1726,7 @@ mod tests {
             height: 60.0,
             style: crate::ir::NodeStyle::default(),
             icon: None,
+            palette_slot: None,
         };
         let remote_left = make_node("remote", -80.0, 45.0, 20.0, 20.0);
         let remote_bottom = make_node("remote", 58.0, 140.0, 20.0, 20.0);

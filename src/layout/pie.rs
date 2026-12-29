@@ -9,10 +9,6 @@ use super::{
     DiagramData, Layout, PieData, PieLegendItem, PieSliceLayout, PieTitleLayout, TextBlock,
 };
 
-fn pie_palette(theme: &Theme) -> Vec<String> {
-    theme.pie_colors.to_vec()
-}
-
 /// Shared geometry for pie percent/category labels that are rendered outside
 /// the pie (small slices). The layout (which reserves horizontal space so
 /// outside labels never overlap the legend or clip at the edges) and the
@@ -74,7 +70,6 @@ pub(super) fn compute_pie_layout(graph: &Graph, theme: &Theme, config: &LayoutCo
         )
     });
 
-    let palette = pie_palette(theme);
     let total: f32 = graph
         .pie_slices
         .iter()
@@ -115,16 +110,21 @@ pub(super) fn compute_pie_layout(graph: &Graph, theme: &Theme, config: &LayoutCo
     }
     // Preserve source declaration order (and therefore palette order).
 
-    let mut color_map: HashMap<String, String> = HashMap::new();
+    // Each label keeps one palette slot across the slices and the legend, so a legend
+    // swatch always shows its slice's fill and outline.
+    let mut color_map: HashMap<String, (String, Option<String>)> = HashMap::new();
     let mut color_index: usize = 0;
-    let mut resolve_color = |label: &str| -> String {
-        if let Some(color) = color_map.get(label) {
-            return color.clone();
+    let mut resolve_color = |label: &str| -> (String, Option<String>) {
+        if let Some(entry) = color_map.get(label) {
+            return entry.clone();
         }
-        let color = palette[color_index % palette.len()].clone();
+        // Slot `color_index` of the theme's series palette: slice `n` is
+        // `seriesColorArray[n - 1]`, outlined in the slot's `pieStroke<n>` where the
+        // theme (the indigo family) sets one.
+        let paint = theme.pie_slice_paint(color_index);
         color_index += 1;
-        color_map.insert(label.to_string(), color.clone());
-        color
+        color_map.insert(label.to_string(), paint.clone());
+        paint
     };
 
     let mut angle = 0.0_f32;
@@ -137,19 +137,20 @@ pub(super) fn compute_pie_layout(graph: &Graph, theme: &Theme, config: &LayoutCo
             false,
             theme.font_family.as_str(),
         );
-        let color = resolve_color(&datum.label);
+        let (color, stroke) = resolve_color(&datum.label);
         slices.push(PieSliceLayout {
             label,
             value: datum.value,
             start_angle: angle,
             end_angle: angle + span,
             color,
+            stroke,
         });
         angle += span;
     }
 
     let mut legend_width: f32 = 0.0;
-    let mut legend_items: Vec<(TextBlock, String)> = Vec::new();
+    let mut legend_items: Vec<(TextBlock, String, Option<String>)> = Vec::new();
     for slice in &graph.pie_slices {
         let value_text = format_pie_value(sanitize_pie_value(slice.value));
         let label_text = if graph.pie_show_data {
@@ -165,8 +166,8 @@ pub(super) fn compute_pie_layout(graph: &Graph, theme: &Theme, config: &LayoutCo
             theme.font_family.as_str(),
         );
         legend_width = legend_width.max(label.width);
-        let color = resolve_color(&slice.label);
-        legend_items.push((label, color));
+        let (color, stroke) = resolve_color(&slice.label);
+        legend_items.push((label, color, stroke));
     }
 
     let legend_text_height = theme.pie_legend_text_size * 1.25;
@@ -227,13 +228,14 @@ pub(super) fn compute_pie_layout(graph: &Graph, theme: &Theme, config: &LayoutCo
     let legend_x = center_x
         + (radius + pie_cfg.margin * 0.6).max(right_outside_extent + pie_cfg.margin * 0.35);
 
-    for (idx, (label, color)) in legend_items.into_iter().enumerate() {
+    for (idx, (label, color, stroke)) in legend_items.into_iter().enumerate() {
         let vertical = idx as f32 * legend_item_height - legend_offset;
         legend.push(PieLegendItem {
             x: legend_x,
             y: center_y + vertical,
             label,
             color,
+            stroke,
             marker_size: pie_cfg.legend_rect_size,
             value: sanitize_pie_value(graph.pie_slices[idx].value),
         });

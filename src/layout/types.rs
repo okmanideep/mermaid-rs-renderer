@@ -60,6 +60,10 @@ pub struct SubgraphLayout {
     pub height: f32,
     pub style: crate::ir::NodeStyle,
     pub icon: Option<String>,
+    /// Palette slot of the subgraph: its position in a pre-order walk of the nesting
+    /// forest, in source order (mermaid-js `paletteOrder`). The renderer paints
+    /// budget `color-N`: `bkgColorArray[slot]` inside `borderColorArray[slot]`.
+    pub palette_slot: Option<usize>,
 }
 
 #[derive(Debug, Clone)]
@@ -148,6 +152,8 @@ pub struct PieSliceLayout {
     pub start_angle: f32,
     pub end_angle: f32,
     pub color: String,
+    /// Per-slot slice outline (`pieStroke<n>`); `None` keeps the background-coloured gap.
+    pub stroke: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -156,6 +162,8 @@ pub struct PieLegendItem {
     pub y: f32,
     pub label: TextBlock,
     pub color: String,
+    /// Per-slot swatch outline, matching the slice it stands for.
+    pub stroke: Option<String>,
     pub marker_size: f32,
     pub value: f32,
 }
