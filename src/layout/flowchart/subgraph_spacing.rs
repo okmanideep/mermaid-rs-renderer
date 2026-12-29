@@ -698,23 +698,21 @@ pub(in crate::layout) fn separate_sibling_subgraphs(
                     continue;
                 }
 
-                let shifted_min = if horizontal {
-                    min_y + shift
-                } else {
-                    min_x + shift
-                };
-                let shifted_max = if horizontal {
-                    max_y + shift
-                } else {
-                    max_x + shift
-                };
+                let cross_min = if horizontal { min_y } else { min_x };
+                let cross_max = if horizontal { max_y } else { max_x };
                 let placed_min = if horizontal { py1 } else { px1 };
                 let placed_max = if horizontal { py2 } else { px2 };
 
-                if overlaps(shifted_min, shifted_max, placed_min, placed_max) {
-                    let needed = placed_max + gap - shifted_min;
-                    if needed > shift {
-                        shift = needed;
+                if overlaps(cross_min + shift, cross_max + shift, placed_min, placed_max) {
+                    // `shift` is the running total for this box, so the target is the
+                    // absolute shift that puts the box's leading edge `gap` past the
+                    // already-placed one. Measuring the gap from the *shifted* start and
+                    // then assigning it as the total shift loses the shift already
+                    // banked from an earlier sibling, leaving the two boxes overlapping
+                    // (three or more siblings sharing a band).
+                    let required = placed_max + gap - cross_min;
+                    if required > shift {
+                        shift = required;
                     }
                 }
             }
@@ -1156,5 +1154,116 @@ pub(in crate::layout) fn align_disconnected_components(
             }
         }
         cursor += (max_main - min_main).max(1.0) + spacing;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::separate_sibling_subgraphs;
+    use crate::config::LayoutConfig;
+    use crate::ir::{DiagramKind, Direction, Graph, NodeShape, Subgraph};
+    use crate::layout::{NodeLayout, TextBlock};
+    use crate::theme::Theme;
+
+    fn make_node(id: &str, x: f32) -> NodeLayout {
+        NodeLayout {
+            id: id.to_string(),
+            x,
+            y: 0.0,
+            width: 82.4,
+            height: 45.0,
+            label: TextBlock {
+                lines: vec![id.to_string()],
+                width: 40.0,
+                height: 16.0,
+            },
+            shape: NodeShape::Rectangle,
+            style: crate::ir::NodeStyle::default(),
+            link: None,
+            anchor_subgraph: None,
+            hidden: false,
+            icon: None,
+        }
+    }
+
+    /// `count` unconnected top-level subgraphs, one node each, laid out `step` apart on
+    /// the cross axis — closer than their padded boxes need, the shape the layered
+    /// placement hands to the sibling-separation pass.
+    fn packed_sibling_flowchart(count: usize, step: f32) -> (Graph, BTreeMap<String, NodeLayout>) {
+        let mut graph = Graph::new();
+        graph.kind = DiagramKind::Flowchart;
+        graph.direction = Direction::TopDown;
+        let mut nodes = BTreeMap::new();
+        for idx in 0..count {
+            let id = format!("n{idx}");
+            graph.ensure_node(&id, Some(format!("Node {idx}")), Some(NodeShape::Rectangle));
+            graph.subgraphs.push(Subgraph {
+                id: Some(format!("s{idx}")),
+                label: format!("Section {idx}"),
+                nodes: vec![id.clone()],
+                direction: None,
+                icon: None,
+            });
+            nodes.insert(id.clone(), make_node(&id, idx as f32 * step));
+        }
+        (graph, nodes)
+    }
+
+    #[test]
+    fn separate_sibling_subgraphs_clears_every_packed_sibling() {
+        // Regression: the shift for a sibling was measured from its *already shifted*
+        // start but stored as the total shift, so a box that had to clear two earlier
+        // siblings lost the shift it had banked for the first one and stayed overlapping.
+        // Six or more packed siblings hit it; three is enough to reproduce.
+        for count in [3usize, 6, 13] {
+            let (graph, mut nodes) = packed_sibling_flowchart(count, 114.73);
+            let theme = Theme::modern();
+            let config = LayoutConfig::default();
+
+            separate_sibling_subgraphs(&graph, &mut nodes, &theme, &config);
+
+            let mut by_x: Vec<(&str, f32, f32)> = nodes
+                .values()
+                .map(|node| (node.id.as_str(), node.x, node.x + node.width))
+                .collect();
+            by_x.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap());
+            for pair in by_x.windows(2) {
+                let (left_id, _, left_max) = pair[0];
+                let (right_id, right_min, _) = pair[1];
+                assert!(
+                    left_max <= right_min,
+                    "{count} siblings: {left_id} ({left_max}) overlaps {right_id} ({right_min})"
+                );
+            }
+            // Source order survives the separation pass.
+            let order: Vec<&str> = by_x.iter().map(|(id, _, _)| *id).collect();
+            let expected: Vec<String> = (0..count).map(|idx| format!("n{idx}")).collect();
+            assert_eq!(
+                order,
+                expected.iter().map(String::as_str).collect::<Vec<_>>()
+            );
+        }
+    }
+
+    #[test]
+    fn separate_sibling_subgraphs_is_a_no_op_for_already_spaced_siblings() {
+        let (graph, mut nodes) = packed_sibling_flowchart(4, 400.0);
+        let before: Vec<(String, f32)> = nodes
+            .values()
+            .map(|node| (node.id.clone(), node.x))
+            .collect();
+        separate_sibling_subgraphs(
+            &graph,
+            &mut nodes,
+            &Theme::modern(),
+            &LayoutConfig::default(),
+        );
+        let after: Vec<(String, f32)> = nodes
+            .values()
+            .map(|node| (node.id.clone(), node.x))
+            .collect();
+        assert_eq!(before, after);
     }
 }
