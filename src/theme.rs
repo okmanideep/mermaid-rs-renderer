@@ -1803,7 +1803,7 @@ mod tests {
             .iter()
             .zip(theme.git_branch_label_palette())
         {
-            let ratio = contrast_ratio(&ink, &color).unwrap();
+            let ratio = contrast_ratio(&ink, color).unwrap();
             assert!(ratio >= AA_TEXT_CONTRAST, "{ink} on {color} is {ratio}");
         }
     }

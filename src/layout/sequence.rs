@@ -130,14 +130,13 @@ fn compute_sequence_lane_centers(
             let needed = block.width + 2.0 * SEQUENCE_LABEL_PAD_X + 24.0;
             let gap_slice = &mut pitches[left_idx..right_idx];
             let max_gap = gap_slice.iter().copied().fold(0.0_f32, f32::max);
-            if max_gap < needed {
-                if let Some((max_i, _)) = gap_slice
+            if max_gap < needed
+                && let Some((max_i, _)) = gap_slice
                     .iter()
                     .enumerate()
                     .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
-                {
-                    gap_slice[max_i] += needed - max_gap;
-                }
+            {
+                gap_slice[max_i] += needed - max_gap;
             }
         }
     }

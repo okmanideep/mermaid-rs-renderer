@@ -1971,14 +1971,14 @@ fn parse_treeview_diagram(input: &str) -> Result<ParseOutput> {
         }
 
         let mut icon = None;
-        if let Some(idx) = rest.find("icon(") {
-            if let Some(end_rel) = rest[idx + 5..].find(')') {
-                let end = idx + 5 + end_rel;
-                icon = Some(rest[idx + 5..end].trim().to_string());
-                rest = format!("{} {}", rest[..idx].trim(), rest[end + 1..].trim())
-                    .trim()
-                    .to_string();
-            }
+        if let Some(idx) = rest.find("icon(")
+            && let Some(end_rel) = rest[idx + 5..].find(')')
+        {
+            let end = idx + 5 + end_rel;
+            icon = Some(rest[idx + 5..end].trim().to_string());
+            rest = format!("{} {}", rest[..idx].trim(), rest[end + 1..].trim())
+                .trim()
+                .to_string();
         }
         let mut classes = Vec::new();
         if let Some(idx) = rest.find(":::") {
@@ -2144,13 +2144,13 @@ fn parse_venn_diagram(input: &str) -> Result<ParseOutput> {
 
 fn split_venn_label(head: &str) -> (String, Option<String>) {
     let trimmed = head.trim();
-    if let Some(open) = trimmed.find('[') {
-        if let Some(close_rel) = trimmed[open + 1..].find(']') {
-            let close = open + 1 + close_rel;
-            let before = trimmed[..open].trim().to_string();
-            let label = strip_quotes(trimmed[open + 1..close].trim());
-            return (before, Some(label));
-        }
+    if let Some(open) = trimmed.find('[')
+        && let Some(close_rel) = trimmed[open + 1..].find(']')
+    {
+        let close = open + 1 + close_rel;
+        let before = trimmed[..open].trim().to_string();
+        let label = strip_quotes(trimmed[open + 1..close].trim());
+        return (before, Some(label));
     }
     (trimmed.to_string(), None)
 }
@@ -3369,10 +3369,10 @@ fn parse_gitgraph_diagram(input: &str) -> Result<ParseOutput> {
 
 fn clean_gitgraph_branch_name(raw: &str) -> String {
     let trimmed = raw.trim();
-    if trimmed.starts_with('"') {
-        if let Some(end) = trimmed[1..].find('"') {
-            return trimmed[1..1 + end].to_string();
-        }
+    if trimmed.starts_with('"')
+        && let Some(end) = trimmed[1..].find('"')
+    {
+        return trimmed[1..1 + end].to_string();
     }
     let mut name_parts = Vec::new();
     for token in trimmed.split_whitespace() {
@@ -7011,10 +7011,8 @@ fn parse_node_token(
                         "shape" => {
                             shape = node_shape_from_new_syntax(&value.to_ascii_lowercase());
                         }
-                        "label" | "text" => {
-                            if !value.is_empty() {
-                                label = Some(value);
-                            }
+                        "label" | "text" if !value.is_empty() => {
+                            label = Some(value);
                         }
                         _ => {}
                     }

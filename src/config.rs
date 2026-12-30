@@ -3330,14 +3330,14 @@ pub fn merge_init_config(mut config: Config, init: serde_json::Value) -> Config 
         // entry wins, and the rest of the slot list stays as the theme derives it.
         for index in 0..crate::theme::PALETTE_SLOTS {
             if let Some(val) = theme_vars
-                .get(&format!("cScale{index}"))
+                .get(format!("cScale{index}"))
                 .and_then(|v| v.as_str())
             {
                 let derived = config.theme.c_scale_palette();
                 set_palette_slot(&mut config.theme.c_scale, &derived, index, val.to_string());
             }
             if let Some(val) = theme_vars
-                .get(&format!("cScaleInv{index}"))
+                .get(format!("cScaleInv{index}"))
                 .and_then(|v| v.as_str())
             {
                 let derived = config.theme.c_scale_inv_palette();
@@ -3349,7 +3349,7 @@ pub fn merge_init_config(mut config: Config, init: serde_json::Value) -> Config 
                 );
             }
             if let Some(val) = theme_vars
-                .get(&format!("cScaleLabel{index}"))
+                .get(format!("cScaleLabel{index}"))
                 .and_then(|v| v.as_str())
             {
                 let derived = config.theme.c_scale_label_palette();
