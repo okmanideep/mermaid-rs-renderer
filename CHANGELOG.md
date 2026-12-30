@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.0 (2026-12-30)
 
 ### Automatic colour assignment (mermaid-js palettes)
 - Adopted mermaid-js's palette slots: `Theme` now carries the 12-slot
@@ -30,6 +30,14 @@
 - `themeVariables` in a config file or `%%{init}%%` directive can override whole
   palettes (`borderColorArray`, `bkgColorArray`, `cScale`, …) or single slots
   (`cScale3`, `cScaleLabel3`), and continue to win over derived values.
+
+### Compound layout fixes
+- Packed sibling subgraphs stay apart: the sibling separation pass measured the
+  gap from a box's already-shifted start and then stored that delta as the
+  total shift, so with three or more siblings in one band the shift banked for
+  an earlier sibling was lost and the boxes still overlapped (six or more
+  unconnected top-level subgraphs visibly overlapped at render time). It now
+  computes the absolute shift each box needs and keeps the running maximum.
 
 ## v0.4.0 (2026-12-26)
 
