@@ -177,6 +177,31 @@ By default the output uses the diagram's natural dimensions (the root SVG
 `width`/`height` match the `viewBox`, so there is no letterbox padding).
 Pass `--width`/`--height` to force explicit output dimensions.
 
+## Validation
+
+Validate Mermaid source without emitting SVG/PNG. `--check` accepts raw Mermaid
+(files or stdin; Markdown fences are not extracted), runs parse + layout/render
+validation, and reports structured diagnostics with 1-based line/column
+positions. Exit status is `0` when valid and non-zero when errors are found.
+
+```bash
+# Human-readable diagnostics
+mmdr --check -i diagram.mmd
+
+# Machine-readable JSON: {"valid": ..., "diagnostics": [...]}
+mmdr --check --json -i diagram.mmd
+
+# Promote silently-dropped-construct warnings to errors
+mmdr --check --strict -i diagram.mmd
+```
+
+Warnings flag ignored `%%{...}%%` directives, unsupported `%%{init: ...}%%`
+options, overridden `init` directives, undefined `classDef` references
+(`:::missingClass` / `class A missingClass`), and unrecognized sequence
+statements. Diagnostics use the severity `error` or `warning` and codes such
+as `unexpected-token`, `invalid-directive`, `undefined-class`, and
+`ignored-init-option`.
+
 ## Diagram Types
 
 mmdr supports **23 Mermaid diagram types**:
@@ -468,6 +493,12 @@ let opts = RenderOptions::modern()
     .with_node_spacing(60.0)
     .with_rank_spacing(80.0);
 let svg = render_with_options("flowchart TD; X-->Y", opts).unwrap();
+
+// Validate without rendering (structured diagnostics + optional strict warnings)
+use mermaid_rs_renderer::{CheckOptions, check_mermaid};
+let report = check_mermaid("flowchart LR\n  A:::missing --> B", CheckOptions::strict());
+assert!(!report.is_valid());
+println!("{} warning(s)", report.warning_count());
 ```
 
 <details>

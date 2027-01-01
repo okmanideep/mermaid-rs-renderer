@@ -7,6 +7,7 @@ use crate::parser::parse_mermaid;
 #[cfg(feature = "png")]
 use crate::render::write_output_png;
 use crate::render::{measure_svg_dimensions, render_svg_with_dimensions, write_output_svg};
+use crate::validator::{CheckOptions, Diagnostic, check_mermaid_with_config};
 use anyhow::Result;
 use clap::{Parser, ValueEnum};
 use std::io::{self, Read};
@@ -87,7 +88,35 @@ pub struct Args {
     /// Use fast text metrics (approximate widths) for speed
     #[arg(long = "fastText")]
     pub fast_text_metrics: bool,
+
+    /// Validate Mermaid input and report diagnostics without emitting SVG/PNG.
+    /// Input is treated as raw Mermaid source (Markdown fences are not extracted).
+    #[arg(long = "check")]
+    pub check: bool,
+
+    /// Treat warnings as errors in --check mode
+    #[arg(long = "strict", requires = "check")]
+    pub strict: bool,
+
+    /// Print --check diagnostics as JSON
+    #[arg(long = "json", requires = "check")]
+    pub json: bool,
 }
+
+/// Error returned when `--check` finds validation errors (or strict warnings).
+///
+/// The CLI entry point prints diagnostics itself and exits non-zero without
+/// adding an extra `error: ...` line to stderr.
+#[derive(Debug)]
+pub struct CheckFailed;
+
+impl std::fmt::Display for CheckFailed {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "validation failed")
+    }
+}
+
+impl std::error::Error for CheckFailed {}
 
 #[derive(ValueEnum, Debug, Clone, Copy)]
 pub enum OutputFormat {
@@ -145,6 +174,10 @@ pub fn run() -> Result<()> {
     }
     if let Some(engine) = args.layout_engine {
         base_config.layout.flowchart.engine = engine.into();
+    }
+
+    if args.check {
+        return run_check(&args, &base_config);
     }
 
     let (input, is_markdown) = read_input(args.input.as_deref())?;
@@ -335,6 +368,59 @@ pub fn run() -> Result<()> {
     }
 
     Ok(())
+}
+
+fn run_check(args: &Args, base_config: &crate::config::Config) -> Result<()> {
+    let input = read_mermaid_input(args.input.as_deref())?;
+    let report = check_mermaid_with_config(
+        &input,
+        CheckOptions {
+            strict: args.strict,
+        },
+        base_config,
+    );
+
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        for diagnostic in &report.diagnostics {
+            println!("{}", format_diagnostic(diagnostic));
+        }
+    }
+
+    if report.valid {
+        Ok(())
+    } else {
+        Err(CheckFailed.into())
+    }
+}
+
+fn format_diagnostic(diagnostic: &Diagnostic) -> String {
+    let severity = diagnostic.severity.as_str();
+    match (diagnostic.line, diagnostic.column) {
+        (Some(line), Some(column)) => format!(
+            "{line}:{column}: {severity}[{}]: {}",
+            diagnostic.code, diagnostic.message
+        ),
+        (Some(line), None) => format!(
+            "{line}: {severity}[{}]: {}",
+            diagnostic.code, diagnostic.message
+        ),
+        (None, _) => format!("{severity}[{}]: {}", diagnostic.code, diagnostic.message),
+    }
+}
+
+/// Read raw Mermaid input (file or stdin). Unlike render mode this never
+/// extracts Markdown fenced blocks.
+fn read_mermaid_input(path: Option<&Path>) -> Result<String> {
+    if let Some(path) = path
+        && path != Path::new("-")
+    {
+        return Ok(std::fs::read_to_string(path)?);
+    }
+    let mut buf = String::new();
+    io::stdin().read_to_string(&mut buf)?;
+    Ok(buf)
 }
 
 fn read_input(path: Option<&Path>) -> Result<(String, bool)> {
@@ -633,5 +719,19 @@ sequenceDiagram
         });
         let merged = merge_init_config(config, init);
         assert_eq!(merged.layout.timeline.direction, "TD");
+    }
+
+    #[test]
+    fn parses_check_mode_flags() {
+        let args = Args::try_parse_from(["mmdr", "--check", "--strict", "--json"]).unwrap();
+        assert!(args.check);
+        assert!(args.strict);
+        assert!(args.json);
+    }
+
+    #[test]
+    fn check_only_flags_require_check() {
+        assert!(Args::try_parse_from(["mmdr", "--strict"]).is_err());
+        assert!(Args::try_parse_from(["mmdr", "--json"]).is_err());
     }
 }
