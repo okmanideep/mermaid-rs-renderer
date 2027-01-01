@@ -130,6 +130,9 @@ pub use scene::{
     BlendMode, Color, FillRule, GradientStop, Paint, PathCommand, Scene, SceneCommand, render_scene,
 };
 pub use theme::Theme;
+pub use validator::{
+    CheckOptions, Diagnostic, Severity, ValidationReport, check_mermaid, check_mermaid_with_config,
+};
 
 /// Options for the high-level `render` function.
 #[derive(Debug, Clone, Default)]

@@ -1175,7 +1175,7 @@ fn parse_state_container_header(line: &str) -> Option<(Option<String>, String, S
     Some((Some(id.clone()), id, tail))
 }
 
-fn parse_sequence_participant(
+pub(crate) fn parse_sequence_participant(
     line: &str,
 ) -> Option<(String, Option<String>, crate::ir::NodeShape)> {
     let lowered = line.to_ascii_lowercase();
@@ -1231,7 +1231,7 @@ fn is_color_token(token: &str) -> bool {
         || lower.starts_with("hsla(")
 }
 
-fn parse_sequence_box_line(line: &str) -> Option<(Option<String>, Option<String>)> {
+pub(crate) fn parse_sequence_box_line(line: &str) -> Option<(Option<String>, Option<String>)> {
     let trimmed = line.trim();
     let lower = trimmed.to_ascii_lowercase();
     if !lower.starts_with("box") {
@@ -1292,7 +1292,7 @@ fn ensure_sequence_node(
     }
 }
 
-fn parse_sequence_message(
+pub(crate) fn parse_sequence_message(
     line: &str,
 ) -> Option<(
     String,
@@ -1337,7 +1337,7 @@ fn parse_sequence_message(
     None
 }
 
-fn parse_sequence_note(
+pub(crate) fn parse_sequence_note(
     line: &str,
 ) -> Option<(crate::ir::SequenceNotePosition, Vec<String>, String)> {
     let trimmed = line.trim();
@@ -6176,7 +6176,7 @@ fn add_node_to_subgraphs(graph: &mut Graph, subgraph_stack: &[usize], node_id: &
     }
 }
 
-fn split_statements(line: &str) -> Vec<String> {
+pub(crate) fn split_statements(line: &str) -> Vec<String> {
     let mut parts = Vec::new();
     let mut current = String::new();
     let mut depth = 0i32;
@@ -6239,7 +6239,7 @@ fn split_statements(line: &str) -> Vec<String> {
     parts
 }
 
-fn strip_trailing_comment(line: &str) -> String {
+pub(crate) fn strip_trailing_comment(line: &str) -> String {
     let mut quote: Option<char> = None;
     let mut chars = line.chars().peekable();
     let mut out = String::new();
@@ -6345,6 +6345,52 @@ fn parse_node_only(line: &str) -> Option<NodeTokenParts> {
         None
     } else {
         Some((id, label, shape, classes))
+    }
+}
+
+/// Return the trailing text that a flowchart node-only statement would
+/// silently drop (for example the second token of an unrecognized statement).
+///
+/// Returns `None` for statements that are fully consumed by another flowchart
+/// construct or by node syntax.
+pub(crate) fn flowchart_leftover_text(line: &str) -> Option<String> {
+    let line = line.trim();
+    if line.is_empty() {
+        return None;
+    }
+    if HEADER_RE.captures(line).is_some()
+        || line == "end"
+        || SUBGRAPH_RE.captures(line).is_some()
+        || parse_direction_line(line).is_some()
+        || line.starts_with("classDef")
+        || line.starts_with("class ")
+        || line.starts_with("style ")
+        || line.starts_with("linkStyle")
+        || parse_click_line(line).is_some()
+        || line.starts_with("accTitle")
+        || line.starts_with("accDescr")
+        || line.starts_with("title ")
+        || has_missing_flowchart_edge_endpoint(line)
+        || split_edge_chain(line).is_some()
+        || parse_edge_line(line).is_some()
+        || looks_like_flowchart_edge_syntax(line)
+    {
+        return None;
+    }
+    if line.contains(":::")
+        || (line.contains("@{") && line.ends_with('}'))
+        || split_asymmetric_label(line).is_some()
+        || split_id_label(line).is_some()
+    {
+        return None;
+    }
+    parse_node_only(line)?;
+    let id = line.split_whitespace().next().unwrap_or("");
+    let rest = line[id.len()..].trim();
+    if rest.is_empty() {
+        None
+    } else {
+        Some(rest.to_string())
     }
 }
 
