@@ -74,10 +74,7 @@ pub(super) fn compute_treemap_layout(
     };
 
     if !roots.is_empty() {
-        let weights: Vec<f32> = roots
-            .iter()
-            .map(|id| build.weight(id))
-            .collect();
+        let weights: Vec<f32> = roots.iter().map(|id| build.weight(id)).collect();
         build.layout_level(&roots, &weights, root_rect, 0, &HashMap::new());
     }
 
@@ -126,7 +123,10 @@ pub(super) fn compute_treemap_layout(
                 rx: 3.0,
                 style: crate::ir::NodeStyle {
                     fill: entry.fill.clone().or_else(|| Some("#FFFFFF".to_string())),
-                    stroke: entry.stroke.clone().or_else(|| Some(theme.primary_border_color.clone())),
+                    stroke: entry
+                        .stroke
+                        .clone()
+                        .or_else(|| Some(theme.primary_border_color.clone())),
                     stroke_width: Some(1.0),
                     text_color: None,
                     ..Default::default()
@@ -290,8 +290,7 @@ fn fit_leaf_text(
         }
         if let Some(value) = value {
             let v_size = (size * 0.72).clamp(5.5, 10.0);
-            let value_block =
-                measure_treemap_text(value, v_size, avail_w, false, theme, config);
+            let value_block = measure_treemap_text(value, v_size, avail_w, false, theme, config);
             let gap = 2.0;
             if value_block.width <= avail_w + 0.6
                 && label_block.height + gap + value_block.height <= avail_h + 0.2
@@ -451,12 +450,8 @@ impl<'a> TreemapBuild<'a> {
                         (self.config.treemap.padding * 0.45).min(4.0)
                     };
                     let pad = pad.min(node_rect.w * 0.12).min(node_rect.h * 0.12);
-                    let header_h = self.layout_section_header(
-                        &label,
-                        value.as_deref(),
-                        node_rect,
-                        &style,
-                    );
+                    let header_h =
+                        self.layout_section_header(&label, value.as_deref(), node_rect, &style);
                     child_rect = TreemapRect::new(
                         node_rect.x + pad,
                         node_rect.y + header_h,
@@ -464,13 +459,7 @@ impl<'a> TreemapBuild<'a> {
                         (node_rect.h - header_h - pad).max(0.0),
                     );
                 } else {
-                    self.layout_leaf_text(
-                        id,
-                        node_rect,
-                        &label,
-                        value.as_deref(),
-                        &style,
-                    );
+                    self.layout_leaf_text(id, node_rect, &label, value.as_deref(), &style);
                 }
 
                 if let Some(child_ids) = self.children.get(id).cloned()
@@ -576,9 +565,8 @@ impl<'a> TreemapBuild<'a> {
         for size_i in (5..=12).rev() {
             let size = size_i as f32;
             let v_size = (size - 2.0).max(5.0);
-            let val_block = value.map(|v| {
-                measure_treemap_text(v, v_size, inner_w, false, self.theme, self.config)
-            });
+            let val_block = value
+                .map(|v| measure_treemap_text(v, v_size, inner_w, false, self.theme, self.config));
             let val_w = val_block.as_ref().map(|b| b.width + 8.0).unwrap_or(0.0);
             let val_fits = val_block
                 .as_ref()
@@ -695,15 +683,30 @@ impl<'a> TreemapBuild<'a> {
         if label.trim().is_empty() {
             return;
         }
-        let pad_x = self.config.treemap.label_padding_x.min(rect.w * 0.12).max(2.0);
-        let pad_y = self.config.treemap.label_padding_y.min(rect.h * 0.12).max(2.0);
+        let pad_x = self
+            .config
+            .treemap
+            .label_padding_x
+            .min(rect.w * 0.12)
+            .max(2.0);
+        let pad_y = self
+            .config
+            .treemap
+            .label_padding_y
+            .min(rect.h * 0.12)
+            .max(2.0);
         let avail_w = (rect.w - pad_x * 2.0).max(0.0);
         let avail_h = (rect.h - pad_y * 2.0).max(0.0);
         if let Some((label_block, size, value_block, v_size, gap)) =
             fit_leaf_text(label, value, avail_w, avail_h, self.theme, self.config)
         {
             let value_h = value_block.as_ref().map(|b| b.height).unwrap_or(0.0);
-            let total_h = label_block.height + if value_block.is_some() { gap + value_h } else { 0.0 };
+            let total_h = label_block.height
+                + if value_block.is_some() {
+                    gap + value_h
+                } else {
+                    0.0
+                };
             let top = rect.y + (rect.h - total_h) / 2.0;
             let cx = rect.x + rect.w / 2.0;
             let label_y = top + label_block.height / 2.0;
@@ -783,7 +786,6 @@ impl<'a> TreemapBuild<'a> {
     }
 }
 
-
 fn worst_aspect_ratio(side: f32, sum: f32, max: f32, min: f32) -> f32 {
     let side2 = side * side;
     let sum2 = sum * sum;
@@ -843,12 +845,7 @@ fn squarify_rec(
             ));
             y += h;
         }
-        let rem = TreemapRect::new(
-            rect.x + col_w,
-            rect.y,
-            (rect.w - col_w).max(0.0),
-            rect.h,
-        );
+        let rem = TreemapRect::new(rect.x + col_w, rect.y, (rect.w - col_w).max(0.0), rect.h);
         squarify_rec(&items[count..], &areas[count..], rem, out);
     } else {
         let row_h = (row_sum / rect.w.max(1e-6)).min(rect.h).max(1e-6);
@@ -866,12 +863,7 @@ fn squarify_rec(
             ));
             x += w;
         }
-        let rem = TreemapRect::new(
-            rect.x,
-            rect.y + row_h,
-            rect.w,
-            (rect.h - row_h).max(0.0),
-        );
+        let rem = TreemapRect::new(rect.x, rect.y + row_h, rect.w, (rect.h - row_h).max(0.0));
         squarify_rec(&items[count..], &areas[count..], rem, out);
     }
 }
@@ -886,11 +878,7 @@ fn squarify_tiles(
     if ids.is_empty() || rect.w <= 0.0 || rect.h <= 0.0 {
         return out;
     }
-    let items: Vec<(String, f32)> = ids
-        .iter()
-        .cloned()
-        .zip(weights.iter().copied())
-        .collect();
+    let items: Vec<(String, f32)> = ids.iter().cloned().zip(weights.iter().copied()).collect();
     let total: f32 = weights.iter().copied().sum();
     if total <= 0.0 || !total.is_finite() {
         return out;

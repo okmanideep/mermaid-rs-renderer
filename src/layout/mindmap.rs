@@ -1040,13 +1040,8 @@ pub(super) fn compute_mindmap_layout(
         } else {
             100_000.0
         };
-        let mut label = measure_mindmap_label(
-            &label_text,
-            theme,
-            config,
-            max_w,
-            theme.font_size.max(16.0),
-        );
+        let mut label =
+            measure_mindmap_label(&label_text, theme, config, max_w, theme.font_size.max(16.0));
         label.width *= config.mindmap.text_width_scale;
         if config.mindmap.use_max_width {
             label.width = label.width.min(config.mindmap.max_node_width);

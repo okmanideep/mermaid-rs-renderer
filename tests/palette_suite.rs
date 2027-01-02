@@ -25,11 +25,9 @@ fn slotted_rects(svg: &str) -> Vec<(String, String, String, f32)> {
             let end = rest.find('"')?;
             Some(rest[..end].to_string())
         };
-        if let (Some(id), Some(fill), Some(stroke)) = (
-            attr("data-color-id"),
-            attr("fill"),
-            attr("stroke"),
-        ) {
+        if let (Some(id), Some(fill), Some(stroke)) =
+            (attr("data-color-id"), attr("fill"), attr("stroke"))
+        {
             let width: f32 = attr("width").and_then(|v| v.parse().ok()).unwrap_or(0.0);
             let height: f32 = attr("height").and_then(|v| v.parse().ok()).unwrap_or(0.0);
             out.push((id, fill, stroke, width * height));
@@ -97,7 +95,10 @@ fn flowchart_subgraphs_take_palette_slots_in_source_order() {
     assert_eq!(by_id[2].2, "#fb923c");
 
     // The subgraph title uses contrast ink on the palette fill, not the muted slate.
-    assert!(svg.contains("fill=\"#1E293B\""), "contrast ink on the title");
+    assert!(
+        svg.contains("fill=\"#1E293B\""),
+        "contrast ink on the title"
+    );
     for (_, fill, _, _) in &slots {
         let ink = "#1E293B";
         assert!(
@@ -159,7 +160,10 @@ fn authored_subgraph_style_wins_over_the_palette() {
     // The authored style is spread last: its fill and stroke win.
     assert!(svg.contains("fill=\"#123456\""), "authored fill: {svg}");
     assert!(svg.contains("stroke=\"#654321\""), "authored stroke");
-    assert!(!svg.contains("fill=\"#fdf4ff\""), "slot 0's fill is overridden");
+    assert!(
+        !svg.contains("fill=\"#fdf4ff\""),
+        "slot 0's fill is overridden"
+    );
     // The authored subgraph still consumed slot 0, so the next one is slot 1.
     assert!(
         svg.contains("fill=\"#f0fdfa\" stroke=\"#2dd4bf\""),
@@ -224,7 +228,10 @@ fn init_directive_palettes_override_the_derived_ones() {
     .expect("theme parses");
     assert_eq!(theme.scale_slot(0).fill, "#abcdef");
     // The peer is derived from the authored entry.
-    assert_eq!(theme.scale_slot(0).peer, shift_hsl("#abcdef", 0.0, -10.0).unwrap());
+    assert_eq!(
+        theme.scale_slot(0).peer,
+        shift_hsl("#abcdef", 0.0, -10.0).unwrap()
+    );
 }
 
 #[test]
@@ -288,7 +295,10 @@ fn treemap_tiles_take_scale_slots_with_contrast_ink() {
     // A leaf fills a tint of its section's slot mixed into the page, and its ink is the
     // contrast ink for that drawn fill.
     let leaf = tint_of("#FFFFFF", &theme.scale_slot(1).fill, 0.35).unwrap();
-    assert!(svg.contains(&format!("fill=\"{leaf}\"")), "leaf fill {leaf}");
+    assert!(
+        svg.contains(&format!("fill=\"{leaf}\"")),
+        "leaf fill {leaf}"
+    );
     let ink = theme.ink_for(&leaf);
     assert_eq!(ink, "#1E293B");
     assert!(svg.contains(&format!("fill=\"{ink}\"")), "leaf ink {ink}");
@@ -397,14 +407,16 @@ fn xychart_series_take_the_plot_palette() {
     let plot = theme.plot_palette();
     assert_eq!(plot[0], "#c9cbf5");
     assert!(svg.contains(&format!("fill=\"{}\"", plot[0])), "bar fill");
-    assert!(svg.contains(&format!("stroke=\"{}\"", plot[1])), "line stroke");
+    assert!(
+        svg.contains(&format!("stroke=\"{}\"", plot[1])),
+        "line stroke"
+    );
 }
 
 #[test]
 fn theme_serde_keeps_partial_palette_overrides() {
-    let theme: Theme =
-        serde_json::from_str(r##"{"border_color_array":["#ff0000","#00ff00"]}"##)
-            .expect("partial theme parses");
+    let theme: Theme = serde_json::from_str(r##"{"border_color_array":["#ff0000","#00ff00"]}"##)
+        .expect("partial theme parses");
     assert_eq!(theme.border_color_array.len(), 2);
     // The other palettes keep their defaults.
     assert_eq!(theme.bkg_color_array.len(), 12);

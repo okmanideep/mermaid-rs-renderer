@@ -622,6 +622,11 @@ has no dependency on `resvg` unless the separate `png` feature is enabled.
   other blend modes and complex clip unions return errors rather than trigger
   raster fallback. No implicit opaque background is added beyond the existing
   SVG emitter's theme background.
+- The default theme's node drop shadow is an SVG `<filter>` primitive the vector
+  display list cannot express, so `render_scene` renders with
+  `theme.node_shadow = false` (flat nodes) instead of failing every
+  default-themed flowchart. Render the SVG with `node_shadow = false` too when
+  SVG and scene output must match exactly.
 
 `render_scene(input, RenderOptions)` returns `anyhow::Result<Scene>` and preserves
 strict `ParseError` diagnostics through `anyhow` downcasting. The scene types are

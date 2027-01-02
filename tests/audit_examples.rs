@@ -48,15 +48,24 @@ fn audit_examples_parse_to_expected_kind_and_render_deterministically() {
         let mmd_path = root.join("audit/examples").join(format!("{name}.mmd"));
         let input = fs::read_to_string(&mmd_path)
             .unwrap_or_else(|e| panic!("failed to read {}: {e}", mmd_path.display()));
-        let parsed = parse_mermaid(&input)
-            .unwrap_or_else(|e| panic!("failed to parse {name}: {e}"));
+        let parsed =
+            parse_mermaid(&input).unwrap_or_else(|e| panic!("failed to parse {name}: {e}"));
         let expected_kind = spec["kind"].as_str().unwrap();
         let actual_kind = format!("{:?}", parsed.graph.kind);
-        assert_eq!(actual_kind, expected_kind, "diagram kind mismatch for {name}");
+        assert_eq!(
+            actual_kind, expected_kind,
+            "diagram kind mismatch for {name}"
+        );
 
         let layout = compute_layout(&parsed.graph, &theme, &config);
-        assert!(layout.width.is_finite() && layout.width > 0.0, "{name} width");
-        assert!(layout.height.is_finite() && layout.height > 0.0, "{name} height");
+        assert!(
+            layout.width.is_finite() && layout.width > 0.0,
+            "{name} width"
+        );
+        assert!(
+            layout.height.is_finite() && layout.height > 0.0,
+            "{name} height"
+        );
         assert!(
             layout.width / layout.height < 40.0,
             "{name} has extreme aspect {}x{}",
@@ -75,7 +84,10 @@ fn audit_examples_parse_to_expected_kind_and_render_deterministically() {
 #[test]
 fn new_and_previously_unsupported_diagram_headers_are_recognized() {
     for (input, kind) in [
-        ("treeView-beta\n  root/\n    child.ts", DiagramKind::TreeView),
+        (
+            "treeView-beta\n  root/\n    child.ts",
+            DiagramKind::TreeView,
+        ),
         ("treeView\n  root/\n    child.ts", DiagramKind::TreeView),
         ("venn-beta\n  set A[\"A\"]: 2", DiagramKind::Venn),
         ("venn\n  set A[\"A\"]: 2", DiagramKind::Venn),
@@ -83,8 +95,15 @@ fn new_and_previously_unsupported_diagram_headers_are_recognized() {
         let parsed = parse_mermaid(input).unwrap_or_else(|e| panic!("{input:?}: {e}"));
         assert_eq!(parsed.graph.kind, kind);
     }
-    for input in ["unknown-beta\nA --> B", "treeviewish\nA --> B", "venn-like\nA --> B"] {
-        assert!(parse_mermaid(input).is_err(), "unexpectedly accepted: {input:?}");
+    for input in [
+        "unknown-beta\nA --> B",
+        "treeviewish\nA --> B",
+        "venn-like\nA --> B",
+    ] {
+        assert!(
+            parse_mermaid(input).is_err(),
+            "unexpectedly accepted: {input:?}"
+        );
     }
 }
 
@@ -94,7 +113,12 @@ fn advanced_parser_syntax_examples_keep_expected_content() {
     let cases: &[(&str, &[&str])] = &[
         (
             "flowchart/05_advanced_syntax.mmd",
-            &["Advanced flowchart syntax", "One line and a second line", "Deploy", "Release gate"],
+            &[
+                "Advanced flowchart syntax",
+                "One line and a second line",
+                "Deploy",
+                "Release gate",
+            ],
         ),
         (
             "mindmap/04_icons_and_decorators.mmd",
@@ -106,7 +130,10 @@ fn advanced_parser_syntax_examples_keep_expected_content() {
         ),
         (
             "quadrant/02_dense_labels.mmd",
-            &["Idea: unified customer profile", "Idea: loyalty point transfer"],
+            &[
+                "Idea: unified customer profile",
+                "Idea: loyalty point transfer",
+            ],
         ),
         (
             "xychart/04_horizontal_labels_autorange.mmd",
@@ -150,7 +177,11 @@ fn sequence_regression_fixtures_satisfy_layout_invariants() {
         if let Err(errors) = validate_layout_invariants(&layout) {
             panic!(
                 "{rel}: {}",
-                errors.iter().map(ToString::to_string).collect::<Vec<_>>().join("; ")
+                errors
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("; ")
             );
         }
     }

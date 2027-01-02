@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Vector scene API
+- `render_scene` now renders with `theme.node_shadow = false` instead of
+  failing with `vector scene does not support masks or filters`. The default
+  theme paints its node drop shadow with an SVG `<filter>` primitive that the
+  scene display list has no blur primitive for, so every default-themed
+  flowchart failed to convert. Other filters and masks still return errors.
+  The `scene` doctest, `scene` unit tests and `tests/scene_suite.rs` pass again
+  under `--all-features`.
+
 ## v0.5.0 (2026-12-30)
 
 ### Automatic colour assignment (mermaid-js palettes)

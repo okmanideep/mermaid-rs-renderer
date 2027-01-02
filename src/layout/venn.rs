@@ -49,8 +49,10 @@ fn place_label(
     'outer: for ring in 0..24 {
         for (ox, oy) in offsets {
             let scale = if ring == 0 { 0.0 } else { ring as f32 * 0.5 };
-            let cx = (req.preferred.0 + ox * (1.0 + scale)).clamp(w / 2.0 + 8.0, max_w - w / 2.0 - 8.0);
-            let cy = (req.preferred.1 + oy * (1.0 + scale)).clamp(h / 2.0 + 8.0, max_h - h / 2.0 - 8.0);
+            let cx =
+                (req.preferred.0 + ox * (1.0 + scale)).clamp(w / 2.0 + 8.0, max_w - w / 2.0 - 8.0);
+            let cy =
+                (req.preferred.1 + oy * (1.0 + scale)).clamp(h / 2.0 + 8.0, max_h - h / 2.0 - 8.0);
             let rect = (cx - w / 2.0 - 2.0, cy - h / 2.0 - 1.0, w + 4.0, h + 2.0);
             if !occupied.iter().any(|r| rect_overlap(*r, rect)) {
                 chosen = (cx, cy);
@@ -74,10 +76,9 @@ pub(super) fn compute_venn_layout(graph: &Graph, theme: &Theme, config: &LayoutC
     let n = data.sets.len().max(1);
 
     let width = 760.0_f32;
-    let title = graph
-        .title
-        .as_ref()
-        .map(|t| measure_label_with_font_size(t, font * 1.35, config, false, theme.font_family.as_str()));
+    let title = graph.title.as_ref().map(|t| {
+        measure_label_with_font_size(t, font * 1.35, config, false, theme.font_family.as_str())
+    });
     let title_band = title.as_ref().map(|t| t.height + 26.0).unwrap_or(20.0);
     let max_size = data
         .sets
@@ -112,8 +113,8 @@ pub(super) fn compute_venn_layout(graph: &Graph, theme: &Theme, config: &LayoutC
                 (angle.cos() * d, angle.sin() * d)
             }
             _ => {
-                let angle = -std::f32::consts::FRAC_PI_2
-                    + idx as f32 * std::f32::consts::TAU / n as f32;
+                let angle =
+                    -std::f32::consts::FRAC_PI_2 + idx as f32 * std::f32::consts::TAU / n as f32;
                 let d = base_r * 0.72;
                 (angle.cos() * d, angle.sin() * d)
             }
@@ -164,8 +165,7 @@ pub(super) fn compute_venn_layout(graph: &Graph, theme: &Theme, config: &LayoutC
         let angle = if n == 1 {
             -std::f32::consts::FRAC_PI_2
         } else {
-            ((circle.y - center_y).atan2(circle.x - center_x))
-                .max(-std::f32::consts::PI)
+            ((circle.y - center_y).atan2(circle.x - center_x)).max(-std::f32::consts::PI)
         };
         let lx = circle.x + angle.cos() * (circle.radius * 0.72);
         let ly = circle.y + angle.sin() * (circle.radius * 0.72);
@@ -187,8 +187,16 @@ pub(super) fn compute_venn_layout(graph: &Graph, theme: &Theme, config: &LayoutC
                 count += 1.0;
             }
         }
-        let pref = if count > 0.0 { (sx / count, sy / count) } else { (center_x, center_y) };
-        let style = graph.node_styles.get(&union.id).cloned().unwrap_or_default();
+        let pref = if count > 0.0 {
+            (sx / count, sy / count)
+        } else {
+            (center_x, center_y)
+        };
+        let style = graph
+            .node_styles
+            .get(&union.id)
+            .cloned()
+            .unwrap_or_default();
         let color = style
             .text_color
             .clone()
@@ -218,7 +226,11 @@ pub(super) fn compute_venn_layout(graph: &Graph, theme: &Theme, config: &LayoutC
                 count += 1.0;
             }
         }
-        let pref = if count > 0.0 { (sx / count, sy / count + 18.0) } else { (center_x, center_y) };
+        let pref = if count > 0.0 {
+            (sx / count, sy / count + 18.0)
+        } else {
+            (center_x, center_y)
+        };
         let style = text
             .id
             .as_ref()
