@@ -443,7 +443,13 @@ pub fn render_svg_with_dimensions(
     }
 
     if let DiagramData::Quadrant(ref quadrant) = layout.diagram {
-        svg.push_str(&render_quadrant(quadrant, theme, config, layout.width, layout.height));
+        svg.push_str(&render_quadrant(
+            quadrant,
+            theme,
+            config,
+            layout.width,
+            layout.height,
+        ));
         svg.push_str("</svg>");
         return svg;
     }
@@ -3676,9 +3682,10 @@ fn render_treemap(
 ) -> String {
     let mut svg = String::new();
     for b in &data.boxes {
-        let link = b.link.as_ref().and_then(|link| {
-            link_attrs(link).map(|attrs| (attrs, link.title.clone()))
-        });
+        let link = b
+            .link
+            .as_ref()
+            .and_then(|link| link_attrs(link).map(|attrs| (attrs, link.title.clone())));
         if let Some((ref attrs, ref title)) = link {
             svg.push_str(&format!("<a {attrs}>"));
             if let Some(title) = title.as_deref() {
@@ -3886,7 +3893,12 @@ fn render_quadrant(
     // Data points with collision-free label placement inside the canvas.
     let mut occupied: Vec<(f32, f32, f32, f32)> = Vec::new();
     let mut reserve = |cx: f32, cy: f32, w: f32, h: f32| {
-        occupied.push((cx - w / 2.0 - 2.0, cy - h / 2.0 - 1.0, cx + w / 2.0 + 2.0, cy + h / 2.0 + 1.0));
+        occupied.push((
+            cx - w / 2.0 - 2.0,
+            cy - h / 2.0 - 1.0,
+            cx + w / 2.0 + 2.0,
+            cy + h / 2.0 + 1.0,
+        ));
     };
     if let Some(title) = &layout.title {
         reserve(grid_x + half_w, layout.title_y, title.width, title.height);
@@ -3907,13 +3919,28 @@ fn render_quadrant(
         reserve(grid_x + half_w / 2.0, grid_y + h + 20.0, l.width, l.height);
     }
     if let Some(l) = &layout.x_axis_right {
-        reserve(grid_x + half_w + half_w / 2.0, grid_y + h + 20.0, l.width, l.height);
+        reserve(
+            grid_x + half_w + half_w / 2.0,
+            grid_y + h + 20.0,
+            l.width,
+            l.height,
+        );
     }
     if let Some(l) = &layout.y_axis_bottom {
-        reserve(grid_x - theme.font_size * 2.2 - l.width / 2.0, grid_y + half_h + half_h / 2.0, l.width, l.height);
+        reserve(
+            grid_x - theme.font_size * 2.2 - l.width / 2.0,
+            grid_y + half_h + half_h / 2.0,
+            l.width,
+            l.height,
+        );
     }
     if let Some(l) = &layout.y_axis_top {
-        reserve(grid_x - theme.font_size * 2.2 - l.width / 2.0, grid_y + half_h / 2.0, l.width, l.height);
+        reserve(
+            grid_x - theme.font_size * 2.2 - l.width / 2.0,
+            grid_y + half_h / 2.0,
+            l.width,
+            l.height,
+        );
     }
     let overlaps = |a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)| -> bool {
         a.0 < b.2 && a.2 > b.0 && a.1 < b.3 && a.3 > b.1
@@ -3949,9 +3976,20 @@ fn render_quadrant(
                 v
             };
             for (cx, cy) in offsets {
-                let cx = cx.clamp(w / 2.0 + 4.0, (canvas_width - w / 2.0 - 4.0).max(w / 2.0 + 4.0));
-                let cy = cy.clamp(h / 2.0 + 4.0, (canvas_height - h / 2.0 - 4.0).max(h / 2.0 + 4.0));
-                let rect = (cx - w / 2.0 - 2.0, cy - h / 2.0 - 1.0, cx + w / 2.0 + 2.0, cy + h / 2.0 + 1.0);
+                let cx = cx.clamp(
+                    w / 2.0 + 4.0,
+                    (canvas_width - w / 2.0 - 4.0).max(w / 2.0 + 4.0),
+                );
+                let cy = cy.clamp(
+                    h / 2.0 + 4.0,
+                    (canvas_height - h / 2.0 - 4.0).max(h / 2.0 + 4.0),
+                );
+                let rect = (
+                    cx - w / 2.0 - 2.0,
+                    cy - h / 2.0 - 1.0,
+                    cx + w / 2.0 + 2.0,
+                    cy + h / 2.0 + 1.0,
+                );
                 if !occupied.iter().any(|r| overlaps(*r, rect)) {
                     chosen = (cx, cy);
                     occupied.push(rect);
@@ -3969,7 +4007,12 @@ fn render_quadrant(
             while gy <= canvas_height - h / 2.0 - 4.0 && !placed {
                 let mut gx = w / 2.0 + 4.0;
                 while gx <= canvas_width - w / 2.0 - 4.0 {
-                    let rect = (gx - w / 2.0 - 2.0, gy - h / 2.0 - 1.0, gx + w / 2.0 + 2.0, gy + h / 2.0 + 1.0);
+                    let rect = (
+                        gx - w / 2.0 - 2.0,
+                        gy - h / 2.0 - 1.0,
+                        gx + w / 2.0 + 2.0,
+                        gy + h / 2.0 + 1.0,
+                    );
                     if !occupied.iter().any(|r| overlaps(*r, rect)) {
                         chosen = (gx, gy);
                         occupied.push(rect);
@@ -3982,7 +4025,12 @@ fn render_quadrant(
             }
         }
         if !placed {
-            occupied.push((chosen.0 - w / 2.0 - 2.0, chosen.1 - h / 2.0 - 1.0, chosen.0 + w / 2.0 + 2.0, chosen.1 + h / 2.0 + 1.0));
+            occupied.push((
+                chosen.0 - w / 2.0 - 2.0,
+                chosen.1 - h / 2.0 - 1.0,
+                chosen.0 + w / 2.0 + 2.0,
+                chosen.1 + h / 2.0 + 1.0,
+            ));
         }
         svg.push_str(&text_block_svg(
             chosen.0,
@@ -4267,7 +4315,11 @@ fn render_xychart(
             crate::ir::XYSeriesKind::Bar => {
                 svg.push_str(&format!(
                     "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\"/>",
-                    sx, sy, swatch, swatch, escape_xml(&item.color)
+                    sx,
+                    sy,
+                    swatch,
+                    swatch,
+                    escape_xml(&item.color)
                 ));
             }
             crate::ir::XYSeriesKind::Line => {
@@ -4861,11 +4913,7 @@ fn render_treeview(
     svg
 }
 
-fn render_venn(
-    layout: &crate::layout::VennLayout,
-    theme: &Theme,
-    config: &LayoutConfig,
-) -> String {
+fn render_venn(layout: &crate::layout::VennLayout, theme: &Theme, config: &LayoutConfig) -> String {
     let mut svg = String::new();
     if let Some(title) = &layout.title {
         svg.push_str(&text_block_svg_with_font_size(
@@ -4947,7 +4995,8 @@ fn render_gitgraph(gitgraph: &GitGraphLayout, theme: &Theme, config: &LayoutConf
 
             let color_idx = branch.index % git_colors.len();
             let label_color = git_colors[color_idx].as_str();
-            let text_color = git_branch_label_colors[color_idx % git_branch_label_colors.len()].as_str();
+            let text_color =
+                git_branch_label_colors[color_idx % git_branch_label_colors.len()].as_str();
             let label = &branch.label;
 
             svg.push_str(&format!(

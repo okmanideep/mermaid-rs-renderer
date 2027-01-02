@@ -19,10 +19,7 @@ pub(super) fn compute_treeview_layout(
     let title = graph.title.as_ref().map(|t| {
         measure_label_with_font_size(t, font * 1.1, config, false, theme.font_family.as_str())
     });
-    let title_band = title
-        .as_ref()
-        .map(|t| t.height + 18.0)
-        .unwrap_or(0.0);
+    let title_band = title.as_ref().map(|t| t.height + 18.0).unwrap_or(0.0);
 
     let mut rows = Vec::new();
     let mut y = pad + title_band;
@@ -71,7 +68,11 @@ pub(super) fn compute_treeview_layout(
             description: desc,
             icon: node.icon.clone(),
             is_dir: node.is_dir,
-            highlight: node.highlight || node.classes.iter().any(|c| c.eq_ignore_ascii_case("highlight")),
+            highlight: node.highlight
+                || node
+                    .classes
+                    .iter()
+                    .any(|c| c.eq_ignore_ascii_case("highlight")),
         });
         y += row_h;
     }

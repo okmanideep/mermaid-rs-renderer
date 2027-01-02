@@ -170,6 +170,12 @@ static FONTS: LazyLock<Arc<usvg::fontdb::Database>> = LazyLock::new(|| {
 /// radial gradients, patterns, masks, filters and complex clip unions are not
 /// supported. None are required by the standard diagram fixtures.
 ///
+/// The default theme's node drop shadow is an SVG `<filter>` primitive that a
+/// vector display list cannot express, so [`render_scene`] renders with
+/// `theme.node_shadow = false` (flat nodes) instead of failing every
+/// default-themed flowchart. Pass a theme with `node_shadow: false` to
+/// [`crate::render_with_options`] when the SVG and scene outputs must match.
+///
 /// ```
 /// use mermaid_rs_renderer::{render_scene, RenderOptions};
 /// let scene = render_scene("flowchart TD; A[Start] --> B[Done]", RenderOptions::default())?;
@@ -177,7 +183,11 @@ static FONTS: LazyLock<Arc<usvg::fontdb::Database>> = LazyLock::new(|| {
 /// assert!(!scene.commands.is_empty());
 /// # Ok::<(), anyhow::Error>(())
 /// ```
-pub fn render_scene(input: &str, options: RenderOptions) -> Result<Scene> {
+pub fn render_scene(input: &str, mut options: RenderOptions) -> Result<Scene> {
+    // The default theme paints its node shadow with an SVG filter, which the
+    // scene display list has no blur primitive for. Flatten the shadow for
+    // the SVG pass; `normalize_svg` still rejects any remaining filter/mask.
+    options.theme.node_shadow = false;
     let svg = crate::render_with_options(input, options)?;
     normalize_svg(&svg)
 }

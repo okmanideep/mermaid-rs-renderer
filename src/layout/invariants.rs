@@ -789,11 +789,7 @@ pub fn validate_layout_invariants(layout: &Layout) -> Result<(), Vec<LayoutInvar
             for (idx, text) in treemap.texts.iter().enumerate() {
                 let path = format!("treemap.texts[{idx}]");
                 check_point(&mut errors, &path, (text.x, text.y));
-                check_finite(
-                    &mut errors,
-                    &format!("{path}.font_size"),
-                    text.font_size,
-                );
+                check_finite(&mut errors, &format!("{path}.font_size"), text.font_size);
                 check_text_block(&mut errors, &format!("{path}.label"), &text.label);
             }
         }

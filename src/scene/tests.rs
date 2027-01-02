@@ -160,6 +160,34 @@ fn unsupported_images_fail_instead_of_disappearing_or_rasterizing() {
     assert!(normalize_svg(r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><image href="file:///does-not-exist.png" width="20" height="20"/></svg>"#).unwrap_err().to_string().contains("images"));
 }
 
+#[test]
+fn unsupported_filters_fail_instead_of_being_dropped() {
+    let err = normalize_svg(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><defs><filter id="blur"><feGaussianBlur stdDeviation="2"/></filter></defs><rect width="10" height="10" filter="url(#blur)"/></svg>"#,
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("masks or filters"));
+}
+
+#[test]
+fn default_theme_scene_flattens_the_node_shadow_filter() {
+    let input = "flowchart TD\n  A[Alpha] --> B[Beta]\n";
+    let scene = crate::render_scene(input, RenderOptions::default()).unwrap();
+    let flat_svg = crate::render_with_options(
+        input,
+        RenderOptions {
+            theme: crate::Theme {
+                node_shadow: false,
+                ..crate::Theme::default()
+            },
+            ..RenderOptions::default()
+        },
+    )
+    .unwrap();
+    assert!(!flat_svg.contains("mmdr-node-shadow"));
+    assert_eq!(scene, normalize_svg(&flat_svg).unwrap());
+}
+
 // This test-only consumer serializes the renderer-neutral commands back to SVG
 // and compares the result with the original emitter using the existing PNG
 // backend. Production scene construction never invokes a rasterizer.
@@ -272,8 +300,18 @@ fn vector_scene_replays_like_original_svg_for_all_diagrams() {
             env!("CARGO_MANIFEST_DIR")
         ))
         .unwrap();
-        let original = crate::render(&input).unwrap();
-        let scene = normalize_svg(&original).unwrap();
+        // The scene display list has no blur primitive, so `render_scene`
+        // flattens the default theme's node-shadow filter. Compare against the
+        // matching shadow-free SVG.
+        let options = RenderOptions {
+            theme: crate::Theme {
+                node_shadow: false,
+                ..crate::Theme::default()
+            },
+            ..RenderOptions::default()
+        };
+        let original = crate::render_with_options(&input, options).unwrap();
+        let scene = crate::render_scene(&input, RenderOptions::default()).unwrap();
         let a = raster(&original);
         let b = raster(&replay(&scene));
         assert_eq!(a.len(), b.len());

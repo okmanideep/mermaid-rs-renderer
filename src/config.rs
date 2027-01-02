@@ -7,7 +7,6 @@ use std::path::Path;
 // with the slot's ink. An explicit `mindmap.sectionColors` / `sectionLabelColors` /
 // `sectionLineColors` in the config still replaces it whole.
 
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RequirementConfig {
     pub fill: String,
@@ -3299,7 +3298,12 @@ pub fn merge_init_config(mut config: Config, init: serde_json::Value) -> Config 
         {
             if let Some(val) = theme_vars.get(key).and_then(|v| v.as_str()) {
                 let derived = config.theme.pie_palette();
-                set_palette_slot(&mut config.theme.pie_colors, &derived, index, val.to_string());
+                set_palette_slot(
+                    &mut config.theme.pie_colors,
+                    &derived,
+                    index,
+                    val.to_string(),
+                );
             }
         }
         for (key, into) in [

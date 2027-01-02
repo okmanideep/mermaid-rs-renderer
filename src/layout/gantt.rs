@@ -344,10 +344,7 @@ pub(super) fn compute_gantt_layout(graph: &Graph, theme: &Theme, config: &Layout
             bar_x + bar_width
         };
         let task_y = if compact {
-            if let Some(lane) = lanes
-                .iter_mut()
-                .find(|(_, end)| bar_x >= *end + label_gap)
-            {
+            if let Some(lane) = lanes.iter_mut().find(|(_, end)| bar_x >= *end + label_gap) {
                 let ly = lane.0;
                 lane.1 = lane.1.max(occupied_right);
                 ly

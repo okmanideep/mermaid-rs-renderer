@@ -74,8 +74,14 @@ pub(super) fn compute_xychart_layout(
         .iter()
         .map(|c| measure_label(c, theme, config))
         .collect();
-    let max_cat_width = category_blocks.iter().map(|b| b.width).fold(0.0_f32, f32::max);
-    let max_cat_height = category_blocks.iter().map(|b| b.height).fold(0.0_f32, f32::max);
+    let max_cat_width = category_blocks
+        .iter()
+        .map(|b| b.width)
+        .fold(0.0_f32, f32::max);
+    let max_cat_height = category_blocks
+        .iter()
+        .map(|b| b.height)
+        .fold(0.0_f32, f32::max);
 
     let measured_pair_spacing = data
         .x_axis_categories
@@ -139,9 +145,8 @@ pub(super) fn compute_xychart_layout(
         legend_row_count as f32 * legend_row_h + 8.0
     };
 
-    let content_width = base_content_width.max(
-        rows.iter().map(|(w, _)| *w).fold(0.0_f32, f32::max),
-    );
+    let content_width =
+        base_content_width.max(rows.iter().map(|(w, _)| *w).fold(0.0_f32, f32::max));
     let width = padding * 2.0 + content_width;
     let plot_x = padding + y_axis_width;
     let plot_y = padding + title_height + legend_height;
@@ -186,12 +191,22 @@ pub(super) fn compute_xychart_layout(
         .filter(|v| v.is_finite())
         .unwrap_or_else(|| all_values.iter().copied().fold(0.0_f32, f32::max));
     let raw_range = max_val - min_val;
-    let range = if raw_range.abs() < 1e-6 { 1.0 } else { raw_range };
+    let range = if raw_range.abs() < 1e-6 {
+        1.0
+    } else {
+        raw_range
+    };
 
     let num_categories = data
         .x_axis_categories
         .len()
-        .max(data.series.iter().map(|s| s.values.len()).max().unwrap_or(0))
+        .max(
+            data.series
+                .iter()
+                .map(|s| s.values.len())
+                .max()
+                .unwrap_or(0),
+        )
         .max(1);
     let bar_count = data
         .series
@@ -258,8 +273,12 @@ pub(super) fn compute_xychart_layout(
                                     false,
                                     theme.font_family.as_str(),
                                 );
-                                let lx = x.clamp(plot_x + block.width / 2.0 + 2.0, plot_x + plot_width - block.width / 2.0 - 2.0);
-                                let ly = (y - block.height / 2.0 - 6.0).max(plot_y + block.height / 2.0 + 2.0);
+                                let lx = x.clamp(
+                                    plot_x + block.width / 2.0 + 2.0,
+                                    plot_x + plot_width - block.width / 2.0 - 2.0,
+                                );
+                                let ly = (y - block.height / 2.0 - 6.0)
+                                    .max(plot_y + block.height / 2.0 + 2.0);
                                 point_labels.push(XYChartPointLabel {
                                     x: lx,
                                     y: ly,
@@ -315,8 +334,7 @@ pub(super) fn compute_xychart_layout(
                         .filter(|(i, v)| v.is_finite() && *i < num_categories)
                         .map(|(i, v)| {
                             let x = plot_x + (i as f32 + 0.5) * group_w;
-                            let y = plot_y
-                                + plot_height
+                            let y = plot_y + plot_height
                                 - ((v - min_val) / range).clamp(0.0, 1.0) * plot_height;
                             (x, y)
                         })
@@ -331,8 +349,12 @@ pub(super) fn compute_xychart_layout(
                                     false,
                                     theme.font_family.as_str(),
                                 );
-                                let lx = x.clamp(plot_x + block.width / 2.0 + 2.0, plot_x + plot_width - block.width / 2.0 - 2.0);
-                                let ly = (y - block.height / 2.0 - 6.0).max(plot_y + block.height / 2.0 + 2.0);
+                                let lx = x.clamp(
+                                    plot_x + block.width / 2.0 + 2.0,
+                                    plot_x + plot_width - block.width / 2.0 - 2.0,
+                                );
+                                let ly = (y - block.height / 2.0 - 6.0)
+                                    .max(plot_y + block.height / 2.0 + 2.0);
                                 point_labels.push(XYChartPointLabel {
                                     x: lx,
                                     y: ly,

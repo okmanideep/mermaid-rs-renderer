@@ -74,7 +74,10 @@ fn default_render_uses_monospace_aesthetic() {
     assert!(svg.contains("data-color-id=\"color-0\""));
     assert!(svg.contains("stroke-dasharray=\"4 3\""));
     assert!(svg.contains("text-anchor=\"start\""));
-    assert!(svg.contains("fill=\"#1E293B\""), "contrast ink on the title");
+    assert!(
+        svg.contains("fill=\"#1E293B\""),
+        "contrast ink on the title"
+    );
 
     // Rounded, straight-backed arrowhead instead of the old triangle.
     assert!(svg.contains(" Q 0.00,0.00 "));

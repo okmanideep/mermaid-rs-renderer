@@ -2113,21 +2113,39 @@ fn parse_venn_diagram(input: &str) -> Result<ParseOutput> {
         }
         if lower.starts_with("set ") {
             let rest = line[4..].trim();
-            let Some((head, size_str)) = rest.rsplit_once(':') else { continue; };
-            let size: f32 = size_str.trim().trim_end_matches("px").parse().unwrap_or(1.0);
+            let Some((head, size_str)) = rest.rsplit_once(':') else {
+                continue;
+            };
+            let size: f32 = size_str
+                .trim()
+                .trim_end_matches("px")
+                .parse()
+                .unwrap_or(1.0);
             let head = head.trim();
             let (id_part, label_part) = split_venn_label(head);
             let id = id_part.trim().to_string();
-            if id.is_empty() { continue; }
+            if id.is_empty() {
+                continue;
+            }
             let label = label_part.unwrap_or_else(|| id.clone());
-            graph.venn.sets.push(crate::ir::VennSet { id: id.clone(), label, size: size.max(0.001) });
+            graph.venn.sets.push(crate::ir::VennSet {
+                id: id.clone(),
+                label,
+                size: size.max(0.001),
+            });
             last_sets = vec![id];
             continue;
         }
         if lower.starts_with("union ") {
             let rest = line[6..].trim();
-            let Some((head, size_str)) = rest.rsplit_once(':') else { continue; };
-            let size: f32 = size_str.trim().trim_end_matches("px").parse().unwrap_or(1.0);
+            let Some((head, size_str)) = rest.rsplit_once(':') else {
+                continue;
+            };
+            let size: f32 = size_str
+                .trim()
+                .trim_end_matches("px")
+                .parse()
+                .unwrap_or(1.0);
             let head = head.trim();
             let (sets_part, label_part) = split_venn_label(head);
             let sets: Vec<String> = sets_part
@@ -2135,10 +2153,17 @@ fn parse_venn_diagram(input: &str) -> Result<ParseOutput> {
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
                 .collect();
-            if sets.is_empty() { continue; }
+            if sets.is_empty() {
+                continue;
+            }
             let id = format!("union_{}", graph.venn.unions.len());
             let label = label_part.unwrap_or_else(|| sets.join(" ∩ "));
-            graph.venn.unions.push(crate::ir::VennUnion { id, label, sets: sets.clone(), size: size.max(0.001) });
+            graph.venn.unions.push(crate::ir::VennUnion {
+                id,
+                label,
+                sets: sets.clone(),
+                size: size.max(0.001),
+            });
             last_sets = sets;
             continue;
         }
@@ -2156,19 +2181,34 @@ fn parse_venn_diagram(input: &str) -> Result<ParseOutput> {
                 let (sets, id) = if tokens.len() >= 2 {
                     let id = tokens.last().unwrap().to_string();
                     let sets_str = tokens[..tokens.len() - 1].join(" ");
-                    let sets: Vec<String> = sets_str.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+                    let sets: Vec<String> = sets_str
+                        .split(',')
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect();
                     (sets, Some(id))
                 } else if tokens.len() == 1 {
-                    let sets = tokens[0].split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+                    let sets = tokens[0]
+                        .split(',')
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect();
                     (sets, None)
                 } else {
                     (last_sets.clone(), None)
                 };
-                graph.venn.texts.push(crate::ir::VennText { id, label, sets });
+                graph
+                    .venn
+                    .texts
+                    .push(crate::ir::VennText { id, label, sets });
             } else {
                 let label = strip_quotes(rest);
                 if !label.is_empty() {
-                    graph.venn.texts.push(crate::ir::VennText { id: None, label, sets: last_sets.clone() });
+                    graph.venn.texts.push(crate::ir::VennText {
+                        id: None,
+                        label,
+                        sets: last_sets.clone(),
+                    });
                 }
             }
             continue;
@@ -2324,7 +2364,11 @@ fn parse_mindmap_diagram(input: &str) -> Result<ParseOutput> {
             section,
             node_type,
             icon: None,
-            class: if classes.is_empty() { None } else { Some(classes.join(" ")) },
+            class: if classes.is_empty() {
+                None
+            } else {
+                Some(classes.join(" "))
+            },
             children: Vec::new(),
         };
 
@@ -2783,7 +2827,10 @@ fn parse_gantt_diagram(input: &str) -> Result<ParseOutput> {
             let derived_id = label
                 .split_whitespace()
                 .next()
-                .map(|w| w.trim_matches(|c: char| !c.is_ascii_alphanumeric()).to_ascii_lowercase())
+                .map(|w| {
+                    w.trim_matches(|c: char| !c.is_ascii_alphanumeric())
+                        .to_ascii_lowercase()
+                })
                 .filter(|w| !w.is_empty());
             let node_id = id
                 .clone()
@@ -5064,12 +5111,9 @@ fn parse_treemap_diagram(input: &str) -> Result<ParseOutput> {
         }
 
         let (label, value) = parse_treemap_item(base_item);
-        let numeric_value = value.as_ref().and_then(|raw| {
-            raw.trim()
-                .replace(',', "")
-                .parse::<f32>()
-                .ok()
-        });
+        let numeric_value = value
+            .as_ref()
+            .and_then(|raw| raw.trim().replace(',', "").parse::<f32>().ok());
         let node_id = format!("treemap_{}", graph.nodes.len());
         let node_label = if let Some(value) = value {
             format!("{}\n{}", label, value)
@@ -5302,8 +5346,12 @@ fn parse_xy_series_line_v2(
             continue;
         }
         let mut parts = token.split_whitespace();
-        let Some(first) = parts.next() else { continue; };
-        let Ok(value) = first.trim_matches('"').parse::<f32>() else { continue; };
+        let Some(first) = parts.next() else {
+            continue;
+        };
+        let Ok(value) = first.trim_matches('"').parse::<f32>() else {
+            continue;
+        };
         let idx = values.len();
         values.push(value);
         let rest_label = parts.collect::<Vec<_>>().join(" ");
@@ -7161,15 +7209,21 @@ fn node_shape_from_new_syntax(name: &str) -> crate::ir::NodeShape {
         "subroutine" | "subprocess" | "framed-rectangle" => crate::ir::NodeShape::Subroutine,
         "cylinder" | "database" | "db" | "cyl" => crate::ir::NodeShape::Cylinder,
         "circle" | "start" | "circ" => crate::ir::NodeShape::Circle,
-        "double-circle" | "doublecircle" | "double_circle" | "end" => crate::ir::NodeShape::DoubleCircle,
+        "double-circle" | "doublecircle" | "double_circle" | "end" => {
+            crate::ir::NodeShape::DoubleCircle
+        }
         "diamond" | "decision" | "question" => crate::ir::NodeShape::Diamond,
         "hexagon" | "hex" | "prepare" => crate::ir::NodeShape::Hexagon,
         "parallelogram" | "parallelogram-left" | "lean-r" => crate::ir::NodeShape::Parallelogram,
-        "parallelogram-right" | "lean-l" | "parallelogram-alt" => crate::ir::NodeShape::ParallelogramAlt,
+        "parallelogram-right" | "lean-l" | "parallelogram-alt" => {
+            crate::ir::NodeShape::ParallelogramAlt
+        }
         "trapezoid" | "trap-b" => crate::ir::NodeShape::Trapezoid,
         "trapezoid-alt" | "trap-t" | "inv-trapezoid" => crate::ir::NodeShape::TrapezoidAlt,
         "asymmetric" | "flag" | "odd" => crate::ir::NodeShape::Asymmetric,
-        "round" | "rounded" | "rounded-rect" | "rounded-rectangle" => crate::ir::NodeShape::RoundRect,
+        "round" | "rounded" | "rounded-rect" | "rounded-rectangle" => {
+            crate::ir::NodeShape::RoundRect
+        }
         "text" | "text-block" => crate::ir::NodeShape::Text,
         _ => crate::ir::NodeShape::Rectangle,
     }

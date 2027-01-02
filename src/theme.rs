@@ -823,9 +823,7 @@ impl Theme {
         {
             return preferred.to_string();
         }
-        best_mono_ink(fill)
-            .unwrap_or(preferred)
-            .to_string()
+        best_mono_ink(fill).unwrap_or(preferred).to_string()
     }
 
     /// The `order`-th item's palette slot: `order % borderColorArray.len()`, the fill
@@ -980,10 +978,7 @@ impl Theme {
         if !self.git_branch_label_colors.is_empty() {
             return self.git_branch_label_colors.clone();
         }
-        self.git_palette()
-            .iter()
-            .map(|c| self.ink_for(c))
-            .collect()
+        self.git_palette().iter().map(|c| self.ink_for(c)).collect()
     }
 
     /// The pie slice colours: an authored `pie<n>` where set, else the series palette
@@ -1277,7 +1272,11 @@ fn parse_color_channels(prefix: &str, parts: &[&str], alpha: Option<&str>) -> Op
             a,
         }),
         "hsl" | "hsla" => {
-            let h = parts[0].trim().trim_end_matches("deg").parse::<f32>().ok()?;
+            let h = parts[0]
+                .trim()
+                .trim_end_matches("deg")
+                .parse::<f32>()
+                .ok()?;
             let s = number(parts[1], 1.0)?;
             let l = number(parts[2], 1.0)?;
             let (r, g, b) = hsl_to_rgb(h, s * 100.0, l * 100.0);
@@ -1289,7 +1288,14 @@ fn parse_color_channels(prefix: &str, parts: &[&str], alpha: Option<&str>) -> Op
 
 fn named_color(name: &str) -> Option<Rgba> {
     let channels: [f32; 3] = match name {
-        "transparent" => return Some(Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }),
+        "transparent" => {
+            return Some(Rgba {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.0,
+            });
+        }
         "black" => [0.0, 0.0, 0.0],
         "white" => [255.0, 255.0, 255.0],
         "lightgrey" | "lightgray" => [211.0, 211.0, 211.0],
@@ -1329,11 +1335,7 @@ fn linear_channel(c: f32) -> f32 {
 /// WCAG 2 relative luminance (alpha ignored).
 pub fn luminance(color: &str) -> Option<f32> {
     let c = parse_color(color)?;
-    Some(
-        0.2126 * linear_channel(c.r)
-            + 0.7152 * linear_channel(c.g)
-            + 0.0722 * linear_channel(c.b),
-    )
+    Some(0.2126 * linear_channel(c.r) + 0.7152 * linear_channel(c.g) + 0.0722 * linear_channel(c.b))
 }
 
 /// WCAG 2 contrast ratio, 1–21.
@@ -1585,8 +1587,14 @@ mod tests {
             parse_color("hsl(120, 100%, 25%)"),
             Some(Rgba::opaque(0.0, 127.5, 0.0))
         );
-        assert_eq!(parse_color("white"), Some(Rgba::opaque(255.0, 255.0, 255.0)));
-        assert_eq!(parse_color("lightgrey"), Some(Rgba::opaque(211.0, 211.0, 211.0)));
+        assert_eq!(
+            parse_color("white"),
+            Some(Rgba::opaque(255.0, 255.0, 255.0))
+        );
+        assert_eq!(
+            parse_color("lightgrey"),
+            Some(Rgba::opaque(211.0, 211.0, 211.0))
+        );
         assert_eq!(parse_color("transparent").map(|c| c.a), Some(0.0));
         // Anything only a browser can compute stays unknown, so callers fall back.
         assert_eq!(parse_color("none"), None);
@@ -1678,7 +1686,9 @@ mod tests {
     #[test]
     fn slot_palettes_are_deterministic_and_wrap_at_twelve() {
         let theme = Theme::default();
-        let first = theme.slot_paint(0).expect("the default theme has a slot palette");
+        let first = theme
+            .slot_paint(0)
+            .expect("the default theme has a slot palette");
         assert_eq!(first.slot, 0);
         assert_eq!(first.color_id, "color-0");
         assert_eq!(first.fill, "#fdf4ff", "bkgColorArray[0]");
@@ -1696,7 +1706,10 @@ mod tests {
         assert_eq!(theme.slot_paint(12).unwrap(), first);
         assert_eq!(theme.slot_paint(13).unwrap().slot, 1);
         assert_eq!(theme.slot_paint(25).unwrap().slot, 1);
-        assert_eq!(theme.slot_paint(25).unwrap().fill, theme.slot_paint(13).unwrap().fill);
+        assert_eq!(
+            theme.slot_paint(25).unwrap().fill,
+            theme.slot_paint(13).unwrap().fill
+        );
     }
 
     #[test]
@@ -1735,7 +1748,11 @@ mod tests {
         assert_eq!(theme.c_scale_palette().len(), PALETTE_SLOTS);
         assert_eq!(theme.c_scale_inv_palette().len(), PALETTE_SLOTS);
         assert_eq!(theme.c_scale_label_palette().len(), PALETTE_SLOTS);
-        assert_eq!(theme.series_palette().len(), 20, "twelve colours and eight tints");
+        assert_eq!(
+            theme.series_palette().len(),
+            20,
+            "twelve colours and eight tints"
+        );
         assert_eq!(theme.git_palette().len(), GIT_SLOTS);
         assert_eq!(theme.plot_palette().len(), 10);
 
@@ -1746,7 +1763,10 @@ mod tests {
         // Slot 8 is `lightenHsl(adjustHue(primary, 210), 100%)`: near white.
         assert!(luminance(&theme.scale_slot(8).fill).unwrap() > 0.5);
         // `gitSources`: the primary darkened is the first branch colour.
-        assert_eq!(theme.git_palette()[0], shift_hsl("#336699", 0.0, -25.0).unwrap());
+        assert_eq!(
+            theme.git_palette()[0],
+            shift_hsl("#336699", 0.0, -25.0).unwrap()
+        );
         // The palette follows the base colours rather than being fixed data.
         let other = Theme::from_base_colors("#ff0000", "#00ff00", "#0000ff");
         assert_ne!(other.c_scale_palette(), theme.c_scale_palette());
@@ -1786,7 +1806,11 @@ mod tests {
         assert_eq!(theme.pie_palette()[1], theme.series_palette()[1]);
         let (fill, stroke) = theme.pie_slice_paint(0);
         assert_eq!(fill, "#102030", "an authored pie<n> is drawn as given");
-        assert_eq!(stroke.as_deref(), Some("#e879f9"), "its slot still outlines it");
+        assert_eq!(
+            stroke.as_deref(),
+            Some("#e879f9"),
+            "its slot still outlines it"
+        );
     }
 
     #[test]
