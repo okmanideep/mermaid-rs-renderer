@@ -155,28 +155,48 @@ fn check_subgraph_balance(lines: &[&str]) -> Result<(), ParseError> {
         BalanceKind::Other => return Ok(()),
     };
     let mut open_stack: Vec<u32> = Vec::new();
-    for (idx, raw) in lines.iter().enumerate() {
-        let line_no = u32_from_index(idx);
-        let trimmed = raw.trim();
-        if trimmed.is_empty() || trimmed.starts_with("%%") {
-            continue;
+    if kind == BalanceKind::Flowchart {
+        // Flowchart statements go through the parser's own preprocessing
+        // (comment stripping, multi-line quoted label merging, `;` statement
+        // splitting). Scanning raw lines would read quoted label text
+        // (`a["line1\nend\nline3"]`) or an `end;` statement separator as
+        // block structure and reject balanced diagrams as unclosed.
+        for (line_no, statement) in flowchart_statements(lines) {
+            let trimmed = statement.trim();
+            if is_subgraph_open(trimmed) {
+                open_stack.push(line_no);
+            } else if is_subgraph_close(trimmed) && open_stack.pop().is_none() {
+                return Err(ParseError::UnexpectedToken {
+                    line: line_no,
+                    col: statement_col(lines, line_no, trimmed),
+                    found: "end".to_string(),
+                    expected: expected.to_string(),
+                });
+            }
         }
-        let opens = match kind {
-            BalanceKind::Flowchart => is_subgraph_open(trimmed),
-            BalanceKind::Sequence => is_sequence_frame_open(trimmed),
-            BalanceKind::Block => is_block_group_open(trimmed),
-            BalanceKind::Other => false,
-        };
-        if opens {
-            open_stack.push(line_no);
-        } else if is_subgraph_close(trimmed) && open_stack.pop().is_none() {
-            let col = col_of_first_nonws(raw);
-            return Err(ParseError::UnexpectedToken {
-                line: line_no,
-                col,
-                found: "end".to_string(),
-                expected: expected.to_string(),
-            });
+    } else {
+        for (idx, raw) in lines.iter().enumerate() {
+            let line_no = u32_from_index(idx);
+            let trimmed = raw.trim();
+            if trimmed.is_empty() || trimmed.starts_with("%%") {
+                continue;
+            }
+            let opens = match kind {
+                BalanceKind::Sequence => is_sequence_frame_open(trimmed),
+                BalanceKind::Block => is_block_group_open(trimmed),
+                BalanceKind::Flowchart | BalanceKind::Other => false,
+            };
+            if opens {
+                open_stack.push(line_no);
+            } else if is_subgraph_close(trimmed) && open_stack.pop().is_none() {
+                let col = col_of_first_nonws(raw);
+                return Err(ParseError::UnexpectedToken {
+                    line: line_no,
+                    col,
+                    found: "end".to_string(),
+                    expected: expected.to_string(),
+                });
+            }
         }
     }
     if let Some(opened_at) = open_stack.first() {
@@ -185,6 +205,49 @@ fn check_subgraph_balance(lines: &[&str]) -> Result<(), ParseError> {
         });
     }
     Ok(())
+}
+
+/// Flowchart statements (preprocessed, multi-line labels merged, `;`-split)
+/// each tagged with the 1-based raw-input line it started on. Falls back to
+/// raw lines when the shared preprocessing rejects the input, so a malformed
+/// `%%{init}%%` directive never hides a block-balance error (the directive
+/// itself is reported by [`check_init_directive`]).
+fn flowchart_statements(lines: &[&str]) -> Vec<(u32, String)> {
+    let source = lines.join("\n");
+    match crate::parser::flowchart_lines(&source) {
+        Ok((merged, _)) => merged
+            .into_iter()
+            .flat_map(|(line_no, line)| {
+                crate::parser::split_statements(&line)
+                    .into_iter()
+                    .map(move |statement| (line_no, statement))
+            })
+            .collect(),
+        Err(_) => lines
+            .iter()
+            .enumerate()
+            .map(|(idx, raw)| (u32_from_index(idx), (*raw).to_string()))
+            .collect(),
+    }
+}
+
+/// 1-based character column of `statement` within its raw input line, or `1`
+/// when the statement cannot be located (merged multi-line label, fallback).
+fn statement_col(lines: &[&str], line_no: u32, statement: &str) -> u32 {
+    statement_col_at(lines, line_no, statement, 0)
+}
+
+/// 1-based character column of `statement` + `offset` bytes within the raw
+/// input line it came from (`1` when it cannot be located).
+fn statement_col_at(lines: &[&str], line_no: u32, statement: &str, offset: usize) -> u32 {
+    lines
+        .get(line_no.saturating_sub(1) as usize)
+        .and_then(|raw| {
+            raw.find(statement)
+                .map(|byte| col_of_char_offset(raw, byte + offset))
+        })
+        .flatten()
+        .unwrap_or(1)
 }
 
 /// Diagram families that use the `end` keyword, for the
@@ -269,14 +332,13 @@ fn is_block_group_open(trimmed: &str) -> bool {
 /// the arrow, are illegal in every mmdr-supported diagram kind.
 /// This catches accidental pastes or omitted source identifiers.
 fn check_leading_arrow(lines: &[&str]) -> Result<(), ParseError> {
-    for (idx, raw) in lines.iter().enumerate() {
-        let line_no = u32_from_index(idx);
-        let trimmed = raw.trim_start();
+    for (line_no, statement) in preflight_lines(lines) {
+        let trimmed = statement.trim();
         if trimmed.is_empty() || trimmed.starts_with("%%") {
             continue;
         }
         if starts_with_arrow(trimmed) {
-            let col = col_of_first_nonws(raw);
+            let col = statement_col_at(lines, line_no, trimmed, 0);
             let found_token: String = trimmed.chars().take_while(|c| !c.is_whitespace()).collect();
             return Err(ParseError::UnexpectedToken {
                 line: line_no,
@@ -292,9 +354,8 @@ fn check_leading_arrow(lines: &[&str]) -> Result<(), ParseError> {
 /// Path 5: `click NodeId "url" ["tooltip"]` with unbalanced
 /// double quotes.
 fn check_click_quotes(lines: &[&str]) -> Result<(), ParseError> {
-    for (idx, raw) in lines.iter().enumerate() {
-        let line_no = u32_from_index(idx);
-        let trimmed = raw.trim_start();
+    for (line_no, statement) in preflight_lines(lines) {
+        let trimmed = statement.trim();
         if !trimmed.starts_with("click ") && !trimmed.starts_with("click\t") {
             continue;
         }
@@ -302,10 +363,8 @@ fn check_click_quotes(lines: &[&str]) -> Result<(), ParseError> {
         if quote_count % 2 == 1 {
             // Column of the first unmatched quote is a
             // reasonable anchor.
-            let leading_ws = raw.len() - trimmed.len();
             let quote_byte = trimmed.find('"').unwrap_or(0);
-            let col = col_of_char_offset(raw, leading_ws + quote_byte)
-                .unwrap_or_else(|| col_of_first_nonws(raw));
+            let col = statement_col_at(lines, line_no, trimmed, quote_byte);
             return Err(ParseError::UnexpectedToken {
                 line: line_no,
                 col,
@@ -315,6 +374,24 @@ fn check_click_quotes(lines: &[&str]) -> Result<(), ParseError> {
         }
     }
     Ok(())
+}
+
+/// The units the line-oriented preflight checks scan, with their 1-based line
+/// numbers.
+///
+/// Flowcharts are scanned as statements — the same preprocessing the parser
+/// uses — so label text (a quoted multi-line label whose second line reads
+/// `--> x` or `click A "url`) is never mistaken for diagram syntax. Other
+/// diagram kinds keep the raw-line scan.
+fn preflight_lines(lines: &[&str]) -> Vec<(u32, String)> {
+    if detect_balance_kind(lines) == BalanceKind::Flowchart {
+        return flowchart_statements(lines);
+    }
+    lines
+        .iter()
+        .enumerate()
+        .map(|(idx, raw)| (u32_from_index(idx), (*raw).to_string()))
+        .collect()
 }
 
 /// Path 6: sequence-diagram arrows that reference an undeclared
@@ -1616,6 +1693,74 @@ flowchart LR"#;
         ));
     }
 
+    // --- Paths 2-3: quote / statement aware balance ---------------------
+
+    #[test]
+    fn multiline_quoted_label_with_end_line_stays_balanced() {
+        // `end` inside a quoted multi-line label is label text, not a closer.
+        let input =
+            "flowchart TD\n  subgraph S[\"x\"]\n    a[\"line1\nend\nline3\"]:::added\n  end\n";
+        assert!(validate(input).is_ok(), "got {:?}", validate(input).err());
+    }
+
+    #[test]
+    fn multiline_quoted_label_with_subgraph_line_does_not_open_block() {
+        // `subgraph fake` inside a quoted multi-line label is label text, not
+        // an opener: it used to leave a phantom open block and report
+        // `UnclosedSubgraph` at that line.
+        let input = "flowchart TD\n  a[\"line1\nsubgraph fake\nline3\"]\n  subgraph S[\"x\"]\n    b\n  end\n";
+        assert!(validate(input).is_ok(), "got {:?}", validate(input).err());
+    }
+
+    #[test]
+    fn semicolon_statement_separator_balances_end() {
+        // `;` separates statements in flowchart syntax, so `end;` closes the
+        // subgraph the parser opened.
+        let input = "flowchart TD\n  subgraph S[\"x\"]\n    a\n  end;\n  b\n";
+        assert!(validate(input).is_ok(), "got {:?}", validate(input).err());
+    }
+
+    #[test]
+    fn one_line_subgraph_statement_balances() {
+        let input = "flowchart TD\n  subgraph S[\"x\"]; a[\"y\"]; end\n  b\n";
+        assert!(validate(input).is_ok(), "got {:?}", validate(input).err());
+    }
+
+    #[test]
+    fn quoted_labels_with_brackets_and_classes_validate() {
+        // Bracketed label text and `:::` classes (the shape of the Totem
+        // report flowchart) are not block structure.
+        let input = "flowchart TD\n  subgraph decl[\"bunfig.toml — single declaration\"]\n    bunfig[\"[test] timeout = 20000\"]:::modified\n  end\n  classDef modified fill:#fff3c4\n";
+        assert!(validate(input).is_ok(), "got {:?}", validate(input).err());
+    }
+
+    #[test]
+    fn unclosed_subgraph_after_quoted_labels_is_still_reported() {
+        let input = "flowchart TD\n  subgraph S[\"x\"]\n    a[\"run --timeout=1\"]:::added\n";
+        let err = validate(input).unwrap_err();
+        assert!(
+            matches!(err, ParseError::UnclosedSubgraph { opened_at: 2 }),
+            "got {err:?}"
+        );
+    }
+
+    #[test]
+    fn stray_end_after_quoted_labels_reports_column() {
+        let input = "flowchart TD\n  a[\"run --timeout=1\"]\n  end\n";
+        let err = validate(input).unwrap_err();
+        assert!(
+            matches!(
+                err,
+                ParseError::UnexpectedToken {
+                    line: 3,
+                    col: 3,
+                    ..
+                }
+            ),
+            "got {err:?}"
+        );
+    }
+
     // --- Paths 2-3: issue #102, end balance per diagram kind ----------
 
     #[test]
@@ -1715,6 +1860,32 @@ flowchart LR"#;
     fn click_balanced_passes() {
         let input = "flowchart LR\nA --> B\nclick A \"https://example.com\"\n";
         assert!(validate(input).is_ok());
+    }
+
+    #[test]
+    fn arrow_and_click_inside_quoted_multiline_label_pass() {
+        // A quoted multi-line label whose continuation lines look like an
+        // arrow or a click directive is label text, not diagram syntax.
+        let input =
+            "flowchart TD\n  a[\"line1\n--> still a label\nclick me \"quote\nline4\"]\n  a --> b\n";
+        assert!(validate(input).is_ok(), "got {:?}", validate(input).err());
+    }
+
+    #[test]
+    fn leading_arrow_after_quoted_labels_reports_column() {
+        let input = "flowchart LR\nA --> B\n  --> C\n";
+        let err = validate(input).unwrap_err();
+        assert!(
+            matches!(
+                err,
+                ParseError::UnexpectedToken {
+                    line: 3,
+                    col: 3,
+                    ..
+                }
+            ),
+            "got {err:?}"
+        );
     }
 
     // --- Path 6: sequence unknown participant -------------------------

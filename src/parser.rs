@@ -290,11 +290,24 @@ fn has_missing_flowchart_edge_endpoint(line: &str) -> bool {
 }
 
 fn preprocess_input(input: &str) -> Result<(Vec<String>, Option<serde_json::Value>)> {
+    let (numbered, init_config) = preprocess_input_numbered(input)?;
+    Ok((
+        numbered.into_iter().map(|(_, line)| line).collect(),
+        init_config,
+    ))
+}
+
+/// Same pass as [`preprocess_input`], but every surviving line keeps the
+/// 1-based line number of the raw input line it came from.
+fn preprocess_input_numbered(
+    input: &str,
+) -> Result<(Vec<(u32, String)>, Option<serde_json::Value>)> {
     let mut init_config: Option<serde_json::Value> = None;
     let mut lines = Vec::new();
     let mut in_frontmatter = false;
 
-    for raw_line in input.lines() {
+    for (idx, raw_line) in input.lines().enumerate() {
+        let line_no = u32::try_from(idx + 1).unwrap_or(u32::MAX);
         let trimmed_line = raw_line.trim();
         if trimmed_line.is_empty() {
             continue;
@@ -317,7 +330,43 @@ fn preprocess_input(input: &str) -> Result<(Vec<String>, Option<serde_json::Valu
         if without_comment.is_empty() {
             continue;
         }
-        lines.push(without_comment.to_string());
+        lines.push((line_no, without_comment.to_string()));
+    }
+
+    Ok((lines, init_config))
+}
+
+/// Flowchart source lines after comment/directive stripping, multi-line
+/// quoted label merging and `accDescr { ... }` block removal, each tagged with
+/// the 1-based line number of the raw input line it started on.
+///
+/// [`parse_flowchart`] and the preflight validator both consume this, so block
+/// structure (`subgraph` / `end`) is judged on exactly the lines the parser
+/// sees: label text — quoted or spanning several lines — can no longer be
+/// mistaken for a `subgraph` opener or an `end` closer.
+pub(crate) fn flowchart_lines(
+    input: &str,
+) -> Result<(Vec<(u32, String)>, Option<serde_json::Value>)> {
+    let (numbered, init_config) = preprocess_input_numbered(input)?;
+    let mut lines = Vec::new();
+    let mut in_acc_descr_block = false;
+
+    for (line_no, raw_line) in merge_multiline_quoted_lines(numbered) {
+        if in_acc_descr_block {
+            if raw_line.contains('}') {
+                in_acc_descr_block = false;
+            }
+            continue;
+        }
+        let trimmed_acc = raw_line.trim();
+        let lower_acc = trimmed_acc.to_ascii_lowercase();
+        if lower_acc.starts_with("accdescr") && !trimmed_acc.contains(':') {
+            if trimmed_acc.contains('{') && !trimmed_acc.contains('}') {
+                in_acc_descr_block = true;
+            }
+            continue;
+        }
+        lines.push((line_no, raw_line));
     }
 
     Ok((lines, init_config))
@@ -363,25 +412,9 @@ fn parse_flowchart(input: &str) -> Result<ParseOutput> {
     graph.title = extract_frontmatter_value(input, "title");
     let mut subgraph_stack: Vec<usize> = Vec::new();
 
-    let (raw_lines, init_config) = preprocess_input(input)?;
-    let lines = merge_multiline_quoted_lines(raw_lines);
-    let mut in_acc_descr_block = false;
+    let (statements, init_config) = flowchart_lines(input)?;
 
-    for raw_line in lines {
-        if in_acc_descr_block {
-            if raw_line.contains('}') {
-                in_acc_descr_block = false;
-            }
-            continue;
-        }
-        let trimmed_acc = raw_line.trim();
-        let lower_acc = trimmed_acc.to_ascii_lowercase();
-        if lower_acc.starts_with("accdescr") && !trimmed_acc.contains(':') {
-            if trimmed_acc.contains('{') && !trimmed_acc.contains('}') {
-                in_acc_descr_block = true;
-            }
-            continue;
-        }
+    for (_, raw_line) in statements {
         for line in split_statements(&raw_line) {
             if line.is_empty() {
                 continue;
@@ -512,11 +545,12 @@ fn parse_flowchart(input: &str) -> Result<ParseOutput> {
     Ok(ParseOutput { graph, init_config })
 }
 
-fn merge_multiline_quoted_lines(lines: Vec<String>) -> Vec<String> {
+fn merge_multiline_quoted_lines(lines: Vec<(u32, String)>) -> Vec<(u32, String)> {
     let mut out = Vec::new();
     let mut current = String::new();
+    let mut current_line_no = 0u32;
     let mut quote_open = false;
-    for line in lines {
+    for (line_no, line) in lines {
         let mut unescaped = 0usize;
         let mut escaped = false;
         for ch in line.chars() {
@@ -537,16 +571,17 @@ fn merge_multiline_quoted_lines(lines: Vec<String>) -> Vec<String> {
             current.push_str(&line);
         } else {
             current = line;
+            current_line_no = line_no;
         }
         if unescaped % 2 == 1 {
             quote_open = !quote_open;
         }
         if !quote_open {
-            out.push(std::mem::take(&mut current));
+            out.push((current_line_no, std::mem::take(&mut current)));
         }
     }
     if !current.is_empty() {
-        out.push(current);
+        out.push((current_line_no, current));
     }
     out
 }
@@ -6337,7 +6372,10 @@ fn parse_subgraph_header(input: &str) -> (Option<String>, String, Vec<String>) {
 }
 
 fn parse_node_only(line: &str) -> Option<NodeTokenParts> {
-    if line.contains("--") {
+    // A node-only statement must not carry edge syntax, but `--` inside a
+    // quoted or bracketed label (`add["add --timeout=20000"]:::added`) is
+    // label text, not an arrow: mask label content before bailing out.
+    if mask_bracket_content(line).contains("--") {
         return None;
     }
     let (id, label, shape, classes) = parse_node_token(line);
@@ -7163,13 +7201,66 @@ fn split_asymmetric_label(token: &str) -> Option<(String, String, crate::ir::Nod
     ))
 }
 
+/// Split a trailing `:::class` chain off a node/subgraph token.
+///
+/// Only top-level `:::` separators count: a `:::` inside a quoted label
+/// (`a["label ::: text"]:::added`) or inside a bracket pair
+/// (`a[see ::: here]:::added`) is label text, not a class separator. Splitting
+/// on those used to truncate the label, invent a phantom node id from the
+/// label prefix and drop the statement's real classes.
 fn split_inline_classes(token: &str) -> (String, Vec<String>) {
-    let mut parts = token.split(":::");
-    let base = parts.next().unwrap_or("").trim().to_string();
-    let classes = parts
-        .map(|part| part.trim().to_string())
-        .filter(|part| !part.is_empty())
-        .collect::<Vec<_>>();
+    let mut separators: Vec<usize> = Vec::new();
+    let mut quote = false;
+    let mut depth = 0i32;
+    let mut escaped = false;
+    let mut chars = token.char_indices().peekable();
+    while let Some((idx, ch)) = chars.next() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if ch == '\\' {
+            escaped = true;
+            continue;
+        }
+        if quote {
+            if ch == '"' {
+                quote = false;
+            }
+            continue;
+        }
+        match ch {
+            '"' => quote = true,
+            '[' | '(' | '{' => depth += 1,
+            ']' | ')' | '}' => {
+                if depth > 0 {
+                    depth -= 1;
+                }
+            }
+            ':' if depth == 0 && token[idx..].starts_with(":::") => {
+                separators.push(idx);
+                // Consume the remaining two colons of the separator.
+                chars.next();
+                chars.next();
+            }
+            _ => {}
+        }
+    }
+
+    if separators.is_empty() {
+        return (token.trim().to_string(), Vec::new());
+    }
+
+    let base = token[..separators[0]].trim().to_string();
+    let mut classes = Vec::new();
+    for (i, &start) in separators.iter().enumerate() {
+        let from = start + 3;
+        let to = separators.get(i + 1).copied().unwrap_or(token.len());
+        let class = token[from..to].trim();
+        if !class.is_empty() {
+            classes.push(class.to_string());
+        }
+    }
     (base, classes)
 }
 
@@ -7331,7 +7422,7 @@ fn count_indent(line: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::DiagramKind;
+    use crate::ir::{DiagramKind, NodeShape};
 
     #[test]
     fn split_on_ampersand_plain() {
@@ -8541,5 +8632,187 @@ A["foo & bar"] & B --> C"#;
             masked.len(),
             "masked string should have same byte length as original"
         );
+    }
+
+    /// The flowchart from the Totem report that failed to render: quoted labels
+    /// carry `[test]`, `:::` classes and `--` flags (`--timeout`), and three
+    /// subgraphs mix node-only statements with edges.
+    const REPORT_FLOWCHART: &str = r#"flowchart TD
+  shell["ambient shell env<br/>TOTEM_DATA_DIR, TOTEM_AUTO_PREVIEW, TOTEM_INFERENCE_* ...<br/>PWEB_URL, PARALLEL_API_KEY, OPENCODE_API_KEY, PORT"]
+
+  subgraph iso["tests/setup.ts — preload (every test process)"]
+    sweep["prefix sweep:<br/>delete every TOTEM_* key<br/>except TOTEM_TEST_*"]:::added
+    keep["TOTEM_TEST_SINGLE / TOTEM_TEST_ROOT<br/>preserved"]:::added
+    nonTotem["delete PWEB_URL, PARALLEL_API_KEY,<br/>OPENCODE_API_KEY, PORT"]:::modified
+    scopes["TOTEM_AGENT_SCOPES = 'off'"]:::unchanged
+    readSetup["read [test] timeout from bunfig.toml<br/>→ setDefaultTimeout(ms)"]:::added
+  end
+
+  shell --> sweep
+  sweep --> keep
+  sweep --> nonTotem
+  sweep --> scopes
+
+  subgraph decl["bunfig.toml — single declaration"]
+    bunfig["[test] timeout = 20000<br/>(Bun 1.4.x parses and ignores this key)"]:::modified
+  end
+
+  subgraph wrapper["scripts/run-tests.sh — bun run test"]
+    readWrap["read the same [test] timeout<br/>from bunfig.toml"]:::added
+    flag{"caller passed<br/>--timeout?"}:::modified
+    forward["forward caller --timeout verbatim"]:::unchanged
+    add["add --timeout=20000"]:::added
+    tmpdir["private TOTEM_TEST-XXXXXX TMPDIR<br/>(removed on exit)"]:::unchanged
+  end
+
+  bunfig --> readSetup
+  bunfig --> readWrap
+  readWrap --> flag
+  flag -->|yes| forward
+  flag -->|no| add
+  add --> runner["bun test --parallel"]:::unchanged
+  forward --> runner
+  runner --> workers["worker processes:<br/>env isolated + 20 s per-test budget"]:::added
+
+  classDef added fill:#d7f5dd,stroke:#2e9e4f,color:#14532d
+  classDef modified fill:#fff3c4,stroke:#c99700,color:#5c4400
+  classDef removed fill:#fbdcdc,stroke:#c62828,color:#6b1111,stroke-dasharray:5 5
+  classDef unchanged fill:#eef2f7,stroke:#7a8699,color:#26303d"#;
+
+    fn subgraph_members(graph: &Graph, id: &str) -> Vec<String> {
+        graph
+            .subgraphs
+            .iter()
+            .find(|s| s.id.as_deref() == Some(id))
+            .unwrap_or_else(|| panic!("missing subgraph {id}"))
+            .nodes
+            .clone()
+    }
+
+    #[test]
+    fn report_flowchart_keeps_every_subgraph_member() {
+        let parsed = parse_mermaid(REPORT_FLOWCHART).unwrap();
+        let graph = &parsed.graph;
+
+        assert_eq!(graph.subgraphs.len(), 3);
+        assert_eq!(
+            subgraph_members(graph, "wrapper"),
+            vec!["readWrap", "flag", "forward", "add", "tmpdir"],
+            "node-only statements with `--` in their quoted label belong to the subgraph"
+        );
+        assert_eq!(
+            subgraph_members(graph, "iso"),
+            vec!["sweep", "keep", "nonTotem", "scopes", "readSetup"]
+        );
+        assert_eq!(subgraph_members(graph, "decl"), vec!["bunfig"]);
+        assert_eq!(graph.nodes.len(), 14);
+        assert_eq!(graph.edges.len(), 12);
+    }
+
+    #[test]
+    fn report_flowchart_keeps_quoted_labels_shapes_and_classes() {
+        let parsed = parse_mermaid(REPORT_FLOWCHART).unwrap();
+        let graph = &parsed.graph;
+
+        let flag = graph.nodes.get("flag").expect("flag node");
+        assert_eq!(flag.label, "caller passed<br/>--timeout?");
+        assert_eq!(flag.shape, NodeShape::Diamond);
+        assert_eq!(
+            graph.node_classes.get("flag"),
+            Some(&vec!["modified".to_string()])
+        );
+
+        let add = graph.nodes.get("add").expect("add node");
+        assert_eq!(add.label, "add --timeout=20000");
+        assert_eq!(
+            graph.node_classes.get("add"),
+            Some(&vec!["added".to_string()])
+        );
+
+        let forward = graph.nodes.get("forward").expect("forward node");
+        assert_eq!(forward.label, "forward caller --timeout verbatim");
+        assert_eq!(
+            graph.node_classes.get("forward"),
+            Some(&vec!["unchanged".to_string()])
+        );
+
+        let bunfig = graph.nodes.get("bunfig").expect("bunfig node");
+        assert_eq!(
+            bunfig.label,
+            "[test] timeout = 20000<br/>(Bun 1.4.x parses and ignores this key)"
+        );
+        assert_eq!(
+            graph.node_classes.get("bunfig"),
+            Some(&vec!["modified".to_string()])
+        );
+
+        let runner = graph.nodes.get("runner").expect("runner node");
+        assert_eq!(runner.label, "bun test --parallel");
+        assert!(
+            graph.nodes.contains_key("workers"),
+            "nodes first introduced on an edge must keep their quoted label"
+        );
+    }
+
+    #[test]
+    fn node_only_label_with_double_dash_is_not_dropped() {
+        // Minimal reproducer: `--` inside a quoted label used to make
+        // `parse_node_only` reject the statement, dropping the node entirely
+        // (or leaving a bare id when a later edge created it).
+        let input = "flowchart TD\n  subgraph S[\"x\"]\n    a[\"run --timeout=20000\"]:::added\n    b{\"keep --flag?\"}:::added\n  end\n  classDef added fill:#dff";
+        let parsed = parse_mermaid(input).unwrap();
+        let graph = &parsed.graph;
+
+        assert_eq!(subgraph_members(graph, "S"), vec!["a", "b"]);
+        assert_eq!(graph.nodes["a"].label, "run --timeout=20000");
+        assert_eq!(graph.nodes["b"].label, "keep --flag?");
+        assert_eq!(graph.nodes["b"].shape, NodeShape::Diamond);
+    }
+
+    #[test]
+    fn unquoted_double_dash_stays_edge_syntax() {
+        // The mask-aware guard only ignores `--` inside labels: an unquoted
+        // `--` between two nodes is still the link operator.
+        let parsed = parse_mermaid("flowchart TD\n  A -- B\n").unwrap();
+        assert_eq!(parsed.graph.edges.len(), 1);
+        assert_eq!(parsed.graph.nodes["A"].label, "A");
+        assert_eq!(parsed.graph.nodes["B"].label, "B");
+    }
+
+    #[test]
+    fn quoted_triple_colon_does_not_split_inline_classes() {
+        let input = "flowchart TD\n  subgraph S[\"title ::: inner\"]\n    a[\"label with ::: colons\"]:::added\n    b[\"keep\"]:::added\n  end\n  classDef added fill:#dff";
+        let parsed = parse_mermaid(input).unwrap();
+        let graph = &parsed.graph;
+
+        assert_eq!(
+            graph.nodes.len(),
+            2,
+            "no phantom node from the label prefix"
+        );
+        assert_eq!(graph.nodes["a"].label, "label with ::: colons");
+        assert_eq!(
+            graph.node_classes.get("a"),
+            Some(&vec!["added".to_string()])
+        );
+        let sub = &graph.subgraphs[0];
+        assert_eq!(sub.id.as_deref(), Some("S"));
+        assert_eq!(sub.label, "title ::: inner");
+        assert_eq!(sub.nodes, vec!["a", "b"]);
+    }
+
+    #[test]
+    fn quoted_end_and_subgraph_words_do_not_close_or_open_blocks() {
+        let input = "flowchart TD\n  subgraph S[\"x\"]\n    a[\"first\nend\nlast\"]:::added\n    b[\"first\nsubgraph fake\nlast\"]:::added\n  end\n  classDef added fill:#dff";
+        let parsed = parse_mermaid(input).unwrap();
+        let graph = &parsed.graph;
+
+        assert_eq!(
+            graph.subgraphs.len(),
+            1,
+            "quoted `subgraph` line is label text"
+        );
+        assert_eq!(subgraph_members(graph, "S"), vec!["a", "b"]);
+        assert!(graph.nodes["a"].label.contains("end"));
     }
 }
