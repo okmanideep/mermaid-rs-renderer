@@ -342,3 +342,122 @@ fn sequence_unclosed_frame_is_reported() {
     let err = parse_mermaid_strict(input).unwrap_err();
     assert!(matches!(err, ParseError::UnclosedSubgraph { opened_at: 2 }));
 }
+
+// =====================================================================
+// Quoted brackets / `:::` classes inside flowchart labels must not be
+// read as block structure, and must not drop the statement.
+// =====================================================================
+
+/// Flowchart from the Totem report that failed with `unclosed subgraph`.
+const QUOTED_LABEL_FLOWCHART: &str = r#"flowchart TD
+  shell["ambient shell env<br/>TOTEM_DATA_DIR, TOTEM_AUTO_PREVIEW, TOTEM_INFERENCE_* ...<br/>PWEB_URL, PARALLEL_API_KEY, OPENCODE_API_KEY, PORT"]
+
+  subgraph iso["tests/setup.ts — preload (every test process)"]
+    sweep["prefix sweep:<br/>delete every TOTEM_* key<br/>except TOTEM_TEST_*"]:::added
+    keep["TOTEM_TEST_SINGLE / TOTEM_TEST_ROOT<br/>preserved"]:::added
+    nonTotem["delete PWEB_URL, PARALLEL_API_KEY,<br/>OPENCODE_API_KEY, PORT"]:::modified
+    scopes["TOTEM_AGENT_SCOPES = 'off'"]:::unchanged
+    readSetup["read [test] timeout from bunfig.toml<br/>→ setDefaultTimeout(ms)"]:::added
+  end
+
+  shell --> sweep
+  sweep --> keep
+  sweep --> nonTotem
+  sweep --> scopes
+
+  subgraph decl["bunfig.toml — single declaration"]
+    bunfig["[test] timeout = 20000<br/>(Bun 1.4.x parses and ignores this key)"]:::modified
+  end
+
+  subgraph wrapper["scripts/run-tests.sh — bun run test"]
+    readWrap["read the same [test] timeout<br/>from bunfig.toml"]:::added
+    flag{"caller passed<br/>--timeout?"}:::modified
+    forward["forward caller --timeout verbatim"]:::unchanged
+    add["add --timeout=20000"]:::added
+    tmpdir["private TOTEM_TEST-XXXXXX TMPDIR<br/>(removed on exit)"]:::unchanged
+  end
+
+  bunfig --> readSetup
+  bunfig --> readWrap
+  readWrap --> flag
+  flag -->|yes| forward
+  flag -->|no| add
+  add --> runner["bun test --parallel"]:::unchanged
+  forward --> runner
+  runner --> workers["worker processes:<br/>env isolated + 20 s per-test budget"]:::added
+
+  classDef added fill:#d7f5dd,stroke:#2e9e4f,color:#14532d
+  classDef modified fill:#fff3c4,stroke:#c99700,color:#5c4400
+  classDef removed fill:#fbdcdc,stroke:#c62828,color:#6b1111,stroke-dasharray:5 5
+  classDef unchanged fill:#eef2f7,stroke:#7a8699,color:#26303d"#;
+
+#[test]
+fn report_flowchart_with_quoted_brackets_and_classes_renders_strict() {
+    let svg = render_strict(QUOTED_LABEL_FLOWCHART, RenderOptions::default())
+        .expect("report flowchart must render");
+    assert!(svg.contains("<svg"));
+    // Labels stay intact: the `--` inside quoted labels is not an arrow, and
+    // `:::` inside quotes is label text rather than a class separator.
+    assert!(svg.contains("add --timeout=20000"), "add label lost");
+    assert!(svg.contains("forward caller"));
+    assert!(svg.contains("caller passed"));
+    assert!(svg.contains("[test] timeout ="));
+    assert!(svg.contains("scripts/run-tests.sh"));
+}
+
+#[test]
+fn report_flowchart_is_valid_under_check() {
+    let report = mermaid_rs_renderer::validator::check_mermaid(
+        QUOTED_LABEL_FLOWCHART,
+        mermaid_rs_renderer::validator::CheckOptions::default(),
+    );
+    assert!(
+        report.valid,
+        "report flowchart must validate: {:?}",
+        report.diagnostics
+    );
+}
+
+#[test]
+fn multiline_quoted_label_with_end_line_renders_strict() {
+    let input = "flowchart TD\n  subgraph S[\"x\"]\n    a[\"line1\nend\nline3\"]:::added\n  end\n";
+    let svg = render_strict(input, RenderOptions::default())
+        .expect("an `end` inside a quoted multi-line label must not close the subgraph");
+    assert!(svg.contains("<svg"));
+}
+
+#[test]
+fn multiline_quoted_label_with_subgraph_line_renders_strict() {
+    let input =
+        "flowchart TD\n  a[\"line1\nsubgraph fake\nline3\"]\n  subgraph S[\"x\"]\n    b\n  end\n";
+    let svg = render_strict(input, RenderOptions::default())
+        .expect("a `subgraph` line inside a quoted multi-line label must not open a block");
+    assert!(svg.contains("<svg"));
+}
+
+#[test]
+fn semicolon_separated_end_statement_renders_strict() {
+    let input = "flowchart TD\n  subgraph S[\"x\"]\n    a\n  end;\n  b\n";
+    let svg = render_strict(input, RenderOptions::default())
+        .expect("`end;` is a statement-separated closer");
+    assert!(svg.contains("<svg"));
+}
+
+#[test]
+fn arrow_and_click_inside_quoted_multiline_label_render() {
+    let input =
+        "flowchart TD\n  a[\"line1\n--> still a label\nclick me \"quote\nline4\"]\n  a --> b\n";
+    let svg = render_strict(input, RenderOptions::default())
+        .expect("arrow/click-looking label lines must not be parsed as syntax");
+    assert!(svg.contains("<svg"));
+}
+
+#[test]
+fn unclosed_subgraph_after_quoted_label_is_still_reported() {
+    let input = "flowchart TD\n  subgraph S[\"x\"]\n    a[\"run --timeout=1\"]:::added\n";
+    let err = parse_mermaid_strict(input).unwrap_err();
+    assert!(
+        matches!(err, ParseError::UnclosedSubgraph { opened_at: 2 }),
+        "got {err:?}"
+    );
+}
